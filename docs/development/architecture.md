@@ -621,6 +621,14 @@ remain unimplemented. See
 | `confirm_meter_reset` | Accept a verified import-meter replacement/reset |
 | `confirm_flow_meter_reset` | Rebaseline one confirmed optional channel/source |
 
+All four actions use the typed `_action_coordinator` lookup in `__init__.py`.
+It requires the explicitly selected entry to belong to Electricity Pro and be
+loaded before reading its coordinator. The directional-reset action retains its
+combined lookup/load error; the other three distinguish missing/foreign entries
+from unloaded entries. Schemas, confirmation requirements, response payloads and
+per-action `ValueError` wrapping remain at their existing boundaries. Unexpected
+exceptions propagate. Known validation-message localization remains in #453.
+
 Reset actions are not remedies for temporary dips or outages. Read the recovery
 guides before using them.
 
@@ -636,8 +644,8 @@ contracts. The remaining work is narrower:
 - The coordinator still composes calculations and configures history scopes,
   storage callbacks and calendar transitions. Further extraction needs a bounded
   behavior/ownership case, not a generic persistence framework.
-- Integration actions repeat entry lookup and validation. Their per-action
-  differences and translated failures are tracked in
+- Integration actions share typed entry lookup. Translation of known failures
+  and deliberate mapping of propagated domain errors remain tracked in
   [#453](https://github.com/guslund-jpg/electricity-pro/issues/453).
 - Sensor helpers retain some calculation composition. The separate registration
   cleanup in [#454](https://github.com/guslund-jpg/electricity-pro/issues/454)
