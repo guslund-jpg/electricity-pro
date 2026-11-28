@@ -6,6 +6,8 @@
 
 ### Changed
 
+- Group the nine static forecast sensors in a typed builder while preserving
+  registration conditions, entity metadata and delayed inexpensive-window setup.
 - Localize known action validation failures in English and Swedish using explicit
   error keys; preserve validation, reset confirmations, responses and error causes.
 - Share typed action coordinator lookup while preserving explicit entry selection,

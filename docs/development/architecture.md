@@ -652,10 +652,11 @@ contracts. The remaining work is narrower:
 - The coordinator still composes calculations and configures history scopes,
   storage callbacks and calendar transitions. Further extraction needs a bounded
   behavior/ownership case, not a generic persistence framework.
-- Sensor helpers retain some calculation composition. The separate registration
-  cleanup in [#454](https://github.com/guslund-jpg/electricity-pro/issues/454)
-  must preserve configured-versus-available semantics, registry identity and
-  delayed exposure rather than hide the dynamic listener path.
+- Sensor helpers retain some calculation composition. Sensor setup keeps its
+  configuration predicates explicit and delegates the nine initial forecast
+  entities to the typed `_static_forecast_sensors` builder. The delayed Next
+  inexpensive window listener and registry handling remain in setup, with
+  configured-versus-available semantics and entity identities preserved.
 
 Keep acquisition at provider boundaries, pass explicit time/data to pure
 calculations and keep presentation thin. The
