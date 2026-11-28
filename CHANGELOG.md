@@ -6,6 +6,8 @@
 
 ### Changed
 
+- Localize known action validation failures in English and Swedish using explicit
+  error keys; preserve validation, reset confirmations, responses and error causes.
 - Share typed action coordinator lookup while preserving explicit entry selection,
   domain/load guards, action-specific errors, responses and reset confirmations.
 - Retire the former flat/manual and combined Tibber setup paths, their unused

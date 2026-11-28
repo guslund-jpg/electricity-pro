@@ -52,6 +52,7 @@ from .calculations import (
     effective_price_metadata,
 )
 from .cost_ledger import CostLedger, VariableCostSummary
+from .exceptions import ActionValidationError
 from .monthly_cost_archive import MonthlyVariableCost, MonthlyVariableCostArchive
 from .energy_flows import FlowCounter
 from .export_ledger import ExportLedger
@@ -903,8 +904,9 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
     async def async_confirm_meter_reset(self) -> None:
         """Accept a known lifetime meter replacement, retaining existing totals."""
         if not self._provider.energy_source_is_lifetime_total:
-            raise ValueError(
-                "This action requires a lifetime accumulated energy source"
+            raise ActionValidationError(
+                "This action requires a lifetime accumulated energy source",
+                translation_key="lifetime_energy_required",
             )
         inputs = self._provider.read()
         energy = _energy_in_kwh(
@@ -912,7 +914,10 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
             inputs.readings.import_energy_unit,
         )
         if energy is None or not energy.is_finite() or energy < 0:
-            raise ValueError("A valid energy reading is required before confirming")
+            raise ActionValidationError(
+                "A valid energy reading is required before confirming",
+                translation_key="energy_reading_required_to_confirm",
+            )
         now = dt_util.now().astimezone(self._local_timezone)
         self._energy_today_from_total.confirm_meter_reset(energy, now)
         self._energy_today_period_complete = False
@@ -927,7 +932,10 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
             data.results.current_energy, data.results.current_energy_unit
         )
         if energy is None:
-            raise ValueError("A valid energy reading is required before resetting")
+            raise ActionValidationError(
+                "A valid energy reading is required before resetting",
+                translation_key="energy_reading_required_to_reset",
+            )
         now = dt_util.now().astimezone(self._local_timezone)
         self._energy_this_month = CumulativeStatistic(CalendarPeriod.MONTH)
         self._energy_this_month.update(energy, now)
@@ -1918,8 +1926,9 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
     async def async_confirm_flow_meter_reset(self, channel: str, source: str) -> None:
         """Explicitly rebaseline one unchanged source binding, not all meters."""
         if channel not in CHANNELS or self._flow_scope(channel)["source"] != source:
-            raise ValueError(
-                "Select the currently configured directional energy source"
+            raise ActionValidationError(
+                "Select the currently configured directional energy source",
+                translation_key="flow_source_mismatch",
             )
         now = dt_util.now().astimezone(self._local_timezone)
         reading = self._provider.flow_sources.read(channel, "energy", now)
@@ -1928,7 +1937,10 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
             or reading.observed_at is None
             or reading.observed_at.astimezone(self._local_timezone).date() != now.date()
         ):
-            raise ValueError("A valid fresh lifetime energy reading is required")
+            raise ActionValidationError(
+                "A valid fresh lifetime energy reading is required",
+                translation_key="flow_energy_reading_required",
+            )
         self._flow_counters[channel].confirm_reset(reading.value, now)
         self.async_set_updated_data(self._read())
         await self._async_save_statistics()

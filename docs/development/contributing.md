@@ -294,6 +294,7 @@ The current strict scope is:
 
 | Module under `custom_components/electricity_pro/` | Checked contract |
 | --- | --- |
+| `exceptions.py` | HA-independent known validation failures and explicit action translation keys |
 | `statistics.py` | Remaining-cost projection and optional Decimal values |
 | `pricing.py` | Price/component/VAT enums and immutable metadata |
 | `grid_tariff.py` | Grid tariff fields, date/time boundaries and fee selection |

@@ -972,5 +972,43 @@
     "binary_sensor": {
       "good_time_to_use_electricity": { "name": "Bra tid att använda el" }
     }
+  },
+  "exceptions": {
+    "config_entry_not_found": {
+      "message": "Konfigurationen för Electricity Pro hittades inte"
+    },
+    "config_entry_not_loaded": {
+      "message": "Konfigurationen för Electricity Pro är inte inläst"
+    },
+    "config_entry_must_be_loaded": {
+      "message": "Konfigurationen för Electricity Pro måste vara inläst"
+    },
+    "forecast_unavailable": {
+      "message": "Spotprisprognosen är inte tillgänglig"
+    },
+    "forecast_mixed_metadata": {
+      "message": "Prognosserien innehåller intervall med olika elområden, valutor eller prisvillkor"
+    },
+    "forecast_conflicting_duplicates": {
+      "message": "Prognosserien innehåller motstridiga priser för samma intervall"
+    },
+    "forecast_overlapping_intervals": {
+      "message": "Prognosserien innehåller överlappande intervall"
+    },
+    "lifetime_energy_required": {
+      "message": "Åtgärden kräver en källa med ackumulerad energi under mätarens livstid"
+    },
+    "energy_reading_required_to_confirm": {
+      "message": "Ett giltigt energivärde krävs före bekräftelse"
+    },
+    "energy_reading_required_to_reset": {
+      "message": "Ett giltigt energivärde krävs före återställning"
+    },
+    "flow_source_mismatch": {
+      "message": "Välj den energikälla som är konfigurerad för det valda energiflödet"
+    },
+    "flow_energy_reading_required": {
+      "message": "Det krävs ett giltigt och aktuellt värde för ackumulerad energi under mätarens livstid"
+    }
   }
 }
