@@ -443,16 +443,6 @@ async def test_failed_estimate_returns_to_supplier_without_saving(hass, error):
     assert flow["data"]["supplier_markup_per_kwh"] == 0.12
 
 
-def test_estimation_control_not_in_legacy_combined_schemas():
-    from custom_components.electricity_pro.config_flow import (
-        _entity_schema,
-        _tibber_settings_schema,
-    )
-
-    for schema in (_entity_schema(), _tibber_settings_schema()):
-        assert "estimate_supplier_markup" not in {key.schema for key in schema.schema}
-
-
 async def test_duplicate_home_names_are_rejected(hass):
     args = await source(hass)
     second = er.async_get(hass).async_get_or_create(

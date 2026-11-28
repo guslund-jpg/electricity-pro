@@ -44,17 +44,6 @@ TARIFF_KEYS = (
 GRID_KEYS = (*AMOUNT_KEYS, *TARIFF_KEYS)
 
 
-def without_grid_fields(schema: vol.Schema) -> vol.Schema:
-    """Keep owned charges off other sections."""
-    return vol.Schema(
-        {
-            key: value
-            for key, value in schema.schema.items()
-            if key.schema not in GRID_KEYS
-        }
-    )
-
-
 def grid_mode(values: dict[str, Any]) -> str:
     """Infer the tariff from amounts; zero is known, dormant schedules are not fees."""
     if values.get(CONF_GRID_FEE_HIGH_PER_KWH) is not None:

@@ -110,14 +110,6 @@
   },
   "config": {
     "step": {
-      "manual": {
-        "title": "Elanvändningsråd",
-        "description": "Ange när Electricity Pro ska rekommendera elanvändning. Mätvärden, spotpriser, elhandel, elnät samt produktion och export har egna inställningar."
-      },
-      "tibber_settings": {
-        "title": "Elanvändningsråd",
-        "description": "Ange när Electricity Pro ska rekommendera elanvändning. Mätvärden, spotpriser, elhandel, elnät samt produktion och export har egna inställningar."
-      },
       "supplier": {
         "title": "Elhandel",
         "description": "Välj en valfri källa för aktuellt elpris och ange vad priset redan innehåller. Granska moms, påslag och fasta elhandelsavgifter. Nord Pool och elnätsavgifter har egna inställningar.",
@@ -432,13 +424,6 @@
         },
         "data_description": {
           "setup_method": "Tibber “fasttrack” känner av Tibber entiteter automatiskt."
-        }
-      },
-      "forecast_area": {
-        "title": "Välj elområde för prognoser",
-        "description": "Den valda Nord Pool-integrationen innehåller flera elområden. Välj det som Electricity Pro ska använda.",
-        "data": {
-          "forecast_price_area": "Elområde för prognoser"
         }
       },
       "tibber_markup_estimate": {
@@ -849,13 +834,6 @@
               "adaptive_price_ceiling": "Adaptivt pristak per kWh (valfritt)"
             }
           }
-        }
-      },
-      "forecast_area": {
-        "title": "Välj elområde för prognoser",
-        "description": "Den valda Nord Pool-integrationen innehåller flera elområden. Välj det som Electricity Pro ska använda.",
-        "data": {
-          "forecast_price_area": "Elområde för prognoser"
         }
       },
       "tibber_markup_estimate": {

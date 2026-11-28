@@ -17,8 +17,6 @@ from tests.flow_helpers import (
 )
 
 from custom_components.electricity_pro.config_flow import (
-    _entity_schema,
-    _tibber_settings_schema,
     _supplier_schema,
 )
 from custom_components.electricity_pro.vat_suggestions import (
@@ -81,7 +79,9 @@ def test_unknown_context_never_infers_exemption():
 
 
 def test_assistance_visibility_and_translations():
-    assert "suggest_vat_rate" in {k.schema for k in _entity_schema().schema}
+    assert "suggest_vat_rate" in {
+        k.schema for k in _supplier_schema(None, {}, False).schema
+    }
     assert "suggest_vat_rate" in {
         k.schema
         for k in _supplier_schema(
@@ -89,7 +89,7 @@ def test_assistance_visibility_and_translations():
         ).schema
     }
     assert "suggest_vat_rate" not in {
-        k.schema for k in _tibber_settings_schema().schema
+        k.schema for k in _supplier_schema(None, {}, True).schema
     }
     root = Path(__file__).resolve().parents[1] / "custom_components/electricity_pro"
     strings = json.loads((root / "strings.json").read_text())

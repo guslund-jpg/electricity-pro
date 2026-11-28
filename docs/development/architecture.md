@@ -166,34 +166,31 @@ The Tibber markup estimate is constrained to the resolved forecast area.
 supplier-owned live price declarations, VAT, markup, fixed fees and the optional
 daily cost source. Both setup paths and options use the same navigation and
 validation. `config_flow.py` composes supplier controls directly from focused
-price/declaration, amount and daily-cost field builders. The retained combined
-forms reuse those same builders in their original positions. Legacy fields keep
-schema defaults, including zero/empty values; guided supplier fields expose
-clearable suggestions instead. VAT/markup and assistance controls keep their
-existing order and selector contracts without constructing the combined forms
-for the supplier screen. Unknown declarations stay editable; a supported, fully declared Tibber
-contract shows its known bindings and hides redundant declarations. Forecast
-VAT/markup and estimation controls appear only when applicable. Meter-only Tibber
-discovery does not imply a contract or supplier cost source.
+price/declaration, amount and daily-cost field builders. Saved values are
+clearable suggestions: omission can override setup data, zero stays known and
+hidden confirmed values remain in the draft. Unknown declarations stay editable;
+a supported, fully declared Tibber contract shows its known bindings and hides
+redundant declarations. Forecast VAT/markup and estimation controls appear only
+when applicable. Meter-only Tibber discovery does not imply a contract or
+supplier cost source. `pricing_config.prepare_pricing_metadata` normalizes the
+supplier declarations with unchanged component/completeness rules and formats.
 
-`pricing_config.prepare_pricing_metadata` normalizes explicit declarations for
-both the new supplier form and the former first-form submission path. Its
-component/completeness rules and saved formats are unchanged. Visible supplier
-values use suggestions rather than schema defaults so clearing a field can
-override setup data; hidden confirmed values remain in the flow draft.
+Setup uses the guided Custom/Tibber sections and final review. The former flat
+manual submission, combined Tibber settings form, legacy `forecast_area` step,
+dependent schemas/filtering/validation helpers and configuration-module VAT
+constant re-export have been retired under
+[#446](https://github.com/guslund-jpg/electricity-pro/issues/446). The maintainer
+confirmed that only the two test installations exist and no external caller
+compatibility is required. Tests in `tests/test_setup_entry_points.py` verify
+that former flat initial data cannot create an entry and still requires guided
+setup; the displayed first form rejects its unsupported fields. Source-selector
+checks exercise the actual measurement and supplier screens. All remaining
+setup/options strings require Swedish coverage with no legacy exceptions.
 
-Retained first-form setup compatibility is separate from the guided screens.
-`tests/test_legacy_setup.py` exercises `flow.async_init(..., data=...)` with the
-former flat fields, including actual entry creation, validation retries, VAT
-return and the legacy `forecast_area` prompt. The displayed first-form schema
-rejects those fields; these Python-entry tests do not establish a legacy HTTP
-API or external usage. Guided tests use the shared-section helpers, while
-combined-schema tests are named explicitly as legacy coverage. Neither the
-manual nor the old Tibber-settings production path is removed; the latter
-still has schema coverage rather than dedicated end-to-end flow coverage.
-Their retention/retirement decision remains in
-[#446](https://github.com/guslund-jpg/electricity-pro/issues/446), independently
-of saved-entry, options and history compatibility.
+This retirement changes setup entry points, not existing saved configuration:
+config-entry version, data/options keys, migrations, source scoping, entity IDs,
+accounting checkpoints and history are preserved. Current Tibber discovery,
+VAT/markup assistance and correction of saved market areas remain active.
 
 `GridFlow` in `grid_config.py` follows Supplier in both setup paths and owns
 only existing grid-charge, schedule and Workday keys. A UI-only tariff choice is
@@ -225,7 +222,6 @@ so clears override setup values; zero and finite negative adaptive ceilings
 retain their meaning. Source validation and runtime Good Time evaluation stay
 outside this form. Fresh setup omits unset amounts to preserve default entity
 creation behavior and assembles the preceding section drafts once at completion.
-The former first-form setup submission retains its separate compatibility path.
 
 Configuration review lives in `review_config.py`. Shared setup reaches it after
 Insights and creates the entry only after final confirmation. Options use the
@@ -640,12 +636,6 @@ contracts. The remaining work is narrower:
 - The coordinator still composes calculations and configures history scopes,
   storage callbacks and calendar transitions. Further extraction needs a bounded
   behavior/ownership case, not a generic persistence framework.
-- Guided supplier fields now use focused builders shared with the retained
-  combined forms. Other remaining screens still use those larger schemas. The
-  caller audit and further setup cleanup in
-  [#446](https://github.com/guslund-jpg/electricity-pro/issues/446) precede any
-  retirement of compatibility submission paths or resources; no retirement
-  decision has been made by the field-builder extraction.
 - Integration actions repeat entry lookup and validation. Their per-action
   differences and translated failures are tracked in
   [#453](https://github.com/guslund-jpg/electricity-pro/issues/453).

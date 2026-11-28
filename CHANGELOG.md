@@ -6,14 +6,15 @@
 
 ### Changed
 
-- Characterize retained legacy setup submissions through HA's flow manager,
-  distinguish guided-flow tests from legacy schema tests and remove unused
-  test-helper fallbacks without changing production configuration paths.
-- Build guided supplier controls from shared field builders while retaining
-  legacy setup paths, selector order/defaults and clearable saved-value suggestions.
-- Complete 52 Swedish guided setup/options strings and enforce source-key,
-  interpolation-placeholder and Markdown-link parity without changing legacy
-  compatibility screens or configuration behavior.
+- Retire the former flat/manual and combined Tibber setup paths, their unused
+  schemas/helpers and step translations. Keep guided Custom/Tibber setup,
+  Configure sections, saved settings, entity identities and history unchanged.
+  Replace legacy-only tests with guided-entry and source-selector coverage.
+- Build guided supplier controls from focused field builders with clearable
+  saved-value suggestions and preserved selector order and behavior.
+- Complete 52 Swedish setup/options strings and enforce source-key,
+  interpolation-placeholder and Markdown-link parity for all remaining flows,
+  without legacy translation exceptions.
 - Require explicit zip length contracts with Ruff B905 in local, pre-commit and
   CI checks, preserving intentional neighboring-interval truncation and checking
   the fixed phase and test-data alignments.

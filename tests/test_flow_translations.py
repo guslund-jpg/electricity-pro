@@ -10,12 +10,6 @@ import pytest
 
 
 ROOT = Path(__file__).resolve().parents[1] / "custom_components/electricity_pro"
-# Retained caller-compatibility screens, reviewed separately in #446.
-# All other source keys, including future guided steps/errors, require Swedish.
-LEGACY_CONFIG_STEPS = {
-    ("config", "step", "manual"),
-    ("config", "step", "tibber_settings"),
-}
 
 
 def _string_leaves(value, path=()):
@@ -26,13 +20,9 @@ def _string_leaves(value, path=()):
             yield (*path, key), item
 
 
-def _guided_strings(filename, flow):
+def _flow_strings(filename, flow):
     resource = json.loads((ROOT / filename).read_text(encoding="utf-8"))
-    return {
-        key: text
-        for key, text in _string_leaves(resource)
-        if key[0] == flow and key[:3] not in LEGACY_CONFIG_STEPS
-    }
+    return {key: text for key, text in _string_leaves(resource) if key[0] == flow}
 
 
 def _placeholders(text):
@@ -46,8 +36,8 @@ def _placeholders(text):
 @pytest.mark.parametrize("flow", ["config", "options"])
 def test_swedish_guided_flow_has_all_source_keys(flow):
     """New guided fields/errors must not silently fall back to English."""
-    source = _guided_strings("strings.json", flow)
-    swedish = _guided_strings("translations/sv.json", flow)
+    source = _flow_strings("strings.json", flow)
+    swedish = _flow_strings("translations/sv.json", flow)
     missing = sorted(".".join(key) for key in source.keys() - swedish.keys())
     assert not missing, f"Missing Swedish strings: {missing}"
     assert all(swedish[key].strip() for key in source), "Blank Swedish string"
@@ -56,8 +46,8 @@ def test_swedish_guided_flow_has_all_source_keys(flow):
 @pytest.mark.parametrize("flow", ["config", "options"])
 def test_swedish_guided_flow_preserves_placeholders_and_links(flow):
     """Formatting fields, their counts/specifiers and link targets stay intact."""
-    source = _guided_strings("strings.json", flow)
-    swedish = _guided_strings("translations/sv.json", flow)
+    source = _flow_strings("strings.json", flow)
+    swedish = _flow_strings("translations/sv.json", flow)
     for key, text in source.items():
         translated = swedish[key]
         assert _placeholders(translated) == _placeholders(text), ".".join(key)
@@ -88,7 +78,7 @@ def test_swedish_guided_flow_preserves_placeholders_and_links(flow):
 )
 def test_swedish_guided_descriptions_render(flow, step, values):
     """Tibber and VAT values, including a prior zero and source URL, survive."""
-    strings = _guided_strings("translations/sv.json", flow)
+    strings = _flow_strings("translations/sv.json", flow)
     rendered = strings[(flow, "step", step, "description")].format(**values)
     assert all(value in rendered for value in values.values())
     assert not _placeholders(rendered)

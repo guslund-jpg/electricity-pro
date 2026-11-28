@@ -32,17 +32,6 @@ def market_suggestions(hass: HomeAssistant) -> dict[str, Any]:
     )
 
 
-def without_market_fields(schema: vol.Schema) -> vol.Schema:
-    """Hide the inputs now owned by the market-price screen."""
-    return vol.Schema(
-        {
-            key: value
-            for key, value in schema.schema.items()
-            if key.schema not in MARKET_KEYS
-        }
-    )
-
-
 class MarketPriceFlow(ConfigEntryBaseFlow):
     """Collect source/area edits without persisting inferred VAT or currency."""
 

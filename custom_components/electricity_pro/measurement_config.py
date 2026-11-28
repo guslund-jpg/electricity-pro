@@ -48,17 +48,6 @@ def measurement_suggestions(hass: HomeAssistant) -> dict[str, Any]:
     }
 
 
-def remaining_settings_schema(schema: vol.Schema) -> vol.Schema:
-    """Remove the measurement fields owned by the shared screen."""
-    return vol.Schema(
-        {
-            key: value
-            for key, value in schema.schema.items()
-            if key.schema not in MEASUREMENT_KEYS
-        }
-    )
-
-
 class MeasurementFlow(ConfigEntryBaseFlow):
     """Collect measurement edits without writing until the flow completes."""
 

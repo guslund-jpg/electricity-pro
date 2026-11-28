@@ -7,9 +7,7 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.electricity_pro.config_flow import (
-    _entity_schema,
     _supplier_schema,
-    _tibber_settings_schema,
 )
 from custom_components.electricity_pro.settings import resolve_settings
 
@@ -131,59 +129,6 @@ def test_supplier_schema_keeps_clearable_suggestions(known_tibber, forecast, amo
         for name in ("suggest_vat_rate", "estimate_supplier_markup")
         if name in fields
     }
-
-
-@pytest.mark.parametrize("profile", ["custom", "tibber"])
-@pytest.mark.parametrize("amount", [None, 0, 12.5])
-def test_legacy_supplier_schema_retains_defaults(profile, amount):
-    """Retained combined forms still apply their original defaults, including zero."""
-    if profile == "custom":
-        schema = _entity_schema(
-            power_default="sensor.power",
-            vat_rate_default=amount,
-            supplier_markup_per_kwh_default=amount,
-            fixed_supplier_fee_monthly_default=amount,
-        )
-    else:
-        schema = _tibber_settings_schema(
-            include_forecast_pricing=True,
-            vat_rate_default=amount,
-            supplier_markup_default=amount,
-            fixed_supplier_fee_default=amount,
-        )
-    submitted = schema({})
-    fields = {key.schema: key for key in schema.schema}
-    for name in (
-        "price_vat_rate",
-        "supplier_markup_per_kwh",
-        "fixed_supplier_fee_monthly",
-    ):
-        if amount is None:
-            assert fields[name].default is vol.UNDEFINED
-            assert name not in submitted
-        else:
-            assert fields[name].default() == amount
-            assert submitted[name] == amount
-
-
-@pytest.mark.parametrize("known_tibber", [False, True])
-@pytest.mark.parametrize("forecast", [False, True])
-def test_supplier_schema_does_not_construct_combined_forms(
-    monkeypatch, known_tibber, forecast
-):
-    """Supplier controls stay independent of unrelated legacy form construction."""
-
-    def forbidden_builder(**kwargs):
-        pytest.fail("Supplier controls constructed a combined legacy form")
-
-    for name in ("_entity_schema", "_tibber_settings_schema"):
-        monkeypatch.setattr(
-            f"custom_components.electricity_pro.config_flow.{name}", forbidden_builder
-        )
-    schema = _supplier_schema(
-        None, {MARKET: "native" if forecast else None}, known_tibber
-    )
-    assert "fixed_supplier_fee_monthly" in {key.schema for key in schema.schema}
 
 
 @pytest.mark.parametrize("profile", ["custom", "tibber"])
