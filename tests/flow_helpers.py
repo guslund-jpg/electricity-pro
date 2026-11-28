@@ -1,15 +1,13 @@
-"""Follow shared configuration sections in settings-focused tests."""
+"""Follow current guided configuration sections in settings-focused tests.
+
+Legacy setup tests use the flow manager directly rather than these shortcuts.
+"""
 
 import probatio as vol
 
-from custom_components.electricity_pro.measurement_config import (
-    ADVANCED_MEASUREMENTS,
-    MEASUREMENT_KEYS,
-)
+from custom_components.electricity_pro.measurement_config import ADVANCED_MEASUREMENTS
 from custom_components.electricity_pro.market_config import MARKET_KEYS
-from custom_components.electricity_pro.supplier_config import SUPPLIER_KEYS
-from custom_components.electricity_pro.grid_config import GRID_KEYS, grid_mode
-from custom_components.electricity_pro.production_config import PRODUCTION_KEYS
+from custom_components.electricity_pro.grid_config import grid_mode
 from custom_components.electricity_pro.flow_sources import FLOW_KEYS
 
 TIBBER_CONTRACT = {
@@ -273,24 +271,6 @@ async def configure_settings(manager, result, values):
             return result
     if result.get("step_id") in ("insights", "insights_adaptive"):
         return await confirm_insights(manager, result, values)
-    if result.get("step_id") in ("init", "manual", "tibber_settings"):
-        values = {
-            key: value
-            for key, value in values.items()
-            if key
-            not in (
-                *MEASUREMENT_KEYS,
-                *MARKET_KEYS,
-                *SUPPLIER_KEYS,
-                *GRID_KEYS,
-                *PRODUCTION_KEYS,
-                "configure_energy_flows",
-                "confirm_flow_semantics",
-                "grid_mode",
-                "suggest_vat_rate",
-                "estimate_supplier_markup",
-            )
-        }
     result = await manager.async_configure(result["flow_id"], values)
     return await _confirm_settings_followups(manager, result)
 
@@ -305,8 +285,4 @@ async def _confirm_settings_followups(manager, result):
         "errors"
     ):
         return await confirm_insights(manager, result)
-    if result.get("step_id") in ("manual", "tibber_settings") and not result.get(
-        "errors"
-    ):
-        return await manager.async_configure(result["flow_id"], {})
     return result

@@ -182,6 +182,19 @@ component/completeness rules and saved formats are unchanged. Visible supplier
 values use suggestions rather than schema defaults so clearing a field can
 override setup data; hidden confirmed values remain in the flow draft.
 
+Retained first-form setup compatibility is separate from the guided screens.
+`tests/test_legacy_setup.py` exercises `flow.async_init(..., data=...)` with the
+former flat fields, including actual entry creation, validation retries, VAT
+return and the legacy `forecast_area` prompt. The displayed first-form schema
+rejects those fields; these Python-entry tests do not establish a legacy HTTP
+API or external usage. Guided tests use the shared-section helpers, while
+combined-schema tests are named explicitly as legacy coverage. Neither the
+manual nor the old Tibber-settings production path is removed; the latter
+still has schema coverage rather than dedicated end-to-end flow coverage.
+Their retention/retirement decision remains in
+[#446](https://github.com/guslund-jpg/electricity-pro/issues/446), independently
+of saved-entry, options and history compatibility.
+
 `GridFlow` in `grid_config.py` follows Supplier in both setup paths and owns
 only existing grid-charge, schedule and Workday keys. A UI-only tariff choice is
 inferred from effective amounts: unconfigured, constant or high/low. Zero is a

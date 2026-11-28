@@ -73,7 +73,7 @@ from custom_components.electricity_pro.pricing import (
 )
 
 
-def test_good_time_method_precedes_threshold_in_both_forms():
+def test_legacy_combined_schemas_keep_good_time_fields_adjacent():
     """Keep method and its threshold adjacent in custom and Tibber settings."""
     for factory in (_entity_schema, _tibber_settings_schema):
         for threshold in (None, 1.35):
@@ -88,7 +88,7 @@ def test_good_time_method_precedes_threshold_in_both_forms():
             ]
 
 
-async def _start_manual_flow(hass):
+async def _start_guided_custom_setup(hass):
     """Start setup and enter the custom or mixed source path."""
     result = await hass.config_entries.flow.async_init(
         DOMAIN,
@@ -101,8 +101,8 @@ async def _start_manual_flow(hass):
     )
 
 
-def test_tibber_settings_offer_optional_nordpool_forecast() -> None:
-    """The fast-track form should expose forecast intelligence explicitly."""
+def test_legacy_tibber_schema_offers_optional_nordpool_forecast() -> None:
+    """The retained combined Tibber schema keeps its original forecast controls."""
     keys = [key.schema for key in _tibber_settings_schema().schema]
 
     assert keys[0] == CONF_FORECAST_NORDPOOL_CONFIG_ENTRY
@@ -111,7 +111,7 @@ def test_tibber_settings_offer_optional_nordpool_forecast() -> None:
     assert keys[1] == CONF_GRID_FEE_PER_KWH
 
 
-def test_custom_settings_group_price_with_supplier_markup() -> None:
+def test_legacy_custom_schema_groups_supplier_price_fields() -> None:
     """Keep markup with price semantics before the energy source."""
     keys = [key.schema for key in _entity_schema().schema]
 
@@ -126,7 +126,7 @@ def test_custom_settings_group_price_with_supplier_markup() -> None:
     assert keys.index("suggest_vat_rate") + 1 == keys.index(CONF_ENERGY_ENTITY)
 
 
-async def test_source_selectors_exclude_renamed_integration_outputs(hass) -> None:
+async def test_legacy_custom_schema_excludes_renamed_integration_outputs(hass) -> None:
     """All sensor source fields exclude our outputs but allow external sources."""
     registry = er.async_get(hass)
     own = registry.async_get_or_create(
@@ -149,9 +149,9 @@ async def test_source_selectors_exclude_renamed_integration_outputs(hass) -> Non
         assert external.entity_id not in excluded
 
 
-async def test_manual_rejects_own_source(hass) -> None:
+async def test_guided_custom_measurements_reject_own_source(hass) -> None:
     """Reject an output registered after the form's exclusion list was built."""
-    result = await _start_manual_flow(hass)
+    result = await _start_guided_custom_setup(hass)
     own = er.async_get(hass).async_get_or_create(
         "sensor", DOMAIN, "power", suggested_object_id="renamed_output"
     )
@@ -376,9 +376,11 @@ async def test_tibber_options_can_disable_initial_nordpool_forecast(hass) -> Non
     assert result["data"][CONF_FORECAST_NORDPOOL_CONFIG_ENTRY] is None
 
 
-async def test_manual_form_orders_sources_before_phase_diagnostics(hass) -> None:
+async def test_guided_custom_setup_orders_sections_and_collapses_diagnostics(
+    hass,
+) -> None:
     """Source selection should lead and phase diagnostics should come last."""
-    result = await _start_manual_flow(hass)
+    result = await _start_guided_custom_setup(hass)
     keys = [key.schema for key in result["data_schema"].schema]
 
     assert keys == [CONF_POWER_ENTITY, CONF_ENERGY_ENTITY, "advanced_measurements"]
@@ -409,9 +411,9 @@ async def test_manual_form_orders_sources_before_phase_diagnostics(hass) -> None
     assert CONF_FORECAST_NORDPOOL_CONFIG_ENTRY not in keys
 
 
-async def test_manual_flow_stores_lifetime_energy_source_type(hass) -> None:
+async def test_guided_custom_setup_stores_lifetime_energy_source_type(hass) -> None:
     """Custom setup should record how the selected energy sensor accumulates."""
-    result = await _start_manual_flow(hass)
+    result = await _start_guided_custom_setup(hass)
 
     result = await configure_settings(
         hass.config_entries.flow,
@@ -427,9 +429,9 @@ async def test_manual_flow_stores_lifetime_energy_source_type(hass) -> None:
     assert result["data"][CONF_ENERGY_SOURCE_TYPE] == ENERGY_SOURCE_LIFETIME
 
 
-async def test_manual_flow_defaults_existing_energy_semantics_to_daily(hass) -> None:
-    """Existing and omitted source semantics should remain backward compatible."""
-    result = await _start_manual_flow(hass)
+async def test_guided_custom_setup_confirms_daily_energy_semantics(hass) -> None:
+    """The guided energy-period confirmation saves Daily for a generic counter."""
+    result = await _start_guided_custom_setup(hass)
 
     result = await configure_settings(
         hass.config_entries.flow,
@@ -444,7 +446,7 @@ async def test_manual_flow_defaults_existing_energy_semantics_to_daily(hass) -> 
     assert result["data"][CONF_ENERGY_SOURCE_TYPE] == ENERGY_SOURCE_DAILY
 
 
-async def test_user_step_creates_entry_with_forecast_config(hass) -> None:
+async def test_guided_custom_setup_saves_single_area_forecast(hass) -> None:
     """A single-area Nord Pool entry should need no duplicate settings."""
     nordpool_entry = MockConfigEntry(
         domain="nordpool",
@@ -453,7 +455,7 @@ async def test_user_step_creates_entry_with_forecast_config(hass) -> None:
         entry_id="nordpool-entry-id",
     )
     nordpool_entry.add_to_hass(hass)
-    result = await _start_manual_flow(hass)
+    result = await _start_guided_custom_setup(hass)
 
     assert result["type"] == data_entry_flow.FlowResultType.FORM
 
@@ -473,9 +475,9 @@ async def test_user_step_creates_entry_with_forecast_config(hass) -> None:
     assert result["data"][CONF_FORECAST_NORDPOOL_CONFIG_ENTRY] == "nordpool-entry-id"
 
 
-async def test_manual_flow_rejects_invalid_grid_tariff_schedule(hass) -> None:
+async def test_guided_custom_grid_requires_low_rate_for_high_tariff(hass) -> None:
     """A high tariff should require a valid low fee and schedule."""
-    result = await _start_manual_flow(hass)
+    result = await _start_guided_custom_setup(hass)
 
     result = await configure_settings(
         hass.config_entries.flow,
@@ -491,7 +493,7 @@ async def test_manual_flow_rejects_invalid_grid_tariff_schedule(hass) -> None:
     assert result["errors"] == {CONF_GRID_FEE_PER_KWH: "grid_rate_required"}
 
 
-async def test_user_step_asks_for_area_for_multi_area_nordpool_entry(hass) -> None:
+async def test_guided_custom_market_requires_multi_area_selection(hass) -> None:
     """A multi-area Nord Pool entry should require one area selection."""
     nordpool_entry = MockConfigEntry(
         domain="nordpool",
@@ -501,7 +503,7 @@ async def test_user_step_asks_for_area_for_multi_area_nordpool_entry(hass) -> No
     )
     nordpool_entry.add_to_hass(hass)
 
-    result = await _start_manual_flow(hass)
+    result = await _start_guided_custom_setup(hass)
     result = await configure_settings(
         hass.config_entries.flow,
         result,
@@ -676,9 +678,9 @@ async def test_tibber_grid_requires_both_high_low_rates(hass) -> None:
     }
 
 
-async def test_user_step_requires_explicit_price_metadata(hass) -> None:
+async def test_guided_custom_supplier_requires_explicit_price_metadata(hass) -> None:
     """A new entry with a price source must describe what the price includes."""
-    result = await _start_manual_flow(hass)
+    result = await _start_guided_custom_setup(hass)
 
     result = await configure_settings(
         hass.config_entries.flow,
@@ -693,9 +695,9 @@ async def test_user_step_requires_explicit_price_metadata(hass) -> None:
     assert result["errors"] == {"base": "pricing_metadata_required"}
 
 
-async def test_user_step_stores_explicit_price_metadata(hass) -> None:
+async def test_guided_custom_supplier_saves_normalized_price_metadata(hass) -> None:
     """A complete price declaration should be normalized and persisted."""
-    result = await _start_manual_flow(hass)
+    result = await _start_guided_custom_setup(hass)
 
     result = await configure_settings(
         hass.config_entries.flow,
@@ -755,7 +757,7 @@ async def test_incomplete_entry_options_require_price_confirmation(hass) -> None
 
 async def test_custom_setup_persists_vat_rate(hass) -> None:
     """An excluded market price retains the explicitly selected VAT rate."""
-    result = await _start_manual_flow(hass)
+    result = await _start_guided_custom_setup(hass)
     result = await configure_settings(
         hass.config_entries.flow,
         result,
@@ -808,7 +810,7 @@ async def test_tibber_hidden_forecast_values_survive_disabling(hass) -> None:
     assert result["data"][CONF_SUPPLIER_MARKUP_PER_KWH] == 0.18
 
 
-async def test_tibber_forecast_form_restores_saved_zero_values(hass) -> None:
+async def test_tibber_supplier_restores_saved_zero_forecast_amounts(hass) -> None:
     """Re-enabling forecasting restores explicit zero VAT and markup."""
     nordpool = MockConfigEntry(
         domain="nordpool",

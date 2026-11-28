@@ -393,7 +393,7 @@ async def test_initial_setup_accepts_estimate_for_confirmed_area(hass, areas):
 
 
 @pytest.mark.parametrize("error", [ValueError(), HomeAssistantError(), TimeoutError()])
-async def test_failed_estimate_can_return_to_manual_without_saving(hass, error):
+async def test_failed_estimate_returns_to_supplier_without_saving(hass, error):
     nordpool = MockConfigEntry(
         domain="nordpool", data={"areas": ["SE3"], "currency": "SEK"}
     )
@@ -443,7 +443,7 @@ async def test_failed_estimate_can_return_to_manual_without_saving(hass, error):
     assert flow["data"]["supplier_markup_per_kwh"] == 0.12
 
 
-def test_estimation_control_not_in_standard_or_main_tibber_form():
+def test_estimation_control_not_in_legacy_combined_schemas():
     from custom_components.electricity_pro.config_flow import (
         _entity_schema,
         _tibber_settings_schema,
