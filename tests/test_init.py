@@ -72,11 +72,17 @@ async def test_actions_reject_entries_before_accessing_runtime_data(
         )
     if action == "confirm_flow_meter_reset":
         expected = "Electricity Pro configuration must be loaded"
+        key = "config_entry_must_be_loaded"
     elif entry_kind == "unloaded":
         expected = "Electricity Pro config entry is not loaded"
+        key = "config_entry_not_loaded"
     else:
         expected = "Electricity Pro config entry not found"
+        key = "config_entry_not_found"
     assert str(raised.value) == expected
+    assert raised.value.translation_domain == DOMAIN
+    assert raised.value.translation_key == key
+    assert raised.value.translation_placeholders is None
     assert raised.value.__cause__ is None
 
 
@@ -119,12 +125,15 @@ async def test_actions_require_an_explicit_entry_id(
     ],
 )
 @pytest.mark.parametrize("error_type", [ValueError, RuntimeError])
+@pytest.mark.parametrize(
+    "message", ["example action failure", "Market-price forecast is unavailable"]
+)
 async def test_actions_preserve_domain_error_wrapping_and_unexpected_errors(
-    hass, setup_electricity_pro, action, error_type
+    hass, setup_electricity_pro, action, error_type, message
 ):
     """Preserve ValueError messages/causes and propagate other exceptions intact."""
     entry = await setup_electricity_pro()
-    error = error_type("example action failure")
+    error = error_type(message)
     coordinator = entry.runtime_data
     data = {ATTR_CONFIG_ENTRY_ID: entry.entry_id}
     if action == SERVICE_GET_MARKET_PRICE_FORECAST:
@@ -148,9 +157,11 @@ async def test_actions_preserve_domain_error_wrapping_and_unexpected_errors(
             blocking=True,
             return_response=action == SERVICE_GET_MARKET_PRICE_FORECAST,
         )
-    assert str(raised.value) == "example action failure"
+    assert str(raised.value) == message
     if error_type is ValueError:
         assert raised.value.__cause__ is error
+        assert raised.value.translation_domain is None
+        assert raised.value.translation_key is None
     else:
         assert raised.value is error
 

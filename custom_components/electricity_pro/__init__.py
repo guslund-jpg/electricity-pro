@@ -25,6 +25,7 @@ from .const import (
     SERVICE_GET_MARKET_PRICE_FORECAST,
 )
 from .coordinator import ElectricityProCoordinator
+from .exceptions import ActionValidationError
 from .flow_sources import CHANNELS
 from .pricing_config import resolve_pricing_metadata
 from .settings import resolve_settings
@@ -48,16 +49,33 @@ def _action_coordinator(
         raise ServiceValidationError(
             "Electricity Pro configuration must be loaded"
             if combined_error
-            else "Electricity Pro config entry not found"
+            else "Electricity Pro config entry not found",
+            translation_domain=DOMAIN,
+            translation_key="config_entry_must_be_loaded"
+            if combined_error
+            else "config_entry_not_found",
         )
     if entry.state is not ConfigEntryState.LOADED:
         raise ServiceValidationError(
             "Electricity Pro configuration must be loaded"
             if combined_error
-            else "Electricity Pro config entry is not loaded"
+            else "Electricity Pro config entry is not loaded",
+            translation_domain=DOMAIN,
+            translation_key="config_entry_must_be_loaded"
+            if combined_error
+            else "config_entry_not_loaded",
         )
     # async_setup_entry owns runtime_data for loaded entries in our domain.
     return cast(ElectricityProCoordinator, entry.runtime_data)
+
+
+def _action_validation_error(error: ValueError) -> ServiceValidationError:
+    """Translate identified domain failures and retain other ValueErrors unchanged."""
+    if isinstance(error, ActionValidationError):
+        return ServiceValidationError(
+            str(error), translation_domain=DOMAIN, translation_key=error.translation_key
+        )
+    return ServiceValidationError(str(error))
 
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
@@ -73,7 +91,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
             # nested typed lists are invariant against HA's generic JSON type.
             return cast(ServiceResponse, coordinator.market_price_forecast_response)
         except ValueError as err:
-            raise ServiceValidationError(str(err)) from err
+            raise _action_validation_error(err) from err
 
     hass.services.async_register(
         DOMAIN,
@@ -89,7 +107,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         try:
             await coordinator.async_reset_monthly_energy()
         except ValueError as err:
-            raise ServiceValidationError(str(err)) from err
+            raise _action_validation_error(err) from err
 
     hass.services.async_register(
         DOMAIN,
@@ -109,7 +127,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         try:
             await coordinator.async_confirm_meter_reset()
         except ValueError as err:
-            raise ServiceValidationError(str(err)) from err
+            raise _action_validation_error(err) from err
 
     hass.services.async_register(
         DOMAIN,
@@ -134,7 +152,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                 call.data["source_entity"],
             )
         except ValueError as err:
-            raise ServiceValidationError(str(err)) from err
+            raise _action_validation_error(err) from err
 
     hass.services.async_register(
         DOMAIN,

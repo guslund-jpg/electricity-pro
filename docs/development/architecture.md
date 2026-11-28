@@ -89,6 +89,7 @@ Paths are relative to `custom_components/electricity_pro/`.
 | Module | Current responsibility |
 | --- | --- |
 | `__init__.py`, `const.py`, `services.yaml` | Config-entry lifecycle, platforms, constants and public actions |
+| `exceptions.py` | HA-independent ValueError subtype identifying known action failures with explicit translation keys |
 | `config_flow.py` | Standard/Tibber setup, options, validation, drafts and confirmations |
 | `measurement_config.py` | Shared measurement forms, source review and energy-counter confirmation |
 | `market_config.py` | Native Nord Pool entry, bidding-area and currency review before supplier configuration |
@@ -625,9 +626,16 @@ All four actions use the typed `_action_coordinator` lookup in `__init__.py`.
 It requires the explicitly selected entry to belong to Electricity Pro and be
 loaded before reading its coordinator. The directional-reset action retains its
 combined lookup/load error; the other three distinguish missing/foreign entries
-from unloaded entries. Schemas, confirmation requirements, response payloads and
-per-action `ValueError` wrapping remain at their existing boundaries. Unexpected
-exceptions propagate. Known validation-message localization remains in #453.
+from unloaded entries. Schemas, confirmation requirements and response payloads
+remain unchanged. Expected forecast/reset failures use the HA-independent
+`ActionValidationError`, a `ValueError` subtype retaining the existing English
+message and an explicit translation key. The action boundary attaches HA
+`ServiceValidationError` translation metadata and preserves the original cause.
+Lookup errors and known domain errors have matching source/English/Swedish
+exception resources, verified through HA's translation loader. Other
+`ValueError` instances keep their existing raw-message wrapping, even when the
+text matches a known failure; other exception types propagate unchanged.
+See [HA exception translations](https://contributors.home-assistant.io/core/integrations/translations/#exceptions).
 
 Reset actions are not remedies for temporary dips or outages. Read the recovery
 guides before using them.
@@ -644,9 +652,6 @@ contracts. The remaining work is narrower:
 - The coordinator still composes calculations and configures history scopes,
   storage callbacks and calendar transitions. Further extraction needs a bounded
   behavior/ownership case, not a generic persistence framework.
-- Integration actions share typed entry lookup. Translation of known failures
-  and deliberate mapping of propagated domain errors remain tracked in
-  [#453](https://github.com/guslund-jpg/electricity-pro/issues/453).
 - Sensor helpers retain some calculation composition. The separate registration
   cleanup in [#454](https://github.com/guslund-jpg/electricity-pro/issues/454)
   must preserve configured-versus-available semantics, registry identity and
