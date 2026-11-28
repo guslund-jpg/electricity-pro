@@ -5,10 +5,11 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from functools import partial
 from typing import Any, Literal, NotRequired, TypedDict
 
 from homeassistant.config_entries import ConfigEntry
@@ -51,12 +52,14 @@ from .calculations import (
     effective_price_metadata,
 )
 from .cost_ledger import CostLedger, VariableCostSummary
+from .exceptions import ActionValidationError
 from .monthly_cost_archive import MonthlyVariableCost, MonthlyVariableCostArchive
 from .energy_flows import FlowCounter
 from .export_ledger import ExportLedger
-from .export_observation import ExportIntervalResult, ExportObservation
+from .export_observation import ExportIntervalResult
 from .export_price_config import EXPORT_PRICE_PERIODS
-from .export_statistics import ExportHistory, ExportStatistics
+from .export_statistics import ExportStatistics
+from .export_tracker import ExportTracker
 from .history_storage import stored_list, stored_record
 from .flow_sources import CHANNELS
 from .flow_compatibility import (
@@ -125,6 +128,13 @@ from .statistics_engine import (
     DailyPeakStatistic,
     StatisticsSnapshot,
 )
+from .statistics_storage import (
+    Checkpoint,
+    StatisticsComponent,
+    dump_components,
+    restore_components,
+    section,
+)
 from .timing_score import (
     CompletedTimingScore,
     TimingBucketAccumulator,
@@ -137,8 +147,6 @@ from .workday import async_get_non_working_dates
 _LOGGER = logging.getLogger(__name__)
 _VARIABLE_COST_STATISTICS = "variable_cost_statistics"
 _MONTHLY_VARIABLE_COST_ARCHIVE = "monthly_variable_cost_archive"
-_EXPORT_LEDGER = "export_ledger"
-_EXPORT_STATISTICS = "export_statistics"
 
 
 class _StatisticsStore(Store[dict[str, Any]]):
@@ -282,24 +290,12 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
         self._local_costs = CostLedger()
         self._monthly_variable_cost_archive = MonthlyVariableCostArchive()
         self._flow_counters = {channel: FlowCounter() for channel in CHANNELS}
-        self._export_observation = ExportObservation(dt_util.utcnow())
         self.flow_values: dict[
             str, tuple[Decimal | None, dict[str, str | int | None]]
         ] = {}
         self.flow_compatibility: _FlowCompatibilityAttributes = {"status": "disabled"}
         self._local_timezone = dt_util.get_default_time_zone()
-        self.export_ledger = ExportLedger(self._local_timezone)
-        self._export_ledger_paused = False
-        self._inactive_export_ledger: object = None
-        self._export_histories = {
-            period: ExportHistory(
-                self._local_timezone, dt_util.utcnow(), monthly=period == "this_month"
-            )
-            for period in ("today", "this_month")
-        }
-        self.recorded_export_statistics: dict[str, ExportStatistics] = {}
-        self._export_publication_paused = False
-        self._inactive_export_statistics: object = None
+        self._export_tracker = ExportTracker(self._local_timezone, dt_util.utcnow)
         self.export_statistics_signal = f"{DOMAIN}_{entry.entry_id}_export_statistics"
         self._provider = ElectricityProEntityProvider(
             hass=hass,
@@ -345,6 +341,16 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
             f"{DOMAIN}.{entry.entry_id}.statistics",
             self._async_statistics_saved,
         )
+        self._flow_checkpoint_components = tuple(
+            StatisticsComponent(
+                (channel,),
+                partial(self._restore_flow_counter, channel),
+                warning=f"Ignoring invalid {channel} counter state",
+                scope=partial(self._matches_flow_checkpoint, channel),
+            )
+            for channel in CHANNELS
+        )
+        self._statistics_components = self._build_statistics_components()
 
     async def async_start(self) -> None:
         """Start listening for provider source changes."""
@@ -408,12 +414,22 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
     @property
     def export_compensation(self) -> ExportIntervalResult | None:
         """Return the latest export interval valued at its declared fixed price."""
-        return self._export_observation.result
+        return self._export_tracker.result
+
+    @property
+    def export_ledger(self) -> ExportLedger:
+        """Expose the existing booking view while the tracker owns its state."""
+        return self._export_tracker.ledger
+
+    @property
+    def recorded_export_statistics(self) -> Mapping[str, ExportStatistics]:
+        """Return only checkpoint-acknowledged export sensor values."""
+        return self._export_tracker.recorded_statistics
 
     @property
     def export_statistics_paused(self) -> bool:
         """Keep unavailable publication distinct from a known zero amount."""
-        return self._export_ledger_paused or self._export_publication_paused
+        return self._export_tracker.paused
 
     @property
     def fixed_export_price_enabled(self) -> bool:
@@ -532,25 +548,15 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
 
     @callback
     def _async_export_statistics_saved(self, data: dict[str, Any]) -> None:
-        if self.export_statistics_paused:
-            return
-        for period, raw in stored_record(data.get(_EXPORT_STATISTICS, {})).items():
-            history = self._export_histories[period]
-            saved = ExportStatistics.from_dict(
-                stored_list(raw)[0], monthly=period == "this_month"
-            )
-            finished = history.confirm(saved)
-            previous = self.recorded_export_statistics.get(period)
-            if previous != saved:
-                if saved.amount is not None and (
-                    previous is None or previous.amount is None
-                ):
-                    self.recorded_export_statistics[period] = saved.zero_baseline()
-                    async_dispatcher_send(self.hass, self.export_statistics_signal)
-                self.recorded_export_statistics[period] = saved
-                async_dispatcher_send(self.hass, self.export_statistics_signal)
-            if history.dirty:
-                self._schedule_statistics_save(immediate=finished)
+        self._export_tracker.confirm_saved(
+            data,
+            publish=lambda: async_dispatcher_send(
+                self.hass, self.export_statistics_signal
+            ),
+            schedule_save=lambda immediate: self._schedule_statistics_save(
+                immediate=immediate
+            ),
+        )
 
     async def _async_save_statistics(self) -> None:
         """Flush the latest checkpoint for unload or a user-initiated reset."""
@@ -898,8 +904,9 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
     async def async_confirm_meter_reset(self) -> None:
         """Accept a known lifetime meter replacement, retaining existing totals."""
         if not self._provider.energy_source_is_lifetime_total:
-            raise ValueError(
-                "This action requires a lifetime accumulated energy source"
+            raise ActionValidationError(
+                "This action requires a lifetime accumulated energy source",
+                translation_key="lifetime_energy_required",
             )
         inputs = self._provider.read()
         energy = _energy_in_kwh(
@@ -907,7 +914,10 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
             inputs.readings.import_energy_unit,
         )
         if energy is None or not energy.is_finite() or energy < 0:
-            raise ValueError("A valid energy reading is required before confirming")
+            raise ActionValidationError(
+                "A valid energy reading is required before confirming",
+                translation_key="energy_reading_required_to_confirm",
+            )
         now = dt_util.now().astimezone(self._local_timezone)
         self._energy_today_from_total.confirm_meter_reset(energy, now)
         self._energy_today_period_complete = False
@@ -922,7 +932,10 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
             data.results.current_energy, data.results.current_energy_unit
         )
         if energy is None:
-            raise ValueError("A valid energy reading is required before resetting")
+            raise ActionValidationError(
+                "A valid energy reading is required before resetting",
+                translation_key="energy_reading_required_to_reset",
+            )
         now = dt_util.now().astimezone(self._local_timezone)
         self._energy_this_month = CumulativeStatistic(CalendarPeriod.MONTH)
         self._energy_this_month.update(energy, now)
@@ -959,200 +972,307 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
             "timezone": str(self._local_timezone),
         }
 
-    async def _async_restore_statistics(self) -> None:
-        """Restore persisted statistics state when available."""
-        stored = await self._store.async_load()
-        if stored is None:
-            return
+    def _build_statistics_components(self) -> tuple[StatisticsComponent, ...]:
+        """Register existing sections in their original load and dump order."""
+        return (
+            StatisticsComponent(
+                ("export_ledger", "export_statistics"),
+                self._restore_export_checkpoint,
+                self._export_tracker.as_dict,
+                scope=lambda _: True,
+            ),
+            StatisticsComponent(
+                ("directional_flows",),
+                self._restore_directional_flows,
+                self._dump_directional_flows,
+            ),
+            StatisticsComponent(
+                ("local_costs", "local_cost_scope"),
+                self._restore_local_costs,
+                lambda: {
+                    "local_costs": self._local_costs.as_dict(),
+                    "local_cost_scope": self._local_cost_scope,
+                },
+                "Ignoring invalid local cost estimate state",
+                scope=lambda stored: (
+                    stored.get("local_cost_scope") == self._local_cost_scope
+                ),
+            ),
+            StatisticsComponent(
+                (_MONTHLY_VARIABLE_COST_ARCHIVE,),
+                self._restore_monthly_cost_archive,
+                lambda: section(
+                    _MONTHLY_VARIABLE_COST_ARCHIVE,
+                    self._monthly_variable_cost_archive.as_dict() or None,
+                ),
+                "Ignoring invalid monthly variable cost archive",
+            ),
+            StatisticsComponent(
+                (_VARIABLE_COST_STATISTICS,),
+                self._restore_variable_cost_statistics,
+                self._dump_variable_cost_statistics,
+                "Pausing variable cost statistics with an invalid checkpoint",
+                recover=self._pause_variable_cost_statistics,
+            ),
+            StatisticsComponent(
+                (
+                    _ENERGY_THIS_MONTH,
+                    "monthly_energy_source",
+                    "monthly_energy_started",
+                    "monthly_energy_legacy",
+                ),
+                self._restore_monthly_energy,
+                self._dump_monthly_energy,
+                "Ignoring invalid persisted energy statistics state",
+                scope=lambda stored: (
+                    _ENERGY_THIS_MONTH in stored
+                    and (
+                        stored.get("monthly_energy_source") is None
+                        or stored["monthly_energy_source"]
+                        == self._monthly_energy_source
+                    )
+                ),
+            ),
+            StatisticsComponent(
+                (
+                    _ENERGY_TODAY_FROM_TOTAL,
+                    _ENERGY_TODAY_SOURCE_ENTITY,
+                    _ENERGY_TODAY_PERIOD_COMPLETE,
+                ),
+                self._restore_daily_energy,
+                self._dump_daily_energy,
+                "Ignoring invalid persisted lifetime energy baseline",
+                scope=lambda stored: (
+                    self._provider.energy_source_is_lifetime_total
+                    and stored.get(_ENERGY_TODAY_SOURCE_ENTITY)
+                    == self._provider.energy_entity_id
+                    and _ENERGY_TODAY_FROM_TOTAL in stored
+                ),
+            ),
+            StatisticsComponent(
+                (_COST_THIS_MONTH, _COST_THIS_MONTH_UNIT),
+                self._restore_monthly_cost,
+                self._dump_monthly_cost,
+                "Ignoring invalid persisted cost statistics state",
+                scope=lambda stored: (
+                    _COST_THIS_MONTH in stored
+                    and isinstance(stored.get(_COST_THIS_MONTH_UNIT), str)
+                    and bool(stored[_COST_THIS_MONTH_UNIT])
+                ),
+            ),
+            StatisticsComponent(
+                (_PEAK_POWER_TODAY,),
+                self._restore_daily_peak,
+                lambda: section(
+                    _PEAK_POWER_TODAY, _snapshot_dict(self._peak_power_today.snapshot)
+                ),
+                "Ignoring invalid persisted daily peak state",
+            ),
+            StatisticsComponent(
+                (_TIMING_BUCKETS,),
+                self._restore_timing_buckets,
+                lambda: {_TIMING_BUCKETS: self._timing_buckets.as_dict()},
+                "Ignoring invalid persisted timing bucket history",
+            ),
+            StatisticsComponent(
+                (_TIMING_RESULT,),
+                self._restore_timing_result,
+                lambda: section(_TIMING_RESULT, self._completed_timing_score.as_dict()),
+                "Ignoring invalid persisted timing score result",
+                scope=lambda stored: isinstance(stored.get(_TIMING_RESULT), dict),
+                recover=lambda _: self._completed_timing_score.clear(),
+            ),
+            StatisticsComponent(
+                (_BASE_LOAD_BUCKETS,),
+                self._restore_base_load_buckets,
+                lambda: {_BASE_LOAD_BUCKETS: self._base_load_buckets.as_dict()},
+                "Ignoring invalid persisted base-load bucket history",
+            ),
+            StatisticsComponent(
+                (_BASE_LOAD_DAILY_SUMMARIES,),
+                self._restore_base_load_summaries,
+                lambda: {
+                    _BASE_LOAD_DAILY_SUMMARIES: self._base_load_summaries.as_list()
+                },
+                "Ignoring invalid persisted base-load summaries",
+                scope=lambda stored: isinstance(
+                    stored.get(_BASE_LOAD_DAILY_SUMMARIES), list
+                ),
+            ),
+            StatisticsComponent(
+                (_ADAPTIVE_PRICE_HISTORY,),
+                self._restore_adaptive_price_history,
+                lambda: {
+                    _ADAPTIVE_PRICE_HISTORY: self._adaptive_price_history.as_dict()
+                },
+                "Ignoring invalid persisted adaptive price history",
+            ),
+        )
 
-        if _EXPORT_LEDGER in stored:
-            try:
-                ledger = ExportLedger.from_dict(stored[_EXPORT_LEDGER])
-                if str(ledger.timezone) != str(self._local_timezone):
-                    raise ValueError("Export ledger timezone changed")
-                self.export_ledger = ledger
-            except KeyError, ValueError, TypeError, ArithmeticError:
-                self._export_ledger_paused = True
-                self._inactive_export_ledger = stored[_EXPORT_LEDGER]
-                _LOGGER.warning(
-                    "Pausing export booking with an incompatible ledger checkpoint"
-                )
+    def _restore_export_checkpoint(self, stored: Checkpoint) -> None:
+        for warning in self._export_tracker.restore(
+            stored,
+            source_configured=self.is_flow_source_configured("grid_export", "energy"),
+        ):
+            _LOGGER.warning(warning)
 
-        if _EXPORT_STATISTICS in stored:
-            try:
-                for period, raw in stored_record(stored[_EXPORT_STATISTICS]).items():
-                    self._export_histories[period].restore(raw)
-                self.recorded_export_statistics = {
-                    period: history.saved
-                    for period, history in self._export_histories.items()
-                    if history.saved is not None
+    def _matches_flow_checkpoint(self, channel: str, stored: Checkpoint) -> bool:
+        saved = stored.get(channel)
+        return isinstance(saved, dict) and saved.get("scope") == self._flow_scope(
+            channel
+        )
+
+    def _restore_flow_counter(self, channel: str, stored: Checkpoint) -> None:
+        self._flow_counters[channel] = FlowCounter.from_dict(stored[channel]["counter"])
+
+    def _restore_directional_flows(self, stored: Checkpoint) -> None:
+        flow_state = stored["directional_flows"]
+        if isinstance(flow_state, dict):
+            restore_components(
+                flow_state, self._flow_checkpoint_components, _LOGGER.warning
+            )
+
+    def _dump_directional_flows(self) -> dict[str, Any]:
+        return {
+            "directional_flows": {
+                channel: {
+                    "scope": self._flow_scope(channel),
+                    "counter": counter.as_dict(),
                 }
-            except KeyError, ValueError, TypeError, ArithmeticError:
-                self._export_publication_paused = True
-                self._inactive_export_statistics = stored[_EXPORT_STATISTICS]
-                _LOGGER.warning("Pausing export publication with an invalid checkpoint")
-        if not self.export_statistics_paused and self.is_flow_source_configured(
-            "grid_export", "energy"
-        ):
-            for period, export_period in (
-                ("today", self.export_ledger.today),
-                ("this_month", self.export_ledger.this_month),
-            ):
-                history = self._export_histories[period]
-                if history.checkpoint is None:
-                    history.initialize(export_period)
-                if history.saved is not None:
-                    self.recorded_export_statistics[period] = history.saved
+                for channel, counter in self._flow_counters.items()
+                if self._flow_scope(channel)["source"]
+            }
+        }
 
-        flow_state = stored.get("directional_flows", {})
-        for channel in CHANNELS:
-            saved = flow_state.get(channel) if isinstance(flow_state, dict) else None
-            if isinstance(saved, dict) and saved.get("scope") == self._flow_scope(
-                channel
-            ):
-                try:
-                    self._flow_counters[channel] = FlowCounter.from_dict(
-                        saved["counter"]
-                    )
-                except KeyError, ValueError, TypeError, ArithmeticError:
-                    _LOGGER.warning("Ignoring invalid %s counter state", channel)
+    def _restore_local_costs(self, stored: Checkpoint) -> None:
+        self._local_costs = CostLedger.from_dict(stored_record(stored["local_costs"]))
 
-        if stored.get("local_cost_scope") == self._local_cost_scope:
-            try:
-                self._local_costs = CostLedger.from_dict(stored["local_costs"])
-            except KeyError, ValueError, TypeError, ArithmeticError:
-                _LOGGER.warning("Ignoring invalid local cost estimate state")
+    def _restore_monthly_cost_archive(self, stored: Checkpoint) -> None:
+        self._monthly_variable_cost_archive = MonthlyVariableCostArchive.from_dict(
+            stored[_MONTHLY_VARIABLE_COST_ARCHIVE]
+        )
 
-        if _MONTHLY_VARIABLE_COST_ARCHIVE in stored:
-            try:
-                self._monthly_variable_cost_archive = (
-                    MonthlyVariableCostArchive.from_dict(
-                        stored[_MONTHLY_VARIABLE_COST_ARCHIVE]
-                    )
-                )
-            except ValueError:
-                _LOGGER.warning("Ignoring invalid monthly variable cost archive")
+    def _restore_variable_cost_statistics(self, stored: Checkpoint) -> None:
+        history = self._variable_cost_history
+        if history is None:
+            self._pause_variable_cost_statistics(stored)
+        else:
+            history.restore(stored[_VARIABLE_COST_STATISTICS])
+            self.recorded_variable_costs = history.saved
 
-        if _VARIABLE_COST_STATISTICS in stored:
-            raw_costs = stored[_VARIABLE_COST_STATISTICS]
-            if self._variable_cost_history is not None:
-                try:
-                    self._variable_cost_history.restore(raw_costs)
-                except KeyError, ValueError, TypeError, ArithmeticError:
-                    _LOGGER.warning(
-                        "Pausing variable cost statistics with an invalid checkpoint"
-                    )
-                    self._variable_cost_history = None
-                else:
-                    self.recorded_variable_costs = self._variable_cost_history.saved
-            if self._variable_cost_history is None:
-                self._inactive_variable_cost_statistics[_VARIABLE_COST_STATISTICS] = (
-                    raw_costs
-                )
+    def _pause_variable_cost_statistics(self, stored: Checkpoint) -> None:
+        self._variable_cost_history = None
+        self._inactive_variable_cost_statistics[_VARIABLE_COST_STATISTICS] = stored[
+            _VARIABLE_COST_STATISTICS
+        ]
 
-        month_scope = stored.get("monthly_energy_source")
-        if _ENERGY_THIS_MONTH in stored and (
-            month_scope is None or month_scope == self._monthly_energy_source
-        ):
-            try:
-                snapshot = StatisticsSnapshot.from_dict(stored[_ENERGY_THIS_MONTH])
-            except ValueError:
-                _LOGGER.warning("Ignoring invalid persisted energy statistics state")
-            else:
-                self._energy_this_month = CumulativeStatistic(
-                    CalendarPeriod.MONTH,
-                    snapshot,
-                )
-                self._monthly_energy_legacy = (
-                    month_scope is None or stored.get("monthly_energy_legacy") is True
-                )
-                self._monthly_energy_started = stored.get("monthly_energy_started")
+    def _dump_variable_cost_statistics(self) -> dict[str, Any]:
+        data: dict[str, Any] = {}
+        history = self._variable_cost_history
+        if history is not None and (periods := history.as_list()):
+            data[_VARIABLE_COST_STATISTICS] = periods
+        data.update(self._inactive_variable_cost_statistics)
+        return data
 
-        if (
+    def _restore_monthly_energy(self, stored: Checkpoint) -> None:
+        snapshot = StatisticsSnapshot.from_dict(stored[_ENERGY_THIS_MONTH])
+        self._energy_this_month = CumulativeStatistic(CalendarPeriod.MONTH, snapshot)
+        self._monthly_energy_legacy = (
+            stored.get("monthly_energy_source") is None
+            or stored.get("monthly_energy_legacy") is True
+        )
+        self._monthly_energy_started = stored.get("monthly_energy_started")
+
+    def _dump_monthly_energy(self) -> dict[str, Any]:
+        data = section(
+            _ENERGY_THIS_MONTH, _snapshot_dict(self._energy_this_month.snapshot)
+        )
+        if data:
+            data.update(
+                monthly_energy_source=self._monthly_energy_source,
+                monthly_energy_started=self._monthly_energy_started,
+                monthly_energy_legacy=self._monthly_energy_legacy,
+            )
+        return data
+
+    def _restore_daily_energy(self, stored: Checkpoint) -> None:
+        self._energy_today_from_total = DailyConsumptionFromTotal(
+            StatisticsSnapshot.from_dict(stored[_ENERGY_TODAY_FROM_TOTAL])
+        )
+        self._energy_today_period_complete = (
+            stored.get(_ENERGY_TODAY_PERIOD_COMPLETE) is True
+        )
+
+    def _dump_daily_energy(self) -> dict[str, Any]:
+        data = section(
+            _ENERGY_TODAY_FROM_TOTAL,
+            _snapshot_dict(self._energy_today_from_total.snapshot),
+        )
+        if not (
             self._provider.energy_source_is_lifetime_total
-            and stored.get(_ENERGY_TODAY_SOURCE_ENTITY)
-            == self._provider.energy_entity_id
-            and _ENERGY_TODAY_FROM_TOTAL in stored
+            and self._provider.energy_entity_id is not None
         ):
-            try:
-                snapshot = StatisticsSnapshot.from_dict(
-                    stored[_ENERGY_TODAY_FROM_TOTAL]
-                )
-            except ValueError:
-                _LOGGER.warning("Ignoring invalid persisted lifetime energy baseline")
-            else:
-                self._energy_today_from_total = DailyConsumptionFromTotal(snapshot)
-                self._energy_today_period_complete = (
-                    stored.get(_ENERGY_TODAY_PERIOD_COMPLETE) is True
-                )
+            return {}
+        if data:
+            data[_ENERGY_TODAY_SOURCE_ENTITY] = self._provider.energy_entity_id
+            data[_ENERGY_TODAY_PERIOD_COMPLETE] = self._energy_today_period_complete
+        return data
 
-        cost_unit = stored.get(_COST_THIS_MONTH_UNIT)
-        if _COST_THIS_MONTH in stored and isinstance(cost_unit, str) and cost_unit:
-            try:
-                snapshot = StatisticsSnapshot.from_dict(stored[_COST_THIS_MONTH])
-            except ValueError:
-                _LOGGER.warning("Ignoring invalid persisted cost statistics state")
-            else:
-                self._cost_this_month = CumulativeStatistic(
-                    CalendarPeriod.MONTH,
-                    snapshot,
-                )
-                self._cost_this_month_unit = cost_unit
+    def _restore_monthly_cost(self, stored: Checkpoint) -> None:
+        self._cost_this_month = CumulativeStatistic(
+            CalendarPeriod.MONTH, StatisticsSnapshot.from_dict(stored[_COST_THIS_MONTH])
+        )
+        self._cost_this_month_unit = stored[_COST_THIS_MONTH_UNIT]
 
-        if _PEAK_POWER_TODAY in stored:
-            try:
-                peak_snapshot = DailyPeakSnapshot.from_dict(stored[_PEAK_POWER_TODAY])
-            except ValueError:
-                _LOGGER.warning("Ignoring invalid persisted daily peak state")
-            else:
-                local_today = dt_util.now().astimezone(self._local_timezone).date()
-                if peak_snapshot.period_start == local_today:
-                    self._peak_power_today = DailyPeakStatistic(peak_snapshot)
+    def _dump_monthly_cost(self) -> dict[str, Any]:
+        data = section(_COST_THIS_MONTH, _snapshot_dict(self._cost_this_month.snapshot))
+        if self._cost_this_month_unit is None:
+            return {}
+        if data:
+            data[_COST_THIS_MONTH_UNIT] = self._cost_this_month_unit
+        return data
 
-        if _TIMING_BUCKETS in stored:
-            try:
-                self._timing_buckets = TimingBucketAccumulator.from_dict(
-                    self._local_timezone,
-                    stored[_TIMING_BUCKETS],
-                )
-            except ValueError:
-                _LOGGER.warning("Ignoring invalid persisted timing bucket history")
+    def _restore_daily_peak(self, stored: Checkpoint) -> None:
+        snapshot = DailyPeakSnapshot.from_dict(stored[_PEAK_POWER_TODAY])
+        if (
+            snapshot.period_start
+            == dt_util.now().astimezone(self._local_timezone).date()
+        ):
+            self._peak_power_today = DailyPeakStatistic(snapshot)
 
-        timing_result = stored.get(_TIMING_RESULT)
-        if isinstance(timing_result, dict):
-            try:
-                self._completed_timing_score.restore(
-                    period_start=timing_result["period_start"],
-                    result=timing_result["result"],
-                )
-            except KeyError, TypeError, ValueError:
-                self._completed_timing_score.clear()
-                _LOGGER.warning("Ignoring invalid persisted timing score result")
+    def _restore_timing_buckets(self, stored: Checkpoint) -> None:
+        self._timing_buckets = TimingBucketAccumulator.from_dict(
+            self._local_timezone, stored[_TIMING_BUCKETS]
+        )
 
-        if _BASE_LOAD_BUCKETS in stored:
-            try:
-                self._base_load_buckets = BaseLoadBucketAccumulator.from_dict(
-                    self._local_timezone,
-                    stored[_BASE_LOAD_BUCKETS],
-                )
-            except ValueError:
-                _LOGGER.warning("Ignoring invalid persisted base-load bucket history")
+    def _restore_timing_result(self, stored: Checkpoint) -> None:
+        result = stored[_TIMING_RESULT]
+        self._completed_timing_score.restore(
+            period_start=result["period_start"], result=result["result"]
+        )
 
-        summaries = stored.get(_BASE_LOAD_DAILY_SUMMARIES)
-        if isinstance(summaries, list):
-            try:
-                self._base_load_summaries.restore(summaries)
-            except TypeError, ValueError:
-                _LOGGER.warning("Ignoring invalid persisted base-load summaries")
+    def _restore_base_load_buckets(self, stored: Checkpoint) -> None:
+        self._base_load_buckets = BaseLoadBucketAccumulator.from_dict(
+            self._local_timezone, stored[_BASE_LOAD_BUCKETS]
+        )
 
-        if _ADAPTIVE_PRICE_HISTORY in stored:
-            try:
-                self._adaptive_price_history = AdaptivePriceHistory.from_dict(
-                    self._local_timezone,
-                    stored[_ADAPTIVE_PRICE_HISTORY],
-                )
-            except ValueError:
-                _LOGGER.warning("Ignoring invalid persisted adaptive price history")
+    def _restore_base_load_summaries(self, stored: Checkpoint) -> None:
+        rows = [
+            stored_record(row)
+            for row in stored_list(stored[_BASE_LOAD_DAILY_SUMMARIES])
+        ]
+        self._base_load_summaries.restore(rows)
+
+    def _restore_adaptive_price_history(self, stored: Checkpoint) -> None:
+        self._adaptive_price_history = AdaptivePriceHistory.from_dict(
+            self._local_timezone, stored[_ADAPTIVE_PRICE_HISTORY]
+        )
+
+    async def _async_restore_statistics(self) -> None:
+        """Restore independent sections in their declared compatibility order."""
+        stored = await self._store.async_load()
+        if stored is not None:
+            restore_components(stored, self._statistics_components, _LOGGER.warning)
 
     @callback
     def _read(self, *, power_observed: bool = False) -> ElectricityProData:
@@ -1678,62 +1798,7 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
     @callback
     def _statistics_data(self) -> dict[str, Any]:
         """Return serializable statistics state."""
-        data: dict[str, Any] = {}
-        data[_EXPORT_LEDGER] = (
-            self._inactive_export_ledger
-            if self._export_ledger_paused
-            else self.export_ledger.as_dict()
-        )
-        data[_EXPORT_STATISTICS] = (
-            self._inactive_export_statistics
-            if self._export_publication_paused
-            else {
-                period: history.as_list()
-                for period, history in self._export_histories.items()
-                if history.checkpoint is not None
-            }
-        )
-        data["directional_flows"] = {
-            channel: {"scope": self._flow_scope(channel), "counter": counter.as_dict()}
-            for channel, counter in self._flow_counters.items()
-            if self._flow_scope(channel)["source"]
-        }
-        data["local_costs"] = self._local_costs.as_dict()
-        data["local_cost_scope"] = self._local_cost_scope
-        if archive := self._monthly_variable_cost_archive.as_dict():
-            data[_MONTHLY_VARIABLE_COST_ARCHIVE] = archive
-        if (history := self._variable_cost_history) is not None and (
-            periods := history.as_list()
-        ):
-            data[_VARIABLE_COST_STATISTICS] = periods
-        data.update(self._inactive_variable_cost_statistics)
-        if (snapshot := self._energy_this_month.snapshot) is not None:
-            data[_ENERGY_THIS_MONTH] = snapshot.as_dict()
-            data["monthly_energy_source"] = self._monthly_energy_source
-            data["monthly_energy_started"] = self._monthly_energy_started
-            data["monthly_energy_legacy"] = self._monthly_energy_legacy
-        if (
-            self._provider.energy_source_is_lifetime_total
-            and (snapshot := self._energy_today_from_total.snapshot) is not None
-            and self._provider.energy_entity_id is not None
-        ):
-            data[_ENERGY_TODAY_FROM_TOTAL] = snapshot.as_dict()
-            data[_ENERGY_TODAY_SOURCE_ENTITY] = self._provider.energy_entity_id
-            data[_ENERGY_TODAY_PERIOD_COMPLETE] = self._energy_today_period_complete
-        if (
-            snapshot := self._cost_this_month.snapshot
-        ) is not None and self._cost_this_month_unit is not None:
-            data[_COST_THIS_MONTH] = snapshot.as_dict()
-            data[_COST_THIS_MONTH_UNIT] = self._cost_this_month_unit
-        if (peak_snapshot := self._peak_power_today.snapshot) is not None:
-            data[_PEAK_POWER_TODAY] = peak_snapshot.as_dict()
-        data[_TIMING_BUCKETS] = self._timing_buckets.as_dict()
-        if (timing_result := self._completed_timing_score.as_dict()) is not None:
-            data[_TIMING_RESULT] = timing_result
-        data[_BASE_LOAD_BUCKETS] = self._base_load_buckets.as_dict()
-        data[_BASE_LOAD_DAILY_SUMMARIES] = self._base_load_summaries.as_list()
-        data[_ADAPTIVE_PRICE_HISTORY] = self._adaptive_price_history.as_dict()
-        return data
+        return dump_components(self._statistics_components)
 
     def _flow_scope(self, channel: str) -> _FlowScope:
         """Scope each independently accumulated AC lifetime register."""
@@ -1748,9 +1813,7 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
 
     def _read_flows(self, now: datetime) -> bool:
         """Publish independent flows; never combine them into a site balance."""
-        changed = (
-            self.export_ledger.advance(now) if not self._export_ledger_paused else False
-        )
+        changed = self._export_tracker.advance(now)
         power_inputs: list[PowerInput] = []
         settings = self._provider.flow_sources.compatibility_settings
         for channel in CHANNELS:
@@ -1798,7 +1861,7 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
                     attrs["reason"] = "previous_day_reading"
                 valid = counter.update(meter, now)
                 if channel == "grid_export":
-                    self._export_observation.update(
+                    changed |= self._export_tracker.observe(
                         reading,
                         counter,
                         now,
@@ -1807,13 +1870,6 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
                         ),
                         accepted=valid,
                     )
-                    if (
-                        not self._export_ledger_paused
-                        and (export_interval := self.export_compensation) is not None
-                    ):
-                        changed |= self.export_ledger.record(
-                            export_interval, counter.generation
-                        )
                 changed |= before != counter.as_dict()
                 attrs.update(
                     {
@@ -1836,16 +1892,9 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
                         value if valid else None,
                         {**attrs, "period": period_id},
                     )
-        if not self.export_statistics_paused and self.is_flow_source_configured(
-            "grid_export", "energy"
-        ):
-            for period, export_period in (
-                ("today", self.export_ledger.today),
-                ("this_month", self.export_ledger.this_month),
-            ):
-                history = self._export_histories[period]
-                history.update(export_period)
-                changed |= history.dirty
+        changed |= self._export_tracker.update_history(
+            source_configured=self.is_flow_source_configured("grid_export", "energy")
+        )
         if self._provider.flow_sources.compatibility_enabled:
             generation = settings.get(CONF_GENERATION) or "unknown"
             storage = settings.get(CONF_STORAGE) or "unknown"
@@ -1877,8 +1926,9 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
     async def async_confirm_flow_meter_reset(self, channel: str, source: str) -> None:
         """Explicitly rebaseline one unchanged source binding, not all meters."""
         if channel not in CHANNELS or self._flow_scope(channel)["source"] != source:
-            raise ValueError(
-                "Select the currently configured directional energy source"
+            raise ActionValidationError(
+                "Select the currently configured directional energy source",
+                translation_key="flow_source_mismatch",
             )
         now = dt_util.now().astimezone(self._local_timezone)
         reading = self._provider.flow_sources.read(channel, "energy", now)
@@ -1887,7 +1937,10 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
             or reading.observed_at is None
             or reading.observed_at.astimezone(self._local_timezone).date() != now.date()
         ):
-            raise ValueError("A valid fresh lifetime energy reading is required")
+            raise ActionValidationError(
+                "A valid fresh lifetime energy reading is required",
+                translation_key="flow_energy_reading_required",
+            )
         self._flow_counters[channel].confirm_reset(reading.value, now)
         self.async_set_updated_data(self._read())
         await self._async_save_statistics()
@@ -1931,3 +1984,10 @@ def _adaptive_tariff_signature(entry: ConfigEntry) -> str:
         sort_keys=True,
     )
     return hashlib.sha256(serialized.encode("utf-8")).hexdigest()
+
+
+def _snapshot_dict(
+    snapshot: StatisticsSnapshot | DailyPeakSnapshot | None,
+) -> dict[str, str] | None:
+    """Serialize optional snapshots without treating a known zero as missing."""
+    return snapshot.as_dict() if snapshot is not None else None

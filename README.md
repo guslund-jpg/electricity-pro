@@ -62,9 +62,10 @@ source requirements and price-component definitions.
 
 Use the [latest published release](https://github.com/guslund-jpg/electricity-pro/releases/latest)
 for ordinary installations; **v1.7.2** remains the latest stable release.
-[v1.8.0b1](https://github.com/guslund-jpg/electricity-pro/releases/tag/v1.8.0b1)
+[v1.8.0b2](https://github.com/guslund-jpg/electricity-pro/releases/tag/v1.8.0b2)
 is published as an opt-in pre-release, with monthly cost components and charts,
-reorganized dashboards and optional fixed-price export compensation estimates.
+four-view dashboards, optional Enhanced Clean in both languages, a native
+Standard forecast table and optional fixed-price export compensation estimates.
 See the [beta scope and upgrade notes](docs/releases/1.8.0.md).
 The stable version's [v1.7.2 notes](docs/releases/1.7.2.md) remain
 available. **Home Assistant Core 2026.9.0 or newer is required.**
@@ -176,14 +177,15 @@ Start with the **Standard dashboard**. It uses only cards included with Home
 Assistant and covers live measurements, daily and monthly statistics, Effective
 Price, current market-price context, and scheduling and retrospective insights.
 
-| Example      | Recommended for                         | Additional requirements      |
-| ------------ | --------------------------------------- | ---------------------------- |
-| **Standard** | Most users and first-time setup         | None                         |
-| **Enhanced** | Richer presentation and forecast charts | Mushroom and ApexCharts Card |
+| Example            | Recommended for                                | Additional requirements      |
+| ------------------ | ---------------------------------------------- | ---------------------------- |
+| **Standard**       | Most users and first-time setup                | None                         |
+| **Enhanced**       | Richer presentation and forecast charts        | Mushroom and ApexCharts Card |
+| **Enhanced Clean** | Enhanced gauges/charts with fewer explanations | Mushroom and ApexCharts Card |
 
 Marketplace / HACS installs the integration but does not add a dashboard automatically. The
 [one-minute dashboard guide](examples/dashboards/README.md#quick-installation)
-links directly to both ready-to-copy YAML examples.
+links directly to all three ready-to-copy variants in English and Swedish.
 
 ### Explore prices and timing
 
@@ -273,7 +275,7 @@ your dashboards automatically. Find all available values under **Settings →
 Devices & services → Electricity Pro → Entities**. From there, individual
 entities can be added to any existing dashboard.
 
-Two optional, ready-to-copy dashboard examples are maintained in
+Three optional, ready-to-copy dashboard variants are maintained in
 [`examples/dashboards`](examples/dashboards/README.md):
 
 - **Recommended:** [`electricity-pro.yaml`](examples/dashboards/electricity-pro.yaml)
@@ -282,6 +284,9 @@ Two optional, ready-to-copy dashboard examples are maintained in
 - [`electricity-pro-enhanced.yaml`](examples/dashboards/electricity-pro-enhanced.yaml)
   adds Mushroom and ApexCharts Card presentation.
   [Svensk version](examples/dashboards/electricity-pro-enhanced-sv.yaml).
+- [`electricity-pro-enhanced-clean.yaml`](examples/dashboards/electricity-pro-enhanced-clean.yaml)
+  keeps Enhanced's gauges/charts with compact value cards and fewer explanations.
+  [Svensk version](examples/dashboards/electricity-pro-enhanced-clean-sv.yaml).
 
 Dashboard YAML is not installed or imported by Marketplace / HACS. Follow the
 [dashboard installation guide](examples/dashboards/README.md#quick-installation) to

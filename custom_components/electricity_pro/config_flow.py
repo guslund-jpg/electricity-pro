@@ -4,8 +4,6 @@ from __future__ import annotations
 
 import asyncio
 from copy import deepcopy
-from datetime import time
-from decimal import Decimal, InvalidOperation
 from typing import Any
 
 import probatio as vol
@@ -25,27 +23,14 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_ACCUMULATED_COST_TODAY_ENTITY,
-    CONF_ADAPTIVE_PRICE_CEILING,
-    CONF_ADAPTIVE_TARGET_PERCENTILE,
     CONF_CURRENT_L1_ENTITY,
     CONF_CURRENT_L2_ENTITY,
     CONF_CURRENT_L3_ENTITY,
     CONF_ENERGY_ENTITY,
-    CONF_ENERGY_SOURCE_TYPE,
-    CONF_ENERGY_TAX_PER_KWH,
     CONF_FORECAST_NORDPOOL_CONFIG_ENTRY,
     CONF_FIXED_SUPPLIER_FEE_MONTHLY,
-    CONF_FIXED_GRID_FEE_MONTHLY,
     CONF_FORECAST_PRICE_AREA,
-    CONF_GRID_FEE_PER_KWH,
-    CONF_GRID_FEE_HIGH_END,
     CONF_GRID_FEE_WORKDAY_ENTITY,
-    CONF_GRID_FEE_HIGH_PER_KWH,
-    CONF_GRID_FEE_HIGH_SEASON_END,
-    CONF_GRID_FEE_HIGH_SEASON_START,
-    CONF_GRID_FEE_HIGH_START,
-    CONF_GOOD_PRICE_THRESHOLD,
-    CONF_GOOD_PRICE_MODE,
     CONF_MONTHLY_PEAK_HOUR_CONSUMPTION_ENTITY,
     CONF_MONTHLY_PEAK_HOUR_TIME_ENTITY,
     CONF_POWER_ENTITY,
@@ -61,34 +46,25 @@ from .const import (
     CONF_VOLTAGE_L2_ENTITY,
     CONF_VOLTAGE_L3_ENTITY,
     DOMAIN,
-    DEFAULT_ADAPTIVE_TARGET_PERCENTILE,
-    ENERGY_SOURCE_DAILY,
-    ENERGY_SOURCE_LIFETIME,
-    GOOD_PRICE_MODE_ADAPTIVE,
-    GOOD_PRICE_MODE_FIXED,
 )
 from .pricing import (
     PriceComponent,
     PricingStrategy,
     VatTreatment,
 )
-from .grid_tariff import HighLowGridTariff
-from .grid_config import GridFlow, without_grid_fields
+from .grid_config import GridFlow
 from .source_adapters import DiscoveredSource, discover_tibber_sources
 from .settings import resolve_settings
 from .measurement_config import (
     MeasurementFlow,
     measurement_suggestions,
-    remaining_settings_schema,
 )
 from .market_config import (
     MARKET_KEYS,
     MarketPriceFlow,
     market_suggestions,
-    without_market_fields,
 )
-from .supplier_config import SUPPLIER_KEYS, SupplierFlow, without_supplier_fields
-from .pricing_config import prepare_pricing_metadata as _prepare_pricing_metadata
+from .supplier_config import SUPPLIER_KEYS, SupplierFlow
 from .flow_sources import FLOW_KEYS
 from .export_price_config import (
     EXPORT_ENERGY_SOURCE,
@@ -100,7 +76,7 @@ from .production_config import ProductionFlow
 from .insight_config import InsightFlow
 from .review_config import ReviewFlow
 from .markup_estimate import CONF_ESTIMATE_MARKUP, MarkupEstimate, async_estimate_markup
-from .vat_suggestions import CONF_SUGGEST_VAT, assistance_field
+from .vat_suggestions import assistance_field
 
 
 _SETUP_TIBBER = "tibber"
@@ -135,22 +111,6 @@ _VAT_OPTIONS: list[selector.SelectOptionDict] = [
     {"value": VatTreatment.INCLUDED.value, "label": "VAT included"},
     {"value": VatTreatment.EXCLUDED.value, "label": "VAT excluded"},
     {"value": VatTreatment.UNKNOWN.value, "label": "Unknown"},
-]
-
-_ENERGY_SOURCE_TYPE_OPTIONS: list[selector.SelectOptionDict] = [
-    {
-        "value": ENERGY_SOURCE_DAILY,
-        "label": "Accumulated since midnight",
-    },
-    {
-        "value": ENERGY_SOURCE_LIFETIME,
-        "label": "Total accumulated energy",
-    },
-]
-
-_GOOD_PRICE_MODE_OPTIONS: list[selector.SelectOptionDict] = [
-    {"value": GOOD_PRICE_MODE_FIXED, "label": "Fixed threshold"},
-    {"value": GOOD_PRICE_MODE_ADAPTIVE, "label": "Adaptive"},
 ]
 
 
@@ -198,57 +158,6 @@ def _source_input_errors(
     return errors
 
 
-def _time_of_use_tariff_fields(
-    *,
-    high_fee_default: float | None = None,
-    high_start_default: str = "06:00",
-    high_end_default: str = "22:00",
-    season_start_default: str = "11-01",
-    season_end_default: str = "03-31",
-    workday_entity_default: str | None = None,
-) -> dict[vol.Marker, Any]:
-    """Return optional high/low tariff schedule fields."""
-    high_fee_key = (
-        vol.Optional(CONF_GRID_FEE_HIGH_PER_KWH)
-        if high_fee_default is None
-        else vol.Optional(CONF_GRID_FEE_HIGH_PER_KWH, default=high_fee_default)
-    )
-    workday_entity_key = (
-        vol.Optional(CONF_GRID_FEE_WORKDAY_ENTITY)
-        if workday_entity_default is None
-        else vol.Optional(
-            CONF_GRID_FEE_WORKDAY_ENTITY,
-            default=workday_entity_default,
-        )
-    )
-    return {
-        high_fee_key: selector.NumberSelector(
-            selector.NumberSelectorConfig(
-                min=0,
-                step=0.001,
-                mode=selector.NumberSelectorMode.BOX,
-            )
-        ),
-        vol.Optional(
-            CONF_GRID_FEE_HIGH_START, default=high_start_default
-        ): selector.TextSelector(),
-        vol.Optional(
-            CONF_GRID_FEE_HIGH_END, default=high_end_default
-        ): selector.TextSelector(),
-        vol.Optional(
-            CONF_GRID_FEE_HIGH_SEASON_START, default=season_start_default
-        ): selector.TextSelector(),
-        vol.Optional(
-            CONF_GRID_FEE_HIGH_SEASON_END, default=season_end_default
-        ): selector.TextSelector(),
-        workday_entity_key: selector.EntitySelector(
-            selector.EntitySelectorConfig(
-                filter={"domain": "binary_sensor", "integration": "workday"}
-            )
-        ),
-    }
-
-
 def _setup_method_schema() -> vol.Schema:
     """Return the first guided setup choice."""
     return vol.Schema(
@@ -270,633 +179,147 @@ def _setup_method_schema() -> vol.Schema:
     )
 
 
-def _tibber_settings_schema(
+def _supplier_optional_key(name: str, default: Any) -> vol.Marker:
+    """Build optional supplier keys, retaining known zero and empty values."""
+    return (
+        vol.Optional(name) if default is None else vol.Optional(name, default=default)
+    )
+
+
+def _supplier_amount_field(
+    name: str, default: float | None, *, step: float
+) -> dict[vol.Marker, Any]:
+    """Build a nonnegative supplier amount with its original precision."""
+    return {
+        _supplier_optional_key(name, default): selector.NumberSelector(
+            selector.NumberSelectorConfig(
+                min=0, step=step, mode=selector.NumberSelectorMode.BOX
+            )
+        )
+    }
+
+
+def _supplier_adjustment_fields(
+    vat_rate_default: float | None, supplier_markup_default: float | None
+) -> dict[vol.Marker, Any]:
+    """Keep markup before VAT and its opt-in assistance control."""
+    return {
+        **_supplier_amount_field(
+            CONF_SUPPLIER_MARKUP_PER_KWH, supplier_markup_default, step=0.001
+        ),
+        **_vat_rate_field(vat_rate_default),
+    }
+
+
+def _supplier_price_fields(
+    excluded_sources: list[str],
     *,
-    include_forecast_pricing: bool = False,
-    forecast_nordpool_config_entry_default: str | None = None,
-    vat_rate_default: float | None = None,
-    grid_fee_default: float | None = None,
-    supplier_markup_default: float | None = None,
-    energy_tax_default: float | None = None,
-    good_price_threshold_default: float | None = None,
-    good_price_mode_default: str = GOOD_PRICE_MODE_FIXED,
-    adaptive_target_percentile_default: float = DEFAULT_ADAPTIVE_TARGET_PERCENTILE,
-    adaptive_price_ceiling_default: float | None = None,
-    high_fee_default: float | None = None,
-    high_start_default: str = "06:00",
-    high_end_default: str = "22:00",
-    season_start_default: str = "11-01",
-    season_end_default: str = "03-31",
-    workday_entity_default: str | None = None,
-    fixed_supplier_fee_default: float | None = None,
-    fixed_grid_fee_default: float | None = None,
-) -> vol.Schema:
-    """Return only the settings Tibber cannot determine."""
-    forecast_entry_key = (
-        vol.Optional(CONF_FORECAST_NORDPOOL_CONFIG_ENTRY)
-        if forecast_nordpool_config_entry_default is None
-        else vol.Optional(
-            CONF_FORECAST_NORDPOOL_CONFIG_ENTRY,
-            description={
-                "suggested_value": forecast_nordpool_config_entry_default,
-            },
-        )
-    )
-    grid_fee_key = (
-        vol.Optional(CONF_GRID_FEE_PER_KWH)
-        if grid_fee_default is None
-        else vol.Optional(CONF_GRID_FEE_PER_KWH, default=grid_fee_default)
-    )
-    supplier_markup_key = (
-        vol.Optional(CONF_SUPPLIER_MARKUP_PER_KWH)
-        if supplier_markup_default is None
-        else vol.Optional(
-            CONF_SUPPLIER_MARKUP_PER_KWH,
-            default=supplier_markup_default,
-        )
-    )
-    energy_tax_key = (
-        vol.Optional(CONF_ENERGY_TAX_PER_KWH)
-        if energy_tax_default is None
-        else vol.Optional(CONF_ENERGY_TAX_PER_KWH, default=energy_tax_default)
-    )
-    threshold_key = (
-        vol.Optional(CONF_GOOD_PRICE_THRESHOLD)
-        if good_price_threshold_default is None
-        else vol.Optional(
-            CONF_GOOD_PRICE_THRESHOLD,
-            default=good_price_threshold_default,
-        )
-    )
-    adaptive_ceiling_key = (
-        vol.Optional(CONF_ADAPTIVE_PRICE_CEILING)
-        if adaptive_price_ceiling_default is None
-        else vol.Optional(
-            CONF_ADAPTIVE_PRICE_CEILING,
-            default=adaptive_price_ceiling_default,
-        )
-    )
-    fixed_supplier_fee_key = (
-        vol.Optional(CONF_FIXED_SUPPLIER_FEE_MONTHLY)
-        if fixed_supplier_fee_default is None
-        else vol.Optional(
-            CONF_FIXED_SUPPLIER_FEE_MONTHLY,
-            default=fixed_supplier_fee_default,
-        )
-    )
-    fixed_grid_fee_key = (
-        vol.Optional(CONF_FIXED_GRID_FEE_MONTHLY)
-        if fixed_grid_fee_default is None
-        else vol.Optional(
-            CONF_FIXED_GRID_FEE_MONTHLY,
-            default=fixed_grid_fee_default,
-        )
-    )
-    return vol.Schema(
-        {
-            forecast_entry_key: selector.ConfigEntrySelector(
-                selector.ConfigEntrySelectorConfig(integration="nordpool")
-            ),
-            **(
-                {
-                    supplier_markup_key: selector.NumberSelector(
-                        selector.NumberSelectorConfig(
-                            min=0,
-                            step=0.001,
-                            mode=selector.NumberSelectorMode.BOX,
-                        )
-                    ),
-                    **_vat_rate_field(vat_rate_default),
-                }
-                if include_forecast_pricing
-                else {}
-            ),
-            grid_fee_key: selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    min=0,
-                    step=0.001,
-                    mode=selector.NumberSelectorMode.BOX,
-                )
-            ),
-            **_time_of_use_tariff_fields(
-                high_fee_default=high_fee_default,
-                high_start_default=high_start_default,
-                high_end_default=high_end_default,
-                season_start_default=season_start_default,
-                season_end_default=season_end_default,
-                workday_entity_default=workday_entity_default,
-            ),
-            energy_tax_key: selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    min=0,
-                    step=0.001,
-                    mode=selector.NumberSelectorMode.BOX,
-                )
-            ),
-            fixed_grid_fee_key: selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    min=0,
-                    step=0.01,
-                    mode=selector.NumberSelectorMode.BOX,
-                )
-            ),
-            fixed_supplier_fee_key: selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    min=0,
-                    step=0.01,
-                    mode=selector.NumberSelectorMode.BOX,
-                )
-            ),
-            vol.Required(
-                CONF_GOOD_PRICE_MODE,
-                default=good_price_mode_default,
-            ): selector.SelectSelector(
-                selector.SelectSelectorConfig(
-                    options=_GOOD_PRICE_MODE_OPTIONS,
-                    mode=selector.SelectSelectorMode.DROPDOWN,
-                )
-            ),
-            threshold_key: selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    min=0,
-                    step=0.001,
-                    mode=selector.NumberSelectorMode.BOX,
-                )
-            ),
-            vol.Required(
-                CONF_ADAPTIVE_TARGET_PERCENTILE,
-                default=adaptive_target_percentile_default,
-            ): selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    min=1,
-                    max=100,
-                    step=1,
-                    unit_of_measurement="%",
-                    mode=selector.NumberSelectorMode.BOX,
-                )
-            ),
-            adaptive_ceiling_key: selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    step=0.001,
-                    mode=selector.NumberSelectorMode.BOX,
-                )
-            ),
-        }
-    )
+    price_default: str | None,
+    pricing_strategy_default: str | None,
+    price_included_components_default: list[str] | None,
+    price_vat_treatment_default: str | None,
+    vat_rate_default: float | None,
+    supplier_markup_default: float | None,
+) -> dict[vol.Marker, Any]:
+    """Build only the live-price declarations and supplier pricing controls."""
+    return {
+        _supplier_optional_key(
+            CONF_PRICE_ENTITY, price_default
+        ): selector.EntitySelector(
+            selector.EntitySelectorConfig(
+                exclude_entities=excluded_sources, domain="sensor"
+            )
+        ),
+        _supplier_optional_key(
+            CONF_PRICING_STRATEGY, pricing_strategy_default
+        ): selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=_PRICING_STRATEGY_OPTIONS,
+                mode=selector.SelectSelectorMode.DROPDOWN,
+            )
+        ),
+        _supplier_optional_key(
+            CONF_PRICE_INCLUDED_COMPONENTS, price_included_components_default
+        ): selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=_PRICE_COMPONENT_OPTIONS,
+                multiple=True,
+                mode=selector.SelectSelectorMode.DROPDOWN,
+            )
+        ),
+        _supplier_optional_key(
+            CONF_PRICE_VAT_TREATMENT, price_vat_treatment_default
+        ): selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=_VAT_OPTIONS, mode=selector.SelectSelectorMode.DROPDOWN
+            )
+        ),
+        **_supplier_adjustment_fields(vat_rate_default, supplier_markup_default),
+    }
 
 
-def _entity_schema(
-    *,
-    hass: HomeAssistant | None = None,
-    power_default: str | None = None,
-    price_default: str | None = None,
-    pricing_strategy_default: str | None = None,
-    price_included_components_default: list[str] | None = None,
-    price_vat_treatment_default: str | None = None,
-    vat_rate_default: float | None = None,
-    energy_default: str | None = None,
-    energy_source_type_default: str = ENERGY_SOURCE_DAILY,
-    accumulated_cost_today_default: str | None = None,
-    current_l1_default: str | None = None,
-    current_l2_default: str | None = None,
-    current_l3_default: str | None = None,
-    voltage_l1_default: str | None = None,
-    voltage_l2_default: str | None = None,
-    voltage_l3_default: str | None = None,
-    monthly_peak_hour_consumption_default: str | None = None,
-    monthly_peak_hour_time_default: str | None = None,
-    grid_fee_per_kwh_default: float | None = None,
-    supplier_markup_per_kwh_default: float | None = None,
-    energy_tax_per_kwh_default: float | None = None,
-    good_price_threshold_default: float | None = None,
-    good_price_mode_default: str = GOOD_PRICE_MODE_FIXED,
-    adaptive_target_percentile_default: float = DEFAULT_ADAPTIVE_TARGET_PERCENTILE,
-    adaptive_price_ceiling_default: float | None = None,
-    forecast_nordpool_config_entry_default: str | None = None,
-    grid_fee_high_per_kwh_default: float | None = None,
-    grid_fee_high_start_default: str = "06:00",
-    grid_fee_high_end_default: str = "22:00",
-    grid_fee_high_season_start_default: str = "11-01",
-    grid_fee_high_season_end_default: str = "03-31",
-    grid_fee_workday_entity_default: str | None = None,
-    fixed_supplier_fee_monthly_default: float | None = None,
-    fixed_grid_fee_monthly_default: float | None = None,
-) -> vol.Schema:
-    """Return the source entity selection schema."""
-    excluded_sources = _own_source_entities(hass)
-
-    if power_default is None:
-        power_key = vol.Required(CONF_POWER_ENTITY)
-    else:
-        power_key = vol.Required(
-            CONF_POWER_ENTITY,
-            default=power_default,
+def _supplier_cost_field(
+    excluded_sources: list[str], default: str | None
+) -> dict[vol.Marker, Any]:
+    """Build the optional external daily supplier-cost source."""
+    return {
+        _supplier_optional_key(
+            CONF_ACCUMULATED_COST_TODAY_ENTITY, default
+        ): selector.EntitySelector(
+            selector.EntitySelectorConfig(
+                exclude_entities=excluded_sources,
+                domain="sensor",
+                device_class="monetary",
+            )
         )
-
-    if price_default is None:
-        price_key = vol.Optional(CONF_PRICE_ENTITY)
-    else:
-        price_key = vol.Optional(
-            CONF_PRICE_ENTITY,
-            default=price_default,
-        )
-
-    if pricing_strategy_default is None:
-        pricing_strategy_key = vol.Optional(CONF_PRICING_STRATEGY)
-    else:
-        pricing_strategy_key = vol.Optional(
-            CONF_PRICING_STRATEGY,
-            default=pricing_strategy_default,
-        )
-    if price_included_components_default is None:
-        price_components_key = vol.Optional(CONF_PRICE_INCLUDED_COMPONENTS)
-    else:
-        price_components_key = vol.Optional(
-            CONF_PRICE_INCLUDED_COMPONENTS,
-            default=price_included_components_default,
-        )
-    if price_vat_treatment_default is None:
-        vat_treatment_key = vol.Optional(CONF_PRICE_VAT_TREATMENT)
-    else:
-        vat_treatment_key = vol.Optional(
-            CONF_PRICE_VAT_TREATMENT,
-            default=price_vat_treatment_default,
-        )
-
-    if energy_default is None:
-        energy_key = vol.Optional(CONF_ENERGY_ENTITY)
-    else:
-        energy_key = vol.Optional(
-            CONF_ENERGY_ENTITY,
-            default=energy_default,
-        )
-    energy_source_type_key = vol.Optional(
-        CONF_ENERGY_SOURCE_TYPE,
-        default=energy_source_type_default,
-    )
-
-    if accumulated_cost_today_default is None:
-        accumulated_cost_today_key = vol.Optional(CONF_ACCUMULATED_COST_TODAY_ENTITY)
-    else:
-        accumulated_cost_today_key = vol.Optional(
-            CONF_ACCUMULATED_COST_TODAY_ENTITY,
-            default=accumulated_cost_today_default,
-        )
-
-    if current_l1_default is None:
-        current_l1_key = vol.Optional(CONF_CURRENT_L1_ENTITY)
-    else:
-        current_l1_key = vol.Optional(
-            CONF_CURRENT_L1_ENTITY,
-            default=current_l1_default,
-        )
-
-    if current_l2_default is None:
-        current_l2_key = vol.Optional(CONF_CURRENT_L2_ENTITY)
-    else:
-        current_l2_key = vol.Optional(
-            CONF_CURRENT_L2_ENTITY,
-            default=current_l2_default,
-        )
-
-    if current_l3_default is None:
-        current_l3_key = vol.Optional(CONF_CURRENT_L3_ENTITY)
-    else:
-        current_l3_key = vol.Optional(
-            CONF_CURRENT_L3_ENTITY,
-            default=current_l3_default,
-        )
-    if voltage_l1_default is None:
-        voltage_l1_key = vol.Optional(CONF_VOLTAGE_L1_ENTITY)
-    else:
-        voltage_l1_key = vol.Optional(
-            CONF_VOLTAGE_L1_ENTITY,
-            default=voltage_l1_default,
-        )
-    if voltage_l2_default is None:
-        voltage_l2_key = vol.Optional(CONF_VOLTAGE_L2_ENTITY)
-    else:
-        voltage_l2_key = vol.Optional(
-            CONF_VOLTAGE_L2_ENTITY,
-            default=voltage_l2_default,
-        )
-    if voltage_l3_default is None:
-        voltage_l3_key = vol.Optional(CONF_VOLTAGE_L3_ENTITY)
-    else:
-        voltage_l3_key = vol.Optional(
-            CONF_VOLTAGE_L3_ENTITY,
-            default=voltage_l3_default,
-        )
-    if monthly_peak_hour_consumption_default is None:
-        monthly_peak_hour_consumption_key = vol.Optional(
-            CONF_MONTHLY_PEAK_HOUR_CONSUMPTION_ENTITY
-        )
-    else:
-        monthly_peak_hour_consumption_key = vol.Optional(
-            CONF_MONTHLY_PEAK_HOUR_CONSUMPTION_ENTITY,
-            default=monthly_peak_hour_consumption_default,
-        )
-    if monthly_peak_hour_time_default is None:
-        monthly_peak_hour_time_key = vol.Optional(CONF_MONTHLY_PEAK_HOUR_TIME_ENTITY)
-    else:
-        monthly_peak_hour_time_key = vol.Optional(
-            CONF_MONTHLY_PEAK_HOUR_TIME_ENTITY,
-            default=monthly_peak_hour_time_default,
-        )
-    if grid_fee_per_kwh_default is None:
-        grid_fee_key = vol.Optional(CONF_GRID_FEE_PER_KWH)
-    else:
-        grid_fee_key = vol.Optional(
-            CONF_GRID_FEE_PER_KWH,
-            default=grid_fee_per_kwh_default,
-        )
-    supplier_markup_key = (
-        vol.Optional(CONF_SUPPLIER_MARKUP_PER_KWH)
-        if supplier_markup_per_kwh_default is None
-        else vol.Optional(
-            CONF_SUPPLIER_MARKUP_PER_KWH,
-            default=supplier_markup_per_kwh_default,
-        )
-    )
-    energy_tax_key = (
-        vol.Optional(CONF_ENERGY_TAX_PER_KWH)
-        if energy_tax_per_kwh_default is None
-        else vol.Optional(
-            CONF_ENERGY_TAX_PER_KWH,
-            default=energy_tax_per_kwh_default,
-        )
-    )
-    fixed_supplier_fee_key = (
-        vol.Optional(CONF_FIXED_SUPPLIER_FEE_MONTHLY)
-        if fixed_supplier_fee_monthly_default is None
-        else vol.Optional(
-            CONF_FIXED_SUPPLIER_FEE_MONTHLY,
-            default=fixed_supplier_fee_monthly_default,
-        )
-    )
-    fixed_grid_fee_key = (
-        vol.Optional(CONF_FIXED_GRID_FEE_MONTHLY)
-        if fixed_grid_fee_monthly_default is None
-        else vol.Optional(
-            CONF_FIXED_GRID_FEE_MONTHLY,
-            default=fixed_grid_fee_monthly_default,
-        )
-    )
-    if good_price_threshold_default is None:
-        good_price_threshold_key = vol.Optional(CONF_GOOD_PRICE_THRESHOLD)
-    else:
-        good_price_threshold_key = vol.Optional(
-            CONF_GOOD_PRICE_THRESHOLD,
-            default=good_price_threshold_default,
-        )
-    adaptive_price_ceiling_key = (
-        vol.Optional(CONF_ADAPTIVE_PRICE_CEILING)
-        if adaptive_price_ceiling_default is None
-        else vol.Optional(
-            CONF_ADAPTIVE_PRICE_CEILING,
-            default=adaptive_price_ceiling_default,
-        )
-    )
-    if forecast_nordpool_config_entry_default is None:
-        forecast_nordpool_config_entry_key = vol.Optional(
-            CONF_FORECAST_NORDPOOL_CONFIG_ENTRY
-        )
-    else:
-        forecast_nordpool_config_entry_key = vol.Optional(
-            CONF_FORECAST_NORDPOOL_CONFIG_ENTRY,
-            default=forecast_nordpool_config_entry_default,
-        )
-    return vol.Schema(
-        {
-            forecast_nordpool_config_entry_key: selector.ConfigEntrySelector(
-                selector.ConfigEntrySelectorConfig(
-                    integration="nordpool",
-                )
-            ),
-            power_key: selector.EntitySelector(
-                selector.EntitySelectorConfig(
-                    exclude_entities=excluded_sources,
-                    domain="sensor",
-                    device_class="power",
-                )
-            ),
-            price_key: selector.EntitySelector(
-                selector.EntitySelectorConfig(
-                    exclude_entities=excluded_sources,
-                    domain="sensor",
-                )
-            ),
-            pricing_strategy_key: selector.SelectSelector(
-                selector.SelectSelectorConfig(
-                    options=_PRICING_STRATEGY_OPTIONS,
-                    mode=selector.SelectSelectorMode.DROPDOWN,
-                )
-            ),
-            price_components_key: selector.SelectSelector(
-                selector.SelectSelectorConfig(
-                    options=_PRICE_COMPONENT_OPTIONS,
-                    multiple=True,
-                    mode=selector.SelectSelectorMode.DROPDOWN,
-                )
-            ),
-            vat_treatment_key: selector.SelectSelector(
-                selector.SelectSelectorConfig(
-                    options=_VAT_OPTIONS,
-                    mode=selector.SelectSelectorMode.DROPDOWN,
-                )
-            ),
-            supplier_markup_key: selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    min=0,
-                    step=0.001,
-                    mode=selector.NumberSelectorMode.BOX,
-                )
-            ),
-            **_vat_rate_field(vat_rate_default),
-            energy_key: selector.EntitySelector(
-                selector.EntitySelectorConfig(
-                    exclude_entities=excluded_sources,
-                    domain="sensor",
-                )
-            ),
-            energy_source_type_key: selector.SelectSelector(
-                selector.SelectSelectorConfig(
-                    options=_ENERGY_SOURCE_TYPE_OPTIONS,
-                    mode=selector.SelectSelectorMode.DROPDOWN,
-                )
-            ),
-            accumulated_cost_today_key: selector.EntitySelector(
-                selector.EntitySelectorConfig(
-                    exclude_entities=excluded_sources,
-                    domain="sensor",
-                    device_class="monetary",
-                )
-            ),
-            monthly_peak_hour_consumption_key: selector.EntitySelector(
-                selector.EntitySelectorConfig(
-                    exclude_entities=excluded_sources,
-                    domain="sensor",
-                    device_class="energy",
-                )
-            ),
-            monthly_peak_hour_time_key: selector.EntitySelector(
-                selector.EntitySelectorConfig(
-                    exclude_entities=excluded_sources,
-                    domain="sensor",
-                    device_class="timestamp",
-                )
-            ),
-            grid_fee_key: selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    min=0,
-                    step=0.001,
-                    mode=selector.NumberSelectorMode.BOX,
-                )
-            ),
-            **_time_of_use_tariff_fields(
-                high_fee_default=grid_fee_high_per_kwh_default,
-                high_start_default=grid_fee_high_start_default,
-                high_end_default=grid_fee_high_end_default,
-                season_start_default=grid_fee_high_season_start_default,
-                season_end_default=grid_fee_high_season_end_default,
-                workday_entity_default=grid_fee_workday_entity_default,
-            ),
-            energy_tax_key: selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    min=0,
-                    step=0.001,
-                    mode=selector.NumberSelectorMode.BOX,
-                )
-            ),
-            fixed_grid_fee_key: selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    min=0,
-                    step=0.01,
-                    mode=selector.NumberSelectorMode.BOX,
-                )
-            ),
-            fixed_supplier_fee_key: selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    min=0,
-                    step=0.01,
-                    mode=selector.NumberSelectorMode.BOX,
-                )
-            ),
-            vol.Required(
-                CONF_GOOD_PRICE_MODE,
-                default=good_price_mode_default,
-            ): selector.SelectSelector(
-                selector.SelectSelectorConfig(
-                    options=_GOOD_PRICE_MODE_OPTIONS,
-                    mode=selector.SelectSelectorMode.DROPDOWN,
-                )
-            ),
-            good_price_threshold_key: selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    min=0,
-                    step=0.001,
-                    mode=selector.NumberSelectorMode.BOX,
-                )
-            ),
-            vol.Required(
-                CONF_ADAPTIVE_TARGET_PERCENTILE,
-                default=adaptive_target_percentile_default,
-            ): selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    min=1,
-                    max=100,
-                    step=1,
-                    unit_of_measurement="%",
-                    mode=selector.NumberSelectorMode.BOX,
-                )
-            ),
-            adaptive_price_ceiling_key: selector.NumberSelector(
-                selector.NumberSelectorConfig(
-                    step=0.001,
-                    mode=selector.NumberSelectorMode.BOX,
-                )
-            ),
-            current_l1_key: selector.EntitySelector(
-                selector.EntitySelectorConfig(
-                    exclude_entities=excluded_sources,
-                    domain="sensor",
-                    device_class="current",
-                )
-            ),
-            current_l2_key: selector.EntitySelector(
-                selector.EntitySelectorConfig(
-                    exclude_entities=excluded_sources,
-                    domain="sensor",
-                    device_class="current",
-                )
-            ),
-            current_l3_key: selector.EntitySelector(
-                selector.EntitySelectorConfig(
-                    exclude_entities=excluded_sources,
-                    domain="sensor",
-                    device_class="current",
-                )
-            ),
-            voltage_l1_key: selector.EntitySelector(
-                selector.EntitySelectorConfig(
-                    exclude_entities=excluded_sources,
-                    domain="sensor",
-                    device_class="voltage",
-                )
-            ),
-            voltage_l2_key: selector.EntitySelector(
-                selector.EntitySelectorConfig(
-                    exclude_entities=excluded_sources,
-                    domain="sensor",
-                    device_class="voltage",
-                )
-            ),
-            voltage_l3_key: selector.EntitySelector(
-                selector.EntitySelectorConfig(
-                    exclude_entities=excluded_sources,
-                    domain="sensor",
-                    device_class="voltage",
-                )
-            ),
-        }
-    )
+    }
 
 
 def _supplier_schema(
     hass: HomeAssistant | None, values: dict[str, Any], known_tibber: bool
 ) -> vol.Schema:
-    """Compose supplier controls from the existing selector contracts."""
+    """Compose supplier controls with clearable saved-value suggestions."""
     if known_tibber:
-        schema = _tibber_settings_schema(
-            include_forecast_pricing=bool(
-                values.get(CONF_FORECAST_NORDPOOL_CONFIG_ENTRY)
+        raw_fields = {
+            **(
+                _supplier_adjustment_fields(
+                    values.get(CONF_PRICE_VAT_RATE),
+                    values.get(CONF_SUPPLIER_MARKUP_PER_KWH),
+                )
+                if values.get(CONF_FORECAST_NORDPOOL_CONFIG_ENTRY)
+                else {}
             ),
-            vat_rate_default=values.get(CONF_PRICE_VAT_RATE),
-            supplier_markup_default=values.get(CONF_SUPPLIER_MARKUP_PER_KWH),
-            fixed_supplier_fee_default=values.get(CONF_FIXED_SUPPLIER_FEE_MONTHLY),
-        )
+            **_supplier_amount_field(
+                CONF_FIXED_SUPPLIER_FEE_MONTHLY,
+                values.get(CONF_FIXED_SUPPLIER_FEE_MONTHLY),
+                step=0.01,
+            ),
+        }
     else:
-        schema = _entity_schema(
-            hass=hass,
-            price_default=values.get(CONF_PRICE_ENTITY),
-            pricing_strategy_default=values.get(CONF_PRICING_STRATEGY),
-            price_included_components_default=values.get(
-                CONF_PRICE_INCLUDED_COMPONENTS
+        excluded_sources = _own_source_entities(hass)
+        raw_fields = {
+            **_supplier_price_fields(
+                excluded_sources,
+                price_default=values.get(CONF_PRICE_ENTITY),
+                pricing_strategy_default=values.get(CONF_PRICING_STRATEGY),
+                price_included_components_default=values.get(
+                    CONF_PRICE_INCLUDED_COMPONENTS
+                ),
+                price_vat_treatment_default=values.get(CONF_PRICE_VAT_TREATMENT),
+                vat_rate_default=values.get(CONF_PRICE_VAT_RATE),
+                supplier_markup_default=values.get(CONF_SUPPLIER_MARKUP_PER_KWH),
             ),
-            price_vat_treatment_default=values.get(CONF_PRICE_VAT_TREATMENT),
-            vat_rate_default=values.get(CONF_PRICE_VAT_RATE),
-            supplier_markup_per_kwh_default=values.get(CONF_SUPPLIER_MARKUP_PER_KWH),
-            fixed_supplier_fee_monthly_default=values.get(
-                CONF_FIXED_SUPPLIER_FEE_MONTHLY
+            **_supplier_cost_field(
+                excluded_sources, values.get(CONF_ACCUMULATED_COST_TODAY_ENTITY)
             ),
-            accumulated_cost_today_default=values.get(
-                CONF_ACCUMULATED_COST_TODAY_ENTITY
+            **_supplier_amount_field(
+                CONF_FIXED_SUPPLIER_FEE_MONTHLY,
+                values.get(CONF_FIXED_SUPPLIER_FEE_MONTHLY),
+                step=0.01,
             ),
-        )
+        }
     fields: dict[vol.Marker, Any] = {}
-    for key, value in schema.schema.items():
-        if key.schema not in (*SUPPLIER_KEYS, CONF_SUGGEST_VAT):
-            continue
+    for key, value in raw_fields.items():
         if key.schema in SUPPLIER_KEYS:
             # Suggestions remain editable/clearable. Schema defaults would
             # restore an old value when the frontend omits a cleared field.
@@ -1084,9 +507,7 @@ class ElectricityProConfigFlow(
     def __init__(self) -> None:
         """Initialize the config flow."""
         self._pending_review_values: dict[str, Any] | None = None
-        self._pending_user_input: dict[str, Any] | None = None
         self._pending_forecast_settings: dict[str, Any] | None = None
-        self._forecast_areas: list[str] = []
         self._tibber_sources: dict[str, DiscoveredSource] = {}
         self._selected_tibber_source: DiscoveredSource | None = None
 
@@ -1104,9 +525,6 @@ class ElectricityProConfigFlow(
     ) -> ConfigFlowResult:
         """Choose a guided or custom setup path."""
         if user_input is not None:
-            # Preserve compatibility with callers that submit the former first form.
-            if CONF_POWER_ENTITY in user_input:
-                return await self.async_step_manual(user_input)
             if user_input.get(CONF_SETUP_METHOD) == _SETUP_TIBBER:
                 return await self.async_step_tibber()
             if user_input.get(CONF_SETUP_METHOD) == _SETUP_CUSTOM:
@@ -1243,99 +661,6 @@ class ElectricityProConfigFlow(
     async def _async_review_complete(self, values: dict[str, Any]) -> ConfigFlowResult:
         return self.async_create_entry(title="Electricity Pro", data=values)
 
-    def _manual_schema(self) -> vol.Schema:
-        schema = _entity_schema(
-            hass=self.hass,
-            vat_rate_default=self._vat_form_values(self._market_values or {}).get(
-                CONF_PRICE_VAT_RATE
-            ),
-        )
-        if self._market_values is not None:
-            schema = without_market_fields(schema)
-        if self._supplier_values is not None:
-            schema = without_supplier_fields(schema)
-        if self._grid_values is not None:
-            schema = without_grid_fields(schema)
-        return (
-            remaining_settings_schema(schema)
-            if self._measurement_values is not None
-            else schema
-        )
-
-    async def async_step_manual(
-        self,
-        user_input: dict[str, Any] | None = None,
-    ) -> ConfigFlowResult:
-        """Configure independent or mixed sources manually."""
-        if user_input is not None and self._measurement_values is not None:
-            user_input = {**self._measurement_values, **user_input}
-        if user_input is not None and self._market_values is not None:
-            user_input = {**user_input, **self._market_values}
-        if user_input is not None and self._supplier_values is not None:
-            user_input = {**user_input, **self._supplier_values}
-        if user_input is not None and self._grid_values is not None:
-            user_input = {**user_input, **self._grid_values}
-        if user_input is not None and self._production_values is not None:
-            user_input = {**user_input, **self._production_values}
-        if user_input is not None and self._supplier_values is None:
-            result = await self._async_maybe_suggest_vat(user_input, "manual")
-            if result is not None:
-                return result
-        if user_input is not None and (
-            errors := _source_input_errors(self.hass, user_input)
-        ):
-            return self.async_show_form(
-                step_id="manual",
-                data_schema=self.add_suggested_values_to_schema(
-                    self._manual_schema(), user_input
-                ),
-                errors=errors,
-            )
-        if user_input is not None:
-            if self._grid_values is None and not _grid_tariff_input_valid(user_input):
-                return self.async_show_form(
-                    step_id="manual",
-                    data_schema=self.add_suggested_values_to_schema(
-                        self._manual_schema(), user_input
-                    ),
-                    errors={"base": "invalid_grid_tariff"},
-                )
-            if not _good_price_input_valid(user_input):
-                return self.async_show_form(
-                    step_id="manual",
-                    data_schema=self.add_suggested_values_to_schema(
-                        self._manual_schema(), user_input
-                    ),
-                    errors={"base": "invalid_good_price_settings"},
-                )
-            if not _prepare_pricing_metadata(user_input):
-                return self.async_show_form(
-                    step_id="manual",
-                    data_schema=self.add_suggested_values_to_schema(
-                        self._manual_schema(), user_input
-                    ),
-                    errors={"base": "pricing_metadata_required"},
-                )
-            areas = _nordpool_areas(
-                self.hass, user_input.get(CONF_FORECAST_NORDPOOL_CONFIG_ENTRY)
-            )
-            if len(areas) > 1 and user_input.get(CONF_FORECAST_PRICE_AREA) not in areas:
-                self._pending_user_input = user_input
-                self._forecast_areas = [str(area) for area in areas]
-                return self.async_show_form(
-                    step_id="forecast_area",
-                    data_schema=_forecast_area_schema(self._forecast_areas),
-                )
-
-            if len(areas) <= 1:
-                user_input.pop(CONF_FORECAST_PRICE_AREA, None)
-            return self.async_create_entry(
-                title="Electricity Pro",
-                data=user_input,
-            )
-
-        return self.async_show_form(step_id="manual", data_schema=self._manual_schema())
-
     async def async_step_tibber(
         self,
         user_input: dict[str, Any] | None = None,
@@ -1386,93 +711,6 @@ class ElectricityProConfigFlow(
                     )
                 }
             ),
-        )
-
-    async def async_step_tibber_settings(
-        self,
-        user_input: dict[str, Any] | None = None,
-    ) -> ConfigFlowResult:
-        """Confirm discovered Tibber sources and add unresolved settings."""
-        if self._selected_tibber_source is None:
-            return await self.async_step_tibber()
-
-        if user_input is not None:
-            if self._market_values is not None:
-                user_input = {**user_input, **self._market_values}
-            if self._supplier_values is not None:
-                user_input = {**user_input, **self._supplier_values}
-            if self._grid_values is not None:
-                user_input = {**user_input, **self._grid_values}
-            if self._production_values is not None:
-                user_input = {**user_input, **self._production_values}
-            errors = {}
-            if self._grid_values is None and not _grid_tariff_input_valid(user_input):
-                errors = {"base": "invalid_grid_tariff"}
-            elif not _good_price_input_valid(user_input):
-                errors = {"base": "invalid_good_price_settings"}
-            if errors:
-                return self._show_tibber_settings(user_input, errors)
-            areas = _nordpool_areas(
-                self.hass, user_input.get(CONF_FORECAST_NORDPOOL_CONFIG_ENTRY)
-            )
-            if len(areas) > 1 and user_input.get(CONF_FORECAST_PRICE_AREA) not in areas:
-                self._pending_user_input = {
-                    **self._selected_tibber_source.data,
-                    **user_input,
-                }
-                self._forecast_areas = [str(area) for area in areas]
-                return self.async_show_form(
-                    step_id="forecast_area",
-                    data_schema=_forecast_area_schema(self._forecast_areas),
-                )
-
-            data = {**self._selected_tibber_source.data, **user_input}
-            return self.async_create_entry(title="Electricity Pro", data=data)
-
-        return self._show_tibber_settings()
-
-    def _show_tibber_settings(
-        self,
-        user_input: dict[str, Any] | None = None,
-        errors: dict[str, str] | None = None,
-    ) -> ConfigFlowResult:
-        """Keep discovered-source explanations and submitted settings on retry."""
-        assert self._selected_tibber_source is not None
-        data = self._selected_tibber_source.data
-        return self.async_show_form(
-            step_id="tibber_settings",
-            data_schema=self.add_suggested_values_to_schema(
-                without_grid_fields(
-                    without_supplier_fields(
-                        without_market_fields(_tibber_settings_schema())
-                    )
-                ),
-                user_input,
-            ),
-            errors=errors,
-            description_placeholders={
-                "power_entity": str(data[CONF_POWER_ENTITY]),
-                "price_entity": str(data[CONF_PRICE_ENTITY]),
-                "entity_count": str(
-                    sum(
-                        1 for value in data.values() if str(value).startswith("sensor.")
-                    )
-                ),
-            },
-        )
-
-    async def async_step_forecast_area(
-        self,
-        user_input: dict[str, Any] | None = None,
-    ) -> ConfigFlowResult:
-        """Select one area when the Nord Pool entry contains several."""
-        if user_input is not None and self._pending_user_input is not None:
-            data = {**self._pending_user_input, **user_input}
-            return self.async_create_entry(title="Electricity Pro", data=data)
-
-        return self.async_show_form(
-            step_id="forecast_area",
-            data_schema=_forecast_area_schema(self._forecast_areas),
         )
 
 
@@ -1646,83 +884,6 @@ def _nordpool_areas(hass: HomeAssistant, entry_id: object) -> list[object]:
         return []
     areas: object = entry.data.get("areas", [])
     return areas if isinstance(areas, list) else []
-
-
-def _forecast_area_schema(areas: list[str]) -> vol.Schema:
-    """Return the area selector used only for multi-area Nord Pool entries."""
-    return vol.Schema(
-        {
-            vol.Required(CONF_FORECAST_PRICE_AREA): selector.SelectSelector(
-                selector.SelectSelectorConfig(
-                    options=areas,
-                    mode=selector.SelectSelectorMode.DROPDOWN,
-                )
-            )
-        }
-    )
-
-
-def _grid_tariff_input_valid(user_input: dict[str, Any]) -> bool:
-    """Validate an optional high/low grid-tariff submission."""
-    high_fee = user_input.get(CONF_GRID_FEE_HIGH_PER_KWH)
-    low_fee = user_input.get(CONF_GRID_FEE_PER_KWH)
-    try:
-        high_start = time.fromisoformat(
-            str(user_input.get(CONF_GRID_FEE_HIGH_START, "06:00"))
-        )
-        high_end = time.fromisoformat(
-            str(user_input.get(CONF_GRID_FEE_HIGH_END, "22:00"))
-        )
-        season_start = _parse_month_day_input(
-            user_input.get(CONF_GRID_FEE_HIGH_SEASON_START, "11-01")
-        )
-        season_end = _parse_month_day_input(
-            user_input.get(CONF_GRID_FEE_HIGH_SEASON_END, "03-31")
-        )
-        if high_fee is not None and low_fee is None:
-            return False
-        HighLowGridTariff(
-            low_fee_per_kwh=Decimal(str(low_fee or 0)),
-            high_fee_per_kwh=Decimal(str(high_fee or 0)),
-            high_start_time=high_start,
-            high_end_time=high_end,
-            high_season_start=season_start,
-            high_season_end=season_end,
-        )
-    except InvalidOperation, TypeError, ValueError:
-        return False
-    return True
-
-
-def _good_price_input_valid(user_input: dict[str, Any]) -> bool:
-    """Validate explicit fixed/adaptive Good Time settings."""
-    mode = user_input.get(CONF_GOOD_PRICE_MODE, GOOD_PRICE_MODE_FIXED)
-    if mode not in {GOOD_PRICE_MODE_FIXED, GOOD_PRICE_MODE_ADAPTIVE}:
-        return False
-    try:
-        target = Decimal(
-            str(
-                user_input.get(
-                    CONF_ADAPTIVE_TARGET_PERCENTILE,
-                    DEFAULT_ADAPTIVE_TARGET_PERCENTILE,
-                )
-            )
-        )
-        ceiling_value = user_input.get(CONF_ADAPTIVE_PRICE_CEILING)
-        ceiling = Decimal(str(ceiling_value)) if ceiling_value is not None else None
-    except InvalidOperation, ValueError:
-        return False
-    return (
-        target.is_finite()
-        and Decimal(0) < target <= Decimal(100)
-        and (ceiling is None or ceiling.is_finite())
-    )
-
-
-def _parse_month_day_input(value: Any) -> tuple[int, int]:
-    """Parse a recurring MM-DD form value."""
-    month, day = str(value).split("-", maxsplit=1)
-    return int(month), int(day)
 
 
 def _vat_rate_field(default: float | None) -> dict[Any, Any]:

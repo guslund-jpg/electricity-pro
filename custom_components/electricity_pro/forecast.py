@@ -8,6 +8,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import TypedDict
 
+from .exceptions import ActionValidationError
 from .pricing import (
     PriceCompleteness,
     PriceComponent,
@@ -120,13 +121,19 @@ def validate_forecast_series(
             or interval.area != first.area
             or interval.pricing_metadata != first.pricing_metadata
         ):
-            raise ValueError("Forecast series contains mixed metadata")
+            raise ActionValidationError(
+                "Forecast series contains mixed metadata",
+                translation_key="forecast_mixed_metadata",
+            )
 
         boundary = (interval.start, interval.end)
         existing = by_boundary.get(boundary)
         if existing is not None:
             if existing.market_price != interval.market_price:
-                raise ValueError("Forecast series contains conflicting duplicates")
+                raise ActionValidationError(
+                    "Forecast series contains conflicting duplicates",
+                    translation_key="forecast_conflicting_duplicates",
+                )
             continue
         by_boundary[boundary] = interval
 
@@ -134,9 +141,12 @@ def validate_forecast_series(
         by_boundary.values(),
         key=lambda interval: (interval.start, interval.end),
     )
-    for previous, current in zip(deduplicated, deduplicated[1:]):
+    for previous, current in zip(deduplicated, deduplicated[1:], strict=False):
         if previous.end > current.start:
-            raise ValueError("Forecast series contains overlapping intervals")
+            raise ActionValidationError(
+                "Forecast series contains overlapping intervals",
+                translation_key="forecast_overlapping_intervals",
+            )
 
     return deduplicated
 
@@ -272,7 +282,10 @@ def serialize_market_price_forecast(
     """Serialize one validated market-price series for Home Assistant."""
     validated = validate_forecast_series(intervals)
     if not validated:
-        raise ValueError("Market-price forecast is unavailable")
+        raise ActionValidationError(
+            "Market-price forecast is unavailable",
+            translation_key="forecast_unavailable",
+        )
 
     first = validated[0]
     publication_times = [

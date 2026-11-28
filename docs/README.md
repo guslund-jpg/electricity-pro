@@ -6,7 +6,7 @@ Pro using the [root README](../README.md#installation).
 These documents describe maintained behaviour on `main`.
 The [latest published release](https://github.com/guslund-jpg/electricity-pro/releases/latest)
 identifies the stable version; `main` can move ahead of that tag. The
-[v1.8.0 beta notes](releases/1.8.0.md) describe the published **v1.8.0b1**
+[v1.8.0 beta notes](releases/1.8.0.md) describe the published **v1.8.0b2**
 pre-release; **v1.7.2** remains the latest stable release. Its [notes](releases/1.7.2.md)
 retain that release's scope. Optional energy-flow features remain experimental.
 Test evidence is not a claim of real solar/battery hardware validation.
@@ -61,21 +61,41 @@ Copyable configuration belongs in `examples/`, not in the integration package.
 For substantial proposals, use the template in a reviewed issue or proposal.
 Record lasting decisions in an ADR and implemented behaviour in the guides.
 Remove superseded delivery checklists rather than maintaining forwarding pages;
-Git history preserves previous versions.
+Git history preserves previous versions. Preserve dated validation evidence and
+its established links when reorganizing navigation.
 
 ## Validation and releases
 
-- [v1.8.0 beta and upgrade notes](releases/1.8.0.md)
-- [v1.8.0 evidence and versioned-package smoke test](validation/v1.8.md)
+### Active verification
+
+- [v1.8.0 beta observations and stable-release gates](validation/v1.8.md)
+- [English/Swedish wording and standard entity-ID review](validation/translation-review-sv.md)
+- [Current Swedish guided-flow coverage and remaining frontend review](validation/translation-review-sv.md#efter-avvecklingen-av-äldre-installationsflöden--28-november-2026)
+- [Home Assistant support and per-release review checklist](development/contributing.md#home-assistant-support-and-release-review)
+- [Energy-flow test plan](validation/energy-flow-test-plan.md): procedures for
+  measured channels and separate future-scope fixtures.
+
+The wording review combines dated evidence with pending frontend review.
+Remaining export and hardware checks are tracked in
+[#241](https://github.com/guslund-jpg/electricity-pro/issues/241) and
+[#335](https://github.com/guslund-jpg/electricity-pro/issues/335).
+
+### Historical evidence
+
 - [ADR-0014 manual continuity and tariff verification](validation/adr-0014.md)
+- [Post-v1.7 consolidation: recorded results and accepted gaps](validation/post-v1.7.md)
+- [v1.6 validation evidence](validation/v1.6.md)
+
+These records retain their original builds, observations, accepted gaps and
+skipped tests. A completed verification round does not mean every scenario
+passed. All records remain at their existing paths.
+
+### Release notes
+
+- [v1.8.0 beta and upgrade notes](releases/1.8.0.md)
 - [v1.7.2 maintenance update, upgrade notes and validation](releases/1.7.2.md)
 - [v1.7.1 release, upgrade notes and validation](releases/1.7.1.md)
-- [English/Swedish wording and standard entity-ID review](validation/translation-review-sv.md)
-- [Post-v1.7 consolidation: development build and pending manual checks](validation/post-v1.7.md)
 - [v1.7.0 release, upgrade notes and validation](releases/1.7.0.md)
-- [Home Assistant support and per-release review checklist](development/contributing.md#home-assistant-support-and-release-review)
-- [Energy-flow test plan](validation/energy-flow-test-plan.md)
-- [v1.6 validation evidence](validation/v1.6.md)
 - [v1.6.0 release notes and completed publication checklist](releases/1.6.0.md)
 - Released notes: [v1.5.2](releases/1.5.2.md), [v1.5.1](releases/1.5.1.md)
 - [Changelog](../CHANGELOG.md): delivered changes

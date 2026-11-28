@@ -12,18 +12,22 @@ change as testing and source availability improve.
 
 ## v1.8.0 — Beta testing
 
-[v1.8.0b1](https://github.com/guslund-jpg/electricity-pro/releases/tag/v1.8.0b1)
-was published as a GitHub **pre-release** on **21 November 2026**, from `b74f02c`,
-after the `main` checks passed. **v1.7.2 remains the latest stable release.**
+[v1.8.0b2](https://github.com/guslund-jpg/electricity-pro/releases/tag/v1.8.0b2)
+is the second GitHub **pre-release**, including the dashboard revisions and
+Enhanced Clean described below. **v1.7.2 remains the latest stable release.**
+The first beta, [v1.8.0b1](https://github.com/guslund-jpg/electricity-pro/releases/tag/v1.8.0b1),
+was published on **21 November 2026**, from `b74f02c`, after green `main` checks.
 Retain Home Assistant Core **2026.9.0** and Python 3.14 as the minimum after the
 [release review](docs/releases/1.8.0.md).
 
-The beta includes the following stable-release scope:
+The beta series includes the following stable-release scope:
 
 - Completed #288 source/result separation, monthly cost components,
   Recorder statistics, the monthly archive and Enhanced chart from #165.
-- The three-tab Standard/Enhanced layout in both languages, fixed gauge
-  scales, rounding notes, itemized VAT and the refined monthly chart legend.
+- Standard/Enhanced dashboards in both languages, fixed gauge scales, rounding
+  notes, itemized VAT and the refined monthly chart legend. The four-view
+  follow-up separates price planning from energy/cost history; published
+  v1.8.0b1 retains its earlier three-view YAML.
 - Optional fixed export pricing, saved interval booking and separate
   daily/monthly compensation estimates from #241. Keep them experimental and
   retain real-export and settlement validation as open follow-up in #335/#241.
@@ -35,9 +39,11 @@ The beta includes the following stable-release scope:
 Known-zero export compensation cards and More info/history were manually checked
 for day and month in all four dashboard variants on Core **2026.11.2**. Earlier
 runtime/lifecycle and Recorder evidence is recorded separately. The exact
-versioned beta package passed its approved upgrade/reload/restart smoke test on
+versioned **v1.8.0b1** package passed its approved upgrade/reload/restart smoke test on
 Core **2026.11.2**, preserving configured identities, settings and checked
-history. Publication did not change the HA test instance.
+history. The b2 release changes only the integration's manifest version and
+does not install, reload or restart HA. A new b2 lifecycle smoke test remains
+unperformed; earlier b1 results are retained as historical evidence.
 [Beta validation record](docs/validation/v1.8.md)
 
 A direct **Marketplace upgrade from published v1.7.2 to v1.8.0b1** was reported
@@ -45,6 +51,56 @@ successful on a separate **Core 2026.11.2** system. The maintainer saw correct
 settings, entities and history, with no new Electricity Pro warnings. This is
 inspection-level evidence; detailed before/after comparisons were not supplied.
 [Upgrade report](docs/validation/v1.8.md#marketplace-upgrade-report--21-november-2026)
+
+The Enhanced power-chart fix in
+[PR #434](https://github.com/guslund-jpg/electricity-pro/pull/434) was
+live-verified in Swedish and English on **27 November 2026 / Core 2026.11.2**:
+the 24-hour averaging labels and both charts' current-power headers were correct.
+This dashboard revision follows v1.8.0b1 and needs updated YAML in existing
+dashboards. [Verification record](docs/validation/v1.8.md#enhanced-power-chart-verification--27-november-2026)
+
+The approved Swedish Enhanced preview became the four-view layout in
+[PR #436](https://github.com/guslund-jpg/electricity-pro/pull/436). All four
+Swedish/English Standard and Enhanced test dashboards received the new grouping
+on **27 November 2026 / Core 2026.11.2**. Saved-configuration readback and live
+template rendering passed, preserving existing metric/graph cards and sensor
+references.
+
+[PR #437](https://github.com/guslund-jpg/electricity-pro/pull/437) clarified the
+monthly spot-cost rows and explains their separate VAT coverage. On **28 November
+2026**, the maintainer confirmed the new names and explanation with live values
+in all four dashboard variants. Integration code and settings stayed unchanged;
+Electricity Pro remained **1.8.0b1**. These revisions follow the first published beta
+and need updated YAML in existing dashboards.
+[Rollout and verification record](docs/validation/v1.8.md#four-view-dashboards-and-spot-costs--28-november-2026)
+
+[PR #439](https://github.com/guslund-jpg/electricity-pro/pull/439), squash-merged
+as `60acee3`, adopts the reviewed Swedish Enhanced alternative in both languages
+and variants. Overview focuses on live readings, usage advice and cheapest
+1/2/3-hour windows; Prices retains those windows. Energy and costs collects
+daily/monthly statistics, and the optional monthly peak-hour heading follows
+its available values. Standard adds six-hour power history alongside its
+24-hour graph and a collapsible native spot-price forecast table using HA's
+local time zone, without Mushroom or ApexCharts dependencies.
+
+On **28 November 2026 / Core 2026.11.2**, agent browser checks covered all four
+layouts and both Standard forecast tables, including expansion, local-time
+formatting and the native power graphs. Recovery copies, separate-session
+readbacks and live template rendering passed. Maintainer visual layout approval
+covers the Swedish Enhanced alternative; the other checks retain their agent
+or automated provenance. Electricity Pro remained **1.8.0b1**, with integration
+code/settings unchanged and no restart. Existing dashboards need updated YAML;
+the published b1 YAML is unchanged. The planned **30 November–1 December**
+live month rollover remains outstanding.
+[Scope and verification record](docs/validation/v1.8.md#dashboard-layout-and-native-standard-forecast--28-november-2026)
+
+**v1.8.0b2** also includes optional **Enhanced Clean** examples in Swedish
+and English, preserving Enhanced's data/visibility while reducing explanatory
+text and grouping day/month value cards. Both Enhanced variants use Mushroom
+and ApexCharts; Standard and the existing Enhanced remain available. The Swedish
+Clean layout was reviewed on the test instance; the English version has
+automated coverage and awaits a separate frontend review. Choose and copy its
+YAML through the [dashboard guide](examples/dashboards/README.md#enhanced-clean-dashboard).
 
 Before stable **v1.8.0**:
 

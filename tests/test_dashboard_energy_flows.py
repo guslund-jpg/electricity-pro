@@ -20,7 +20,7 @@ def entity_id(channel, period):
 
 
 def matches(conditions, states):
-    """Evaluate the state/or subset used here, with missing = unknown.
+    """Evaluate the state/and/or subset used here, with missing = unknown.
 
     Mirrors HA frontend checkStateCondition/checkOrCondition, rather than
     backend automation conditions (which have different missing-state rules).
@@ -29,6 +29,8 @@ def matches(conditions, states):
     def check(condition):
         if condition["condition"] == "or":
             return any(check(child) for child in condition["conditions"])
+        if condition["condition"] == "and":
+            return all(check(child) for child in condition["conditions"])
         assert condition["condition"] == "state"
         assert set(condition) == {"condition", "entity", "state_not"}
         return states.get(condition["entity"], "unknown") != condition["state_not"]
@@ -62,19 +64,61 @@ def groups(request, language_suffix):
             DASHBOARDS / request.param.replace(".yaml", f"{language_suffix}.yaml")
         ).read_text()
     )
-    details = next(view for view in dashboard["views"] if view["path"] == "details")
     result = {}
     for channel in CHANNELS:
-        groups = [
-            card
-            for card in details["cards"]
-            if card.get("type") == "conditional"
-            and card.get("card", {}).get("type") == "vertical-stack"
-            and entity_id(channel, "power") in str(card["conditions"])
-        ]
-        assert len(groups) == 1
-        result[channel] = groups[0]
+        for period, view_path in (
+            ("power", "details"),
+            ("today", "energy"),
+            ("this_month", "energy"),
+        ):
+            view = next(v for v in dashboard["views"] if v["path"] == view_path)
+            found = [
+                card
+                for card in view["cards"]
+                if card.get("type") == "conditional"
+                and card.get("card", {}).get("type") == "vertical-stack"
+                and entity_id(channel, period) in str(card["conditions"])
+            ]
+            assert len(found) == 1
+            result[channel, period] = found[0]
     return result
+
+
+@pytest.mark.parametrize(
+    "path", sorted(DASHBOARDS.glob("*.yaml")), ids=lambda p: p.stem
+)
+@pytest.mark.parametrize(
+    ("consumption", "time", "expected"),
+    [
+        (None, None, False),
+        ("unknown", "unknown", False),
+        ("unavailable", "unavailable", False),
+        ("unknown", "unavailable", False),
+        ("0", None, True),
+        ("2.5", "2026-11-28T08:00:00+01:00", True),
+        (None, "2026-11-28T08:00:00+01:00", True),
+    ],
+)
+def test_monthly_peak_heading_requires_a_visible_value(
+    path, consumption, time, expected
+):
+    """Hide an empty section while retaining known zero and either source."""
+    details = next(
+        v for v in yaml.safe_load(path.read_text())["views"] if v["path"] == "details"
+    )
+    heading = next(
+        c
+        for c in details["cards"]
+        if c.get("type") == "conditional"
+        and (c["card"].get("heading") or c["card"].get("title"))
+        in ("Monthly peak hour", "Månadens topptimme")
+    )
+    states = {
+        f"sensor.electricity_pro_monthly_peak_hour_{suffix}": state
+        for suffix, state in (("consumption", consumption), ("time", time))
+        if state is not None
+    }
+    assert matches(heading["conditions"], states) == expected
 
 
 @pytest.mark.parametrize("state", [None, "unknown", "0", "1.5", "unavailable"])
@@ -89,16 +133,19 @@ def test_groups_handle_absence_zero_outages_and_independent_sources(
     tiles = [tile for group in groups.values() for tile in visible_tiles(group, states)]
     expected = set(states) if state not in (None, "unknown") else set()
     assert {tile["entity"] for tile in tiles} == expected
-    assert matches(groups[channel]["conditions"], states) == bool(expected)
-    for other in set(CHANNELS) - {channel}:
-        assert not matches(groups[other]["conditions"], states)
+    for (other_channel, period), group in groups.items():
+        assert matches(group["conditions"], states) == (
+            other_channel == channel
+            and period in periods
+            and state not in (None, "unknown")
+        )
 
 
 async def test_notes_are_partial_only_for_energy_and_do_not_infer_origin(
     hass, groups, language_suffix
 ):
     sv = bool(language_suffix)
-    for channel, group in groups.items():
+    for (channel, period), group in groups.items():
         note = group["card"]["cards"][0]
         assert note["type"] == "markdown"
         for energy_configured in (False, True):
@@ -107,7 +154,7 @@ async def test_notes_are_partial_only_for_energy_and_do_not_infer_origin(
             text = Template(note["content"], hass).async_render(parse_result=False)
             assert (
                 ("Delvis uppmätt energi" if sv else "Partial energy totals") in text
-            ) == energy_configured
+            ) == (period != "power")
             assert ("Om mätning av energiflöden" if sv else "Flow details") in text
             assert len(text.split()) < 55
             if channel == "production":
@@ -145,6 +192,9 @@ def test_both_channels_visible_without_new_dependencies_or_calculations(
             "name"
         ] or tile["entity"].endswith("_power")
     for group in groups.values():
-        assert "custom:" not in str(group)
-        assert "float" not in str(group)
-        assert "revenue" not in str(group)
+        # Export energy shares a group with its existing monetary card; the
+        # measured-energy note and native tile still perform no calculations.
+        note = group["card"]["cards"][0]
+        assert "custom:" not in str(note)
+        assert "float" not in str(note)
+        assert "revenue" not in str(note)

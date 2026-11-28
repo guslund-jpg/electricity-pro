@@ -412,7 +412,7 @@ def _phase_current_descriptions() -> tuple[ElectricityProSensorEntityDescription
             available_fn=_phase_available(reader),
             required_config_key=conf_key,
         )
-        for phase, conf_key, reader in zip(PHASES, conf_keys, readers)
+        for phase, conf_key, reader in zip(PHASES, conf_keys, readers, strict=True)
     )
 
 
@@ -442,7 +442,7 @@ def _phase_voltage_descriptions() -> tuple[ElectricityProSensorEntityDescription
             available_fn=_phase_available(reader),
             required_config_key=conf_key,
         )
-        for phase, conf_key, reader in zip(PHASES, conf_keys, readers)
+        for phase, conf_key, reader in zip(PHASES, conf_keys, readers, strict=True)
     )
 
 
@@ -769,6 +769,62 @@ SENSOR_DESCRIPTIONS: tuple[
 )
 
 
+def _static_forecast_sensors(
+    entry: ElectricityProConfigEntry,
+) -> tuple[SensorEntity, ...]:
+    """Build the nine initial forecast sensors, leaving exposure rules to setup."""
+    return (
+        ElectricityProCurrentMarketPriceSensor(
+            coordinator=entry.runtime_data,
+            entry=entry,
+        ),
+        ElectricityProAverageMarketPriceTodaySensor(
+            coordinator=entry.runtime_data,
+            entry=entry,
+        ),
+        ElectricityProCheapestWindowSensor(
+            coordinator=entry.runtime_data,
+            entry=entry,
+            key="cheapest_1h_window_start",
+            name="Cheapest 1h window start",
+            duration_minutes=60,
+        ),
+        ElectricityProCheapestWindowSensor(
+            coordinator=entry.runtime_data,
+            entry=entry,
+            key="cheapest_2h_window_start",
+            name="Cheapest 2h window start",
+            duration_minutes=120,
+        ),
+        ElectricityProCheapestWindowSensor(
+            coordinator=entry.runtime_data,
+            entry=entry,
+            key="cheapest_3h_window_start",
+            name="Cheapest 3h window start",
+            duration_minutes=180,
+        ),
+        ElectricityProCheapestWindowAverageEffectivePriceSensor(
+            coordinator=entry.runtime_data,
+            entry=entry,
+            duration_minutes=60,
+        ),
+        ElectricityProCheapestWindowAverageEffectivePriceSensor(
+            coordinator=entry.runtime_data,
+            entry=entry,
+            duration_minutes=120,
+        ),
+        ElectricityProCheapestWindowAverageEffectivePriceSensor(
+            coordinator=entry.runtime_data,
+            entry=entry,
+            duration_minutes=180,
+        ),
+        ElectricityProPriceDirectionSensor(
+            coordinator=entry.runtime_data,
+            entry=entry,
+        ),
+    )
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ElectricityProConfigEntry,
@@ -814,58 +870,7 @@ async def async_setup_entry(
 
     forecast_configured = CONF_FORECAST_NORDPOOL_CONFIG_ENTRY in settings
     if forecast_configured:
-        entities.extend(
-            (
-                ElectricityProCurrentMarketPriceSensor(
-                    coordinator=entry.runtime_data,
-                    entry=entry,
-                ),
-                ElectricityProAverageMarketPriceTodaySensor(
-                    coordinator=entry.runtime_data,
-                    entry=entry,
-                ),
-                ElectricityProCheapestWindowSensor(
-                    coordinator=entry.runtime_data,
-                    entry=entry,
-                    key="cheapest_1h_window_start",
-                    name="Cheapest 1h window start",
-                    duration_minutes=60,
-                ),
-                ElectricityProCheapestWindowSensor(
-                    coordinator=entry.runtime_data,
-                    entry=entry,
-                    key="cheapest_2h_window_start",
-                    name="Cheapest 2h window start",
-                    duration_minutes=120,
-                ),
-                ElectricityProCheapestWindowSensor(
-                    coordinator=entry.runtime_data,
-                    entry=entry,
-                    key="cheapest_3h_window_start",
-                    name="Cheapest 3h window start",
-                    duration_minutes=180,
-                ),
-                ElectricityProCheapestWindowAverageEffectivePriceSensor(
-                    coordinator=entry.runtime_data,
-                    entry=entry,
-                    duration_minutes=60,
-                ),
-                ElectricityProCheapestWindowAverageEffectivePriceSensor(
-                    coordinator=entry.runtime_data,
-                    entry=entry,
-                    duration_minutes=120,
-                ),
-                ElectricityProCheapestWindowAverageEffectivePriceSensor(
-                    coordinator=entry.runtime_data,
-                    entry=entry,
-                    duration_minutes=180,
-                ),
-                ElectricityProPriceDirectionSensor(
-                    coordinator=entry.runtime_data,
-                    entry=entry,
-                ),
-            )
-        )
+        entities.extend(_static_forecast_sensors(entry))
 
     if CONF_PRICE_ENTITY in settings:
         entities.append(

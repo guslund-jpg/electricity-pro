@@ -12,6 +12,10 @@ from homeassistant.helpers.template import Template
 
 DASHBOARD_EXAMPLES = Path(__file__).parents[1] / "examples" / "dashboards"
 MONTHLY_TOTAL = "sensor.electricity_pro_total_cost_estimate_this_month"
+# Enhanced Clean intentionally omits the explanatory Markdown cards below.
+DASHBOARDS_WITH_NOTES = sorted(
+    path for path in DASHBOARD_EXAMPLES.glob("*.yaml") if "-clean" not in path.stem
+)
 
 
 def _language(path, english, swedish):
@@ -66,7 +70,7 @@ async def test_dashboard_coverage_notes_render(hass, coverage) -> None:
             "tracking_started_at": "2026-09-14T12:00:00+00:00",
         },
     )
-    for path in DASHBOARD_EXAMPLES.glob("*.yaml"):
+    for path in DASHBOARDS_WITH_NOTES:
         dashboard = yaml.safe_load(path.read_text())
         cards = [
             item
@@ -129,7 +133,7 @@ async def test_household_dashboard_notes_explain_missing_fixed_fees(hass) -> Non
             "missing_components": ["fixed_supplier_fee", "fixed_grid_fee"],
         },
     )
-    for path in DASHBOARD_EXAMPLES.glob("*.yaml"):
+    for path in DASHBOARDS_WITH_NOTES:
         dashboard = yaml.safe_load(path.read_text())
         rendered = "\n".join(
             Template(item["content"], hass).async_render(parse_result=False)
@@ -206,7 +210,7 @@ async def test_monthly_dashboard_cost_breakdown(
         attributes["accrued_fixed_fee_breakdown"] = {"supplier": supplier, "grid": grid}
         attributes["variable_cost_breakdown"] = None
     hass.states.async_set(MONTHLY_TOTAL, state, attributes)
-    for path in DASHBOARD_EXAMPLES.glob("*.yaml"):
+    for path in DASHBOARDS_WITH_NOTES:
         rendered = _monthly_cost_note(hass, path)
         assert (
             _language(path, "Breakdown not yet available", "Uppdelning saknas ännu")
@@ -257,51 +261,84 @@ async def test_monthly_dashboard_cost_breakdown(
             )
 
 
-async def test_monthly_dashboard_itemizes_only_known_vat(hass):
+@pytest.mark.parametrize(
+    ("gross", "net", "vat"),
+    [
+        ("2.95", "1.00", "0.25"),
+        (None, "1.00", "0.25"),
+        ("4.20", None, None),
+        ("0.00", "0.00", "0.00"),
+        ("-2.95", "-1.00", "-0.25"),
+    ],
+    ids=["mixed", "net-only", "legacy-gross-only", "mixed-zero", "mixed-negative"],
+)
+async def test_monthly_dashboard_itemizes_only_known_vat(hass, gross, net, vat):
+    """Explain separate spot-cost intervals while retaining supplied amounts."""
+    lines = {
+        key: value
+        for key, value in (
+            ("market_energy", gross),
+            ("market_energy_excluding_vat", net),
+            ("vat", vat),
+        )
+        if value is not None
+    }
+    total = str(sum(map(Decimal, lines.values())))
+    breakdown = {
+        "display": {"total": total, "lines": {"market_energy": total}},
+        "priced_energy_kwh": "2",
+    }
+    if vat is not None:
+        breakdown["vat_display"] = {"total": total, "lines": lines}
     hass.states.async_set(
         MONTHLY_TOTAL,
-        "4.20",
+        total,
         {
-            "variable_cost": "4.20",
+            "variable_cost": total,
             "accrued_fixed_fees": "0",
             "unit_of_measurement": "SEK",
-            "variable_cost_breakdown": {
-                "display": {"total": "4.20", "lines": {"market_energy": "4.20"}},
-                "vat_display": {
-                    "total": "4.20",
-                    "lines": {
-                        "market_energy": "2.95",
-                        "market_energy_excluding_vat": "1.00",
-                        "vat": "0.25",
-                    },
-                },
-                "priced_energy_kwh": "2",
-            },
+            "variable_cost_breakdown": breakdown,
         },
     )
-    for path in DASHBOARD_EXAMPLES.glob("*.yaml"):
+    for path in DASHBOARDS_WITH_NOTES:
         rendered = _monthly_cost_note(hass, path)
+        rows = (
+            ("Spot cost (excl. VAT)", "Spotkostnad (exkl. moms)", net),
+            (
+                "Spot cost (VAT not itemized)",
+                "Spotkostnad (moms ej särredovisad)",
+                gross,
+            ),
+            ("VAT on specified items", "Moms på specificerade poster", vat),
+        )
+        for english, swedish, amount in rows:
+            label = _language(path, english, swedish)
+            if amount is None:
+                assert f"- {label}" not in rendered
+            else:
+                value = _language(path, amount, amount.replace(".", ","))
+                assert rendered.count(f"- {label} {value} SEK") == 1
+        explanation = _language(
+            path,
+            "The spot cost rows cover different consumption intervals.",
+            "Spotkostnadsraderna gäller olika förbrukningsintervall.",
+        )
+        assert (explanation in rendered) == (gross is not None and net is not None)
+        if gross is not None and net is not None:
+            assert (
+                _language(
+                    path,
+                    "include VAT and are not included in the VAT row.",
+                    "inkluderar moms och ingår inte i momsraden.",
+                )
+                in rendered
+            )
         assert (
             _language(
                 path,
-                "- Spot energy (excl. VAT) 1.00 SEK",
-                "- Spotpris (exkl. moms) 1,00 SEK",
+                f"**Variable cost** {total} SEK",
+                f"**Rörlig kostnad** {total.replace('.', ',')} SEK",
             )
-            in rendered
-        )
-        assert (
-            _language(path, "- Spot energy 2.95 SEK", "- Spotpris 2,95 SEK") in rendered
-        )
-        assert (
-            _language(
-                path,
-                "- VAT on specified items 0.25 SEK",
-                "- Moms på specificerade poster 0,25 SEK",
-            )
-            in rendered
-        )
-        assert (
-            _language(path, "**Variable cost** 4.20 SEK", "**Rörlig kostnad** 4,20 SEK")
             in rendered
         )
 
@@ -323,7 +360,7 @@ async def test_monthly_dashboard_shows_total_estimate_rounding(hass, adjustment)
             "unit_of_measurement": "SEK",
         },
     )
-    for path in DASHBOARD_EXAMPLES.glob("*.yaml"):
+    for path in DASHBOARDS_WITH_NOTES:
         rendered = _monthly_cost_note(hass, path)
         label = _language(
             path, "Total estimate rounding", "Avrundning av totalestimatet"
@@ -376,7 +413,12 @@ async def test_monthly_dashboard_shows_total_estimate_rounding(hass, adjustment)
         ),
         (
             (
-                ("market_energy", "-4.00", "Spot energy", "Spotpris"),
+                (
+                    "market_energy",
+                    "-4.00",
+                    "Spot cost (VAT not itemized)",
+                    "Spotkostnad (moms ej särredovisad)",
+                ),
                 ("supplier_markup", "0.00", "Supplier markup", "Elhandelspåslag"),
             ),
             "80",
@@ -412,7 +454,7 @@ async def test_monthly_dashboard_shows_variable_lines_and_coverage(hass, rows, c
             "priced_energy_kwh": "80",
         },
     )
-    for path in DASHBOARD_EXAMPLES.glob("*.yaml"):
+    for path in DASHBOARDS_WITH_NOTES:
         rendered = _monthly_cost_note(hass, path)
         assert (
             _language(
@@ -473,7 +515,7 @@ async def test_cost_notes_remain_compact_and_prioritize_household_coverage(
             "tracking_started_at": "2026-09-14T21:08:00+02:00",
         },
     )
-    for path in DASHBOARD_EXAMPLES.glob("*.yaml"):
+    for path in DASHBOARDS_WITH_NOTES:
         dashboard = yaml.safe_load(path.read_text())
         notes = [
             item
@@ -494,7 +536,7 @@ async def test_cost_notes_remain_compact_and_prioritize_household_coverage(
 async def test_dashboard_notes_do_not_call_external_costs_local_estimates(hass) -> None:
     """Absent attributes and provider totals render without misleading warnings."""
     hass.states.async_set("sensor.electricity_pro_cost_today", "50")
-    for path in DASHBOARD_EXAMPLES.glob("*.yaml"):
+    for path in DASHBOARDS_WITH_NOTES:
         dashboard = yaml.safe_load(path.read_text())
         for card in _walk(dashboard):
             if isinstance(card, dict) and card.get("type") == "markdown":
@@ -604,35 +646,84 @@ def test_standard_dashboard_covers_core_measurements_and_insights() -> None:
 def test_dashboard_tabs_group_daily_price_and_electrical_cards(path: Path) -> None:
     """Users can find the same kinds of cards in each localized layout."""
     views = yaml.safe_load(path.read_text(encoding="utf-8"))["views"]
-    assert [view["path"] for view in views] == ["overview", "trends", "details"]
+    assert [view["path"] for view in views] == [
+        "overview",
+        "prices",
+        "energy",
+        "details",
+    ]
     assert [view["title"] for view in views] == _language(
         path,
-        ["Overview", "Prices and Trends", "Electrical Details"],
-        ["Översikt", "Priser och trender", "Eldetaljer"],
+        ["Overview", "Prices", "Energy and costs", "Electrical Details"],
+        ["Översikt", "Priser", "Energi och kostnader", "Eldetaljer"],
     )
-    overview, trends, details = [set(_walk_entity_ids(view)) for view in views]
+    overview, prices, energy, details = [set(_walk_entity_ids(view)) for view in views]
     assert {
         "sensor.electricity_pro_current_power",
         "sensor.electricity_pro_effective_price",
         "sensor.electricity_pro_current_cost_rate",
-        "sensor.electricity_pro_energy_today",
-        "sensor.electricity_pro_total_cost_estimate_today",
     } <= overview
+    cheapest = {
+        f"sensor.electricity_pro_cheapest_{hours}h_window_{suffix}"
+        for hours in (1, 2, 3)
+        for suffix in ("start", "average_effective_price")
+    }
+    assert cheapest <= overview & prices
+    for entity in cheapest:
+        pair = [
+            next(
+                c
+                for c in _walk(view)
+                if isinstance(c, dict)
+                and c.get("type") in {"tile", "custom:mushroom-entity-card"}
+                and c.get("entity") == entity
+            )
+            for view in views[:2]
+        ]
+        assert pair[0] == pair[1]
     assert {
         "sensor.electricity_pro_cheapest_1h_window_start",
         "sensor.electricity_pro_current_market_price",
+    } <= prices
+    assert {
         MONTHLY_TOTAL,
-    } <= trends
+        "sensor.electricity_pro_energy_today",
+        "sensor.electricity_pro_total_cost_estimate_today",
+        "sensor.electricity_pro_export_compensation_today",
+        "sensor.electricity_pro_energy_this_month",
+        "sensor.electricity_pro_export_compensation_this_month",
+    } <= energy
     assert {
         "sensor.electricity_pro_peak_power_time_today",
         "sensor.electricity_pro_monthly_peak_hour_consumption",
         "sensor.electricity_pro_current_l1",
         "sensor.electricity_pro_voltage_l3",
     } <= details
-    assert MONTHLY_TOTAL not in overview | details
+    assert MONTHLY_TOTAL not in overview | prices | details
+    assert not any(entity.endswith("_today") for entity in overview)
+    for channel in ("production", "grid_export", "household_energy"):
+        daily = f"sensor.electricity_pro_{channel}_today"
+        monthly = f"sensor.electricity_pro_{channel}_this_month"
+        assert daily in energy and daily not in overview | prices | details
+        assert monthly in energy and monthly not in overview | prices | details
+    score = "sensor.electricity_pro_consumption_timing_score_yesterday"
+    if "enhanced" not in path.stem:
+        assert score in energy and score not in overview | prices | details
+        assert "sensor.electricity_pro_remaining_cost_today" in energy
+        assert not any(
+            isinstance(card, dict) and str(card.get("type", "")).startswith("custom:")
+            for card in _walk(views)
+        )
+        assert sorted(
+            card["hours_to_show"]
+            for card in _walk(views[3])
+            if isinstance(card, dict)
+            and card.get("type") == "history-graph"
+            and "sensor.electricity_pro_current_power" in _walk_entity_ids(card)
+        ) == [6, 24]
     electrical_cards = [
         card
-        for card in views[2]["cards"]
+        for card in views[3]["cards"]
         if card["type"] not in {"heading", "custom:mushroom-title-card"}
     ]
     assert "sensor.electricity_pro_current_l1" in _walk_entity_ids(electrical_cards[0])

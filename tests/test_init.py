@@ -4,7 +4,7 @@ from collections.abc import Callable
 from datetime import UTC, datetime
 from types import CoroutineType
 from typing import Any
-from unittest.mock import patch
+from unittest.mock import PropertyMock, patch
 
 import probatio as vol
 import pytest
@@ -35,7 +35,9 @@ ENTITY_ID = "sensor.electricity_pro_current_power"
         "confirm_flow_meter_reset",
     ],
 )
-@pytest.mark.parametrize("entry_kind", ["missing", "other_domain", "unloaded"])
+@pytest.mark.parametrize(
+    "entry_kind", ["missing", "other_domain", "other_domain_unloaded", "unloaded"]
+)
 async def test_actions_reject_entries_before_accessing_runtime_data(
     hass, setup_electricity_pro, action, entry_kind
 ) -> None:
@@ -44,7 +46,7 @@ async def test_actions_reject_entries_before_accessing_runtime_data(
     entry_id = "missing"
     if entry_kind != "missing":
         entry = MockConfigEntry(
-            domain="other_domain" if entry_kind == "other_domain" else DOMAIN,
+            domain="other_domain" if entry_kind.startswith("other_domain") else DOMAIN,
             data={},
         )
         entry.add_to_hass(hass)
@@ -60,7 +62,7 @@ async def test_actions_reject_entries_before_accessing_runtime_data(
         data["confirm_reset"] = True
     if action == "confirm_flow_meter_reset":
         data.update(channel="production", source_entity="sensor.production_energy")
-    with pytest.raises(ServiceValidationError):
+    with pytest.raises(ServiceValidationError) as raised:
         await hass.services.async_call(
             DOMAIN,
             action,
@@ -68,6 +70,100 @@ async def test_actions_reject_entries_before_accessing_runtime_data(
             blocking=True,
             return_response=action == SERVICE_GET_MARKET_PRICE_FORECAST,
         )
+    if action == "confirm_flow_meter_reset":
+        expected = "Electricity Pro configuration must be loaded"
+        key = "config_entry_must_be_loaded"
+    elif entry_kind == "unloaded":
+        expected = "Electricity Pro config entry is not loaded"
+        key = "config_entry_not_loaded"
+    else:
+        expected = "Electricity Pro config entry not found"
+        key = "config_entry_not_found"
+    assert str(raised.value) == expected
+    assert raised.value.translation_domain == DOMAIN
+    assert raised.value.translation_key == key
+    assert raised.value.translation_placeholders is None
+    assert raised.value.__cause__ is None
+
+
+@pytest.mark.parametrize(
+    "action",
+    [
+        SERVICE_GET_MARKET_PRICE_FORECAST,
+        "reset_monthly_energy",
+        "confirm_meter_reset",
+        "confirm_flow_meter_reset",
+    ],
+)
+async def test_actions_require_an_explicit_entry_id(
+    hass, setup_electricity_pro, action
+):
+    """Even with a loaded entry, omitted selection cannot reach a coordinator."""
+    await setup_electricity_pro()
+    data = {}
+    if action != SERVICE_GET_MARKET_PRICE_FORECAST:
+        data["confirm_reset"] = True
+    if action == "confirm_flow_meter_reset":
+        data.update(channel="production", source_entity="sensor.production_energy")
+    with pytest.raises(vol.Invalid):
+        await hass.services.async_call(
+            DOMAIN,
+            action,
+            data,
+            blocking=True,
+            return_response=action == SERVICE_GET_MARKET_PRICE_FORECAST,
+        )
+
+
+@pytest.mark.parametrize(
+    "action",
+    [
+        SERVICE_GET_MARKET_PRICE_FORECAST,
+        "reset_monthly_energy",
+        "confirm_meter_reset",
+        "confirm_flow_meter_reset",
+    ],
+)
+@pytest.mark.parametrize("error_type", [ValueError, RuntimeError])
+@pytest.mark.parametrize(
+    "message", ["example action failure", "Market-price forecast is unavailable"]
+)
+async def test_actions_preserve_domain_error_wrapping_and_unexpected_errors(
+    hass, setup_electricity_pro, action, error_type, message
+):
+    """Preserve ValueError messages/causes and propagate other exceptions intact."""
+    entry = await setup_electricity_pro()
+    error = error_type(message)
+    coordinator = entry.runtime_data
+    data = {ATTR_CONFIG_ENTRY_ID: entry.entry_id}
+    if action == SERVICE_GET_MARKET_PRICE_FORECAST:
+        patcher = patch.object(
+            type(coordinator),
+            "market_price_forecast_response",
+            new_callable=PropertyMock,
+            side_effect=error,
+        )
+    else:
+        data["confirm_reset"] = True
+        if action == "confirm_flow_meter_reset":
+            data.update(channel="production", source_entity="sensor.production_energy")
+        patcher = patch.object(coordinator, f"async_{action}", side_effect=error)
+    expected = ServiceValidationError if error_type is ValueError else error_type
+    with patcher, pytest.raises(expected) as raised:
+        await hass.services.async_call(
+            DOMAIN,
+            action,
+            data,
+            blocking=True,
+            return_response=action == SERVICE_GET_MARKET_PRICE_FORECAST,
+        )
+    assert str(raised.value) == message
+    if error_type is ValueError:
+        assert raised.value.__cause__ is error
+        assert raised.value.translation_domain is None
+        assert raised.value.translation_key is None
+    else:
+        assert raised.value is error
 
 
 def test_forecast_action_uses_integration_owned_config_entry_field() -> None:
@@ -134,27 +230,43 @@ async def test_setup_and_unload_entry(
         assert state.attributes.get("restored") is True
 
 
-@pytest.mark.parametrize("action", ["reset_monthly_energy", "confirm_meter_reset"])
-async def test_reset_monthly_energy_action_targets_selected_entry(
+@pytest.mark.parametrize(
+    "action",
+    ["reset_monthly_energy", "confirm_meter_reset", "confirm_flow_meter_reset"],
+)
+async def test_reset_actions_target_only_selected_entry(
     hass,
     setup_electricity_pro,
     action,
 ) -> None:
     """Only the selected loaded coordinator receives a confirmed reset."""
+    other = await setup_electricity_pro()
     entry = await setup_electricity_pro()
-    with patch.object(entry.runtime_data, f"async_{action}") as reset:
+    data = {"config_entry_id": entry.entry_id, "confirm_reset": True}
+    args = ()
+    if action == "confirm_flow_meter_reset":
+        data.update(channel="production", source_entity="sensor.production_energy")
+        args = ("production", "sensor.production_energy")
+    with (
+        patch.object(entry.runtime_data, f"async_{action}") as reset,
+        patch.object(other.runtime_data, f"async_{action}") as other_reset,
+    ):
         await hass.services.async_call(
             DOMAIN,
             action,
-            {"config_entry_id": entry.entry_id, "confirm_reset": True},
+            data,
             blocking=True,
         )
-        reset.assert_awaited_once()
+        reset.assert_awaited_once_with(*args)
+        other_reset.assert_not_awaited()
 
 
 @pytest.mark.parametrize("confirmation", [{}, {"confirm_reset": False}])
-@pytest.mark.parametrize("action", ["reset_monthly_energy", "confirm_meter_reset"])
-async def test_reset_monthly_energy_requires_confirmation(
+@pytest.mark.parametrize(
+    "action",
+    ["reset_monthly_energy", "confirm_meter_reset", "confirm_flow_meter_reset"],
+)
+async def test_reset_actions_require_confirmation(
     hass,
     setup_electricity_pro,
     confirmation,
@@ -162,12 +274,15 @@ async def test_reset_monthly_energy_requires_confirmation(
 ) -> None:
     """Missing or false confirmation must not reset anything."""
     entry = await setup_electricity_pro()
+    data = {"config_entry_id": entry.entry_id, **confirmation}
+    if action == "confirm_flow_meter_reset":
+        data.update(channel="production", source_entity="sensor.production_energy")
     with patch.object(entry.runtime_data, f"async_{action}") as reset:
         with pytest.raises(vol.Invalid):
             await hass.services.async_call(
                 DOMAIN,
                 action,
-                {"config_entry_id": entry.entry_id, **confirmation},
+                data,
                 blocking=True,
             )
         reset.assert_not_awaited()
@@ -199,6 +314,7 @@ async def test_get_market_price_forecast_action_returns_normalized_series(
         "custom_components.electricity_pro.coordinator.dt_util.now",
         return_value=datetime(2026, 8, 13, 10, 1, tzinfo=UTC),
     ):
+        await setup_electricity_pro()
         entry = await setup_electricity_pro(
             forecast_price_area="SE3",
             forecast_currency="SEK",

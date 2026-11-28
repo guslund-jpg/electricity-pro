@@ -1,6 +1,96 @@
 # Changelog
 
-## [1.8.0b1] — 2026-11-21
+<!-- Legacy anchors retain links to release headings before normalization. -->
+
+## [Unreleased]
+
+### Changed
+
+- Group the nine static forecast sensors in a typed builder while preserving
+  registration conditions, entity metadata and delayed inexpensive-window setup.
+- Localize known action validation failures in English and Swedish using explicit
+  error keys; preserve validation, reset confirmations, responses and error causes.
+- Share typed action coordinator lookup while preserving explicit entry selection,
+  domain/load guards, action-specific errors, responses and reset confirmations.
+- Retire the former flat/manual and combined Tibber setup paths, their unused
+  schemas/helpers and step translations. Keep guided Custom/Tibber setup,
+  Configure sections, saved settings, entity identities and history unchanged.
+  Replace legacy-only tests with guided-entry and source-selector coverage.
+- Build guided supplier controls from focused field builders with clearable
+  saved-value suggestions and preserved selector order and behavior.
+- Complete 52 Swedish setup/options strings and enforce source-key,
+  interpolation-placeholder and Markdown-link parity for all remaining flows,
+  without legacy translation exceptions.
+- Require explicit zip length contracts with Ruff B905 in local, pre-commit and
+  CI checks, preserving intentional neighboring-interval truncation and checking
+  the fixed phase and test-data alignments.
+- Enforce Ruff C901 with a complexity ceiling of 20 across integration code,
+  tests and scripts through the shared local, pre-commit and CI lint command.
+  Simplify the remaining test helpers without changing integration behavior.
+- Split local cost updates into bounded meter, observation and interval-booking
+  operations, preserving Decimal arithmetic, coverage, VAT, archive order and
+  the existing checkpoint format.
+- Pair statistics restore/dump operations in an explicit component list, retaining
+  stored keys, scope checks, legacy metadata and paused financial checkpoints.
+  Isolate invalid sections without changing accounting or checkpoint cadence.
+- Collect export compensation observation, ledger, histories and paused state
+  in a dedicated tracker. Preserve booking, checkpoint formats and Recorder
+  publication order; the coordinator retains HA writes, scheduling and signals.
+
+<!-- markdownlint-disable-next-line MD033 -->
+<a name="180b2--2026-11-28"></a>
+
+## [1.8.0b2] - 2026-11-28
+
+Second beta toward v1.8.0; **v1.7.2** remains the latest stable release.
+See the [beta and upgrade notes](docs/releases/1.8.0.md). Existing dashboards
+need the selected YAML copied separately; integration calculations are unchanged.
+
+### Added
+
+- Add optional Enhanced Clean dashboard examples in Swedish and English for
+  comparison during the v1.8.0 beta. Retain Enhanced's gauges, charts, source
+  entities and visibility, with compact day/month value grids and estimate/
+  partial labels in place of explanatory text cards. Mushroom and ApexCharts
+  Card are required; Standard and Enhanced remain available. Copy the selected
+  YAML separately from the integration upgrade.
+
+### Changed
+
+- Add a six-hour power-history graph alongside the 24-hour graph in Swedish and
+  English Standard, using native Home Assistant cards without frontend dependencies.
+- Add a collapsible spot-price forecast table to Swedish and English Standard
+  using the native Markdown card. Show published current/upcoming periods,
+  currency, VAT status and local times, preserving zero,
+  negative prices and gaps without adding helpers or frontend dependencies.
+- Make Overview a quick view of live power, Effective Price, current cost rate,
+  usage advice and cheapest 1/2/3-hour windows in Swedish and English Standard
+  and Enhanced. Keep those windows in Prices as well and collect daily/monthly
+  energy, import costs and separate export compensation in Energy and costs.
+  Standard retains native cards without frontend dependencies. Existing
+  dashboards need updated YAML; integration settings and calculations are unchanged.
+- Organize Swedish and English Standard and Enhanced dashboards into Overview,
+  Prices, Energy and costs, and Electrical Details. Group daily energy/export
+  with today's readings, monthly energy/export with cost history, and power
+  channels with electrical diagnostics. Existing dashboards need updated YAML;
+  old `trends` links move to `prices` or `energy`.
+
+### Fixed
+
+- Hide the monthly peak-hour heading when neither optional value is available
+  in all four dashboard examples, while retaining a known zero.
+- Clarify monthly spot cost rows in Swedish and English Standard and Enhanced:
+  distinguish VAT-exclusive amounts from gross amounts with VAT not itemized,
+  and explain that mixed rows cover different consumption intervals. Existing
+  dashboards need updated YAML; calculations and totals are unchanged.
+- Label the Enhanced 24-hour power chart as five-minute averages in English
+  and Swedish. Show the latest Current Power sensor value above both power
+  charts, independently of graph averaging. Existing dashboards need updated YAML.
+
+<!-- markdownlint-disable-next-line MD033 -->
+<a name="180b1--2026-11-21"></a>
+
+## [1.8.0b1] - 2026-11-21
 
 Published as a GitHub [pre-release](https://github.com/guslund-jpg/electricity-pro/releases/tag/v1.8.0b1)
 from `b74f02c`; **v1.7.2** remains the latest stable release. See the
@@ -64,7 +154,10 @@ from `b74f02c`; **v1.7.2** remains the latest stable release. See the
   Rate scales in the dashboard examples, including an independent high-cost
   boundary in local currency per hour. (#215)
 
-## [1.7.2]
+<!-- markdownlint-disable-next-line MD033 -->
+<a name="172"></a>
+
+## [1.7.2] - 2026-11-07
 
 Requires Home Assistant Core 2026.9.0 or newer. See the
 [upgrade notes and release validation](docs/releases/1.7.2.md).
@@ -793,7 +886,12 @@ verification. See the [upgrade notes and validation limits](docs/releases/1.6.0.
 - 144 automated tests
 - Home Assistant verification
 
-## [0.6.0] - Foundation Release 2026-07-26
+<!-- markdownlint-disable-next-line MD033 -->
+<a name="060---foundation-release-2026-07-26"></a>
+
+## [0.6.0] - 2026-07-26
+
+Foundation Release
 
 ### Added
 

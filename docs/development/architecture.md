@@ -37,7 +37,7 @@ boundary, including its separate clock read.
 The coordinator uses this contract at its four provider-read sites: normal
 reads, daily rollover, meter-reset confirmation and forecast-insight refresh.
 History helpers consume explicit readings/context. Each normal read creates
-fresh `IntegrationResults` with the 32 selected/derived fields and applies
+fresh `IntegrationResults` with the 33 selected/derived fields and applies
 the existing typed updates in the same order. It publishes one immutable
 `ElectricityProData(readings, context, results)` containing the same input groups
 and the selected results. There is no parallel result cache or flat runtime view.
@@ -45,13 +45,36 @@ and the selected results. There is no parallel result cache or flat runtime view
 Sensors, attribute/value/unit/availability helpers and the Good Time adapter
 consume explicit groups. Existing calculations invoked by entities retain their
 evaluation location and timing. Monthly-reset and rollover overlays replace only
-the nested `results`, preserving the publication's input groups. Forecasts,
-histories and optional flow results retain their separate coordinator ownership.
+the nested `results`, preserving the publication's input groups. Forecast caches,
+history owners and optional flow state remain separate from the published
+snapshot. The coordinator orchestrates those owners; it does not merge their
+mutable histories into `ElectricityProData`.
 `review_config.py` reads saved settings and native Nord Pool configuration, and
 integration actions call public coordinator methods; neither uses a flat runtime
 snapshot.
 
-[ADR-0014](../adr/0014-source-readings-and-integration-results.md) records the field
+The completed #288 separation and the #444/#445/#448 follow-ups give each
+boundary an explicit role:
+
+- `SourceReadings` contains normalized source values; `CalculationContext`
+  contains resolved price/settings inputs. `ProviderSnapshot` carries both
+  without derived-result placeholders.
+- `IntegrationResults` contains the selected and derived values for one read.
+  The coordinator publishes it with the input groups in `ElectricityProData`;
+  this is composition of distinct immutable contracts, not a flat input/output
+  model or a second result cache.
+- Typed owners retain their own observation cursors, bounded histories and
+  validated checkpoints. `ExportTracker` owns export observation, booking,
+  histories, saved publications and paused state; `CostLedger` owns observed
+  import-cost allocation and component balances.
+- The coordinator retains HA listeners/timers, retrieval, Store I/O and save
+  acknowledgement delivery. Its ordered `StatisticsComponent` registrations
+  pair each owner's scope/load/dump/recovery rules through
+  `statistics_storage.py`; that module performs no HA I/O. Model loaders and
+  `history_storage.py` validate stored values rather than reconstructing missing
+  observations from Recorder.
+
+[ADR-0014](../adr/0014-source-readings-and-integration-results.md) records the original field
 inventory and the three implementation stages. The grouped runtime contract is
 in place; the flat model, transitional provider entry point and both legacy views
 have been removed. The configured Core 2026.11.0 test instance on `31d7fa6`
@@ -66,19 +89,31 @@ Paths are relative to `custom_components/electricity_pro/`.
 | Module | Current responsibility |
 | --- | --- |
 | `__init__.py`, `const.py`, `services.yaml` | Config-entry lifecycle, platforms, constants and public actions |
+| `exceptions.py` | HA-independent ValueError subtype identifying known action failures with explicit translation keys |
 | `config_flow.py` | Standard/Tibber setup, options, validation, drafts and confirmations |
 | `measurement_config.py` | Shared measurement forms, source review and energy-counter confirmation |
+| `market_config.py` | Native Nord Pool entry, bidding-area and currency review before supplier configuration |
+| `supplier_config.py` | Shared supplier declarations, VAT/markup assistance, fixed fees and optional daily cost source |
+| `grid_config.py` | Grid amounts, high/low schedule, Workday source and draft validation |
+| `production_config.py`, `insight_config.py` | Optional measured-flow declarations and fixed/adaptive usage preferences |
 | `review_config.py` | Read-only final setup draft and options overview with configured price-component coverage |
 | `source_adapters.py` | Guided discovery and provider-specific configuration assistance |
 | `provider.py` | HA state reading, normalization, configured tariffs and canonical `ProviderSnapshot` construction |
 | `data.py` | Pure immutable source/context/result contracts and the grouped published snapshot |
 | `pricing_config.py`, `vat_suggestions.py` | Price declarations and editable regional VAT suggestions |
+| `export_price_config.py` | Fixed export-price declarations and meter-bound UTC validity periods |
 | `markup_estimate.py` | User-requested Tibber/Nord Pool comparison; acquisition and estimator in one module |
-| `coordinator.py` | Events, timers, retrieval, persistence, rollovers and result composition |
+| `coordinator.py` | HA events/timers, retrieval, Store I/O/acknowledgements, calendar orchestration and grouped result composition |
 | `pricing.py`, `grid_tariff.py` | Price/component/VAT contracts and variable grid tariffs |
 | `calculations.py`, `statistics.py` | Cost-rate, price, average-price and remaining-cost functions |
 | `statistics_engine.py` | Accumulators, lifetime-meter protection and daily peak state |
-| `cost_ledger.py`, `household_cost.py` | Observed-energy pricing, coverage and accrued fixed fees |
+| `statistics_storage.py` | Ordered paired checkpoint adapters, scope predicates and explicit invalid-state recovery; no HA I/O |
+| `history_storage.py` | Narrow stored-value validation and covered-range merging; model owners retain semantic/range checks |
+| `cost_ledger.py` | Protected import-meter deltas, observed price segments, daily/monthly cost and component allocation |
+| `household_cost.py` | Calendar-based fixed-fee accrual and missing-fee metadata |
+| `cost_display.py` | Decimal display rounding and signed reconciliation between displayed cost lines and their total |
+| `monthly_cost_archive.py` | Cost-month archive, twelve-month retention and chart rows with explicit coverage/gaps |
+| `variable_cost_statistics.py` | Ordered monthly component snapshots and acknowledgement state for Recorder publication |
 | `timing_score.py`, `base_load.py`, `adaptive_price.py` | Bounded historical calculations and comparable-price summaries |
 | `good_time.py` | Pure fixed/adaptive Good Time decisions and explanations, including forecast refinement |
 | `settings.py` | Shared saved-settings overlay: options override setup data without normalization |
@@ -86,6 +121,9 @@ Paths are relative to `custom_components/electricity_pro/`.
 | `forecast.py`, `forecast_insights.py` | Interval contracts, validation, delivery-date cache and scheduling calculations |
 | `nordpool.py`, `workday.py` | HA action adapters for market delivery dates and non-working dates |
 | `energy_flows.py` | Pure protected lifetime counters for independent partial directional totals |
+| `export_tracker.py` | Export observation, booking, histories, acknowledged publications and paused checkpoint ownership |
+| `export_observation.py`, `export_compensation.py` | Accepted export intervals, effective saved-price selection and pure signed compensation arithmetic |
+| `export_ledger.py`, `export_statistics.py` | Scoped export balances/replay markers and ordered day/month publication snapshots |
 | `flow_sources.py` | Explicit optional source bindings, HA state reading, unit/freshness validation |
 | `flow_compatibility.py` | Boundary, declaration, freshness and timestamp-alignment diagnostic |
 | `sensor.py`, `binary_sensor.py` | Entities, metadata, availability and some calculation orchestration |
@@ -128,17 +166,32 @@ The Tibber markup estimate is constrained to the resolved forecast area.
 `SupplierFlow` in `supplier_config.py` follows the market screen and collects
 supplier-owned live price declarations, VAT, markup, fixed fees and the optional
 daily cost source. Both setup paths and options use the same navigation and
-validation. `config_flow.py` composes its controls from the existing selector
-builders. Unknown declarations stay editable; a supported, fully declared Tibber
-contract shows its known bindings and hides redundant declarations. Forecast
-VAT/markup and estimation controls appear only when applicable. Meter-only Tibber
-discovery does not imply a contract or supplier cost source.
+validation. `config_flow.py` composes supplier controls directly from focused
+price/declaration, amount and daily-cost field builders. Saved values are
+clearable suggestions: omission can override setup data, zero stays known and
+hidden confirmed values remain in the draft. Unknown declarations stay editable;
+a supported, fully declared Tibber contract shows its known bindings and hides
+redundant declarations. Forecast VAT/markup and estimation controls appear only
+when applicable. Meter-only Tibber discovery does not imply a contract or
+supplier cost source. `pricing_config.prepare_pricing_metadata` normalizes the
+supplier declarations with unchanged component/completeness rules and formats.
 
-`pricing_config.prepare_pricing_metadata` normalizes explicit declarations for
-both the new supplier form and the former first-form submission path. Its
-component/completeness rules and saved formats are unchanged. Visible supplier
-values use suggestions rather than schema defaults so clearing a field can
-override setup data; hidden confirmed values remain in the flow draft.
+Setup uses the guided Custom/Tibber sections and final review. The former flat
+manual submission, combined Tibber settings form, legacy `forecast_area` step,
+dependent schemas/filtering/validation helpers and configuration-module VAT
+constant re-export have been retired under
+[#446](https://github.com/guslund-jpg/electricity-pro/issues/446). The maintainer
+confirmed that only the two test installations exist and no external caller
+compatibility is required. Tests in `tests/test_setup_entry_points.py` verify
+that former flat initial data cannot create an entry and still requires guided
+setup; the displayed first form rejects its unsupported fields. Source-selector
+checks exercise the actual measurement and supplier screens. All remaining
+setup/options strings require Swedish coverage with no legacy exceptions.
+
+This retirement changes setup entry points, not existing saved configuration:
+config-entry version, data/options keys, migrations, source scoping, entity IDs,
+accounting checkpoints and history are preserved. Current Tibber discovery,
+VAT/markup assistance and correction of saved market areas remain active.
 
 `GridFlow` in `grid_config.py` follows Supplier in both setup paths and owns
 only existing grid-charge, schedule and Workday keys. A UI-only tariff choice is
@@ -170,7 +223,6 @@ so clears override setup values; zero and finite negative adaptive ceilings
 retain their meaning. Source validation and runtime Good Time evaluation stay
 outside this form. Fresh setup omits unset amounts to preserve default entity
 creation behavior and assembles the preceding section drafts once at completion.
-The former first-form setup submission retains its separate compatibility path.
 
 Configuration review lives in `review_config.py`. Shared setup reaches it after
 Insights and creates the entry only after final confirmation. Options use the
@@ -214,6 +266,48 @@ whether saved state can be reused. Restart does not reconstruct missing readings
 or historical interval costs. See [meter protection](../guides/meter-reading-protection.md),
 [monthly recovery](../guides/monthly-energy-recovery.md) and
 [local cost coverage](../guides/costs-and-pricing.md#supplier-cost-estimates).
+
+### Statistics checkpoint components
+
+The coordinator registers paired load/dump callbacks in one ordered tuple of
+`StatisticsComponent` values. `statistics_storage.py` runs those callbacks and
+their explicit scope predicates; it does not discover fields through reflection
+or introduce a plugin registry. Registration captures callbacks, not snapshots,
+so each write still serializes the latest state. `Checkpoint` retains `Any` only
+at the existing untrusted JSON boundary; owning model loaders validate values.
+
+The existing version-1 Store key, payloads and registration order remain intact:
+
+| Fields | Scope and invalid-state policy |
+| --- | --- |
+| `export_ledger`, `export_statistics` | Delegate to ExportTracker, including timezone checks, retained raw incompatible checkpoints and independent booking/publication pause state |
+| `directional_flows` | Restore channels independently when their embedded source/boundary/timezone scope matches; ignore an invalid counter without blocking other channels |
+| `local_costs`, `local_cost_scope` | Require matching pricing/source/timezone scope; ignore invalid estimates |
+| `monthly_variable_cost_archive` | Validate through the archive owner; ignore invalid archive; omit an empty archive on dump |
+| `variable_cost_statistics` | Restore with Recorder enabled; otherwise retain raw data. On invalid history, pause publication and retain the raw section on subsequent saves |
+| `energy_this_month`, `monthly_energy_source`, `monthly_energy_started`, `monthly_energy_legacy` | Require matching source semantics, or retain the legacy missing-scope path as unverified; serialize metadata only with a snapshot |
+| `energy_today_from_total`, `energy_today_source_entity`, `energy_today_period_complete` | Require the configured lifetime source; preserve the completeness flag; omit without a lifetime snapshot/source |
+| `cost_this_month`, `cost_this_month_unit` | Require a nonempty saved unit; serialize only with a snapshot and unit |
+| `peak_power_today` | Restore only today's local peak; omit when no snapshot exists |
+| `consumption_timing_buckets` | Validate history through its owner; ignore invalid state |
+| `consumption_timing_score_yesterday` | Restore record-shaped results; clear the completed result on invalid state; omit a missing result |
+| `base_load_buckets` | Validate history through its owner; ignore invalid state |
+| `base_load_daily_summaries` | Restore list-shaped records through their owner; ignore invalid state |
+| `adaptive_price_history` | Validate comparable-price history through its owner; ignore invalid state |
+
+Ordinary adapters share narrow handling of `KeyError`, `ValueError`, `TypeError`
+and `ArithmeticError` from invalid payloads, with a component-specific recovery
+callback and warning. Scope evaluation, unexpected programming errors and dump
+failures propagate rather than silently returning an empty checkpoint. Export
+retains its own more specific pause/recovery policy. Record/list validation at
+the local-cost and daily-summary boundary prevents malformed outer shapes from
+being mistaken for programming errors.
+
+Known zero and empty history collections retain their existing representation;
+only the documented optional sections are omitted. There is no storage migration
+or change to accounting, replay markers, save cadence or unload/reset flushes.
+Successful-write acknowledgement and closing-period Recorder publication still
+belong to the coordinator and ExportTracker, outside the generic adapters.
 
 Recorder stores published entity history and eligible long-term statistics.
 Excluding source entities does not stop live calculations, but removes their
@@ -426,6 +520,19 @@ acknowledgement dispatches saved states to the two export-compensation sensors,
 including a first-value baseline for Recorder. Coverage and declarations travel
 with the saved amount. Publication queues share the existing statistics file.
 
+`export_tracker.py` owns the observation, ledger, daily/monthly histories,
+recorded snapshots and paused/inactive checkpoints together. The coordinator
+delegates advance/observe/history updates, export restore/dump and acknowledgement
+to this typed owner. Existing coordinator queries remain available to entities.
+The tracker performs no Home Assistant I/O and can be tested without a running
+HA instance. It receives the startup clock, whether the source is configured and
+current observations explicitly. Its acknowledgement callbacks publish each
+zero baseline and saved amount before
+requesting any follow-up write. The coordinator retains Store I/O, save cadence,
+warnings, dispatcher delivery, listeners and timers. Stored `export_ledger` and
+`export_statistics` keys and payload formats are unchanged; an incompatible
+checkpoint is still retained verbatim with the affected work paused.
+
 The local `CostLedger` uses the same observed meter delta and price segments to
 accumulate the effective total and known variable cost components. The price
 resolver keeps a combined source price as one component and identifies rates
@@ -434,6 +541,16 @@ when the effective rate is unchanged. The optional `variable_cost_breakdown`
 section in the existing statistics checkpoint stores daily and monthly amounts
 with covered cost, priced energy and the first covered interval's start time.
 Older totals restore without component coverage. Open intervals remain in memory.
+
+`CostLedger.update` coordinates private operations for currency/calendar advance,
+meter acceptance, observation baselines and interval allocation. Lifetime
+regressions are rejected before gap handling; gaps, the discard-next-delta flag
+and daily-source reset decisions retain their existing order. Price-memory
+overflow still skips the next delta. Allocation retains the same Decimal
+operation order, elapsed UTC seconds and local-midnight splits, including both
+DST changes. Each slice books supplier amounts, then its archive row and effective
+component/VAT amounts in the original order. Serialization, restored high-water
+markers and the rule against restoring open price intervals are unchanged.
 
 `variable_cost_statistics.py` accumulates the new monthly ledger deltas for
 Recorder. Its ordered periods share the coordinator statistics checkpoint. The
@@ -490,8 +607,10 @@ Optional channels publish independent measured AC production,
 directional export and non-storage household demand, with protected partial
 daily/monthly lifetime-meter deltas. They do not replace import costs or net-grid
 analytics. Compatibility checks use HA receipt timestamps; `aligned` does not
-mean a complete site balance. Battery charge/discharge inputs, device control,
-self-consumption ratios and export revenue are not implemented. See
+mean a complete site balance. Fixed-rate export compensation is implemented
+separately as an experimental estimate, without netting it against import costs.
+Battery charge/discharge inputs, device control and self-consumption ratios
+remain unimplemented. See
 [optional sources](../guides/production-export.md) and [compatibility](../guides/flow-compatibility.md).
 
 ## Public actions
@@ -503,25 +622,46 @@ self-consumption ratios and export revenue are not implemented. See
 | `confirm_meter_reset` | Accept a verified import-meter replacement/reset |
 | `confirm_flow_meter_reset` | Rebaseline one confirmed optional channel/source |
 
+All four actions use the typed `_action_coordinator` lookup in `__init__.py`.
+It requires the explicitly selected entry to belong to Electricity Pro and be
+loaded before reading its coordinator. The directional-reset action retains its
+combined lookup/load error; the other three distinguish missing/foreign entries
+from unloaded entries. Schemas, confirmation requirements and response payloads
+remain unchanged. Expected forecast/reset failures use the HA-independent
+`ActionValidationError`, a `ValueError` subtype retaining the existing English
+message and an explicit translation key. The action boundary attaches HA
+`ServiceValidationError` translation metadata and preserves the original cause.
+Lookup errors and known domain errors have matching source/English/Swedish
+exception resources, verified through HA's translation loader. Other
+`ValueError` instances keep their existing raw-message wrapping, even when the
+text matches a known failure; other exception types propagate unchanged.
+See [HA exception translations](https://contributors.home-assistant.io/core/integrations/translations/#exceptions).
+
 Reset actions are not remedies for temporary dips or outages. Read the recovery
 guides before using them.
 
 ## Known architectural debt
 
-The code is not yet a completely separated analytics engine:
+The grouped input/result separation in
+[#288](https://github.com/guslund-jpg/electricity-pro/issues/288) is complete.
+Export state ownership, paired statistics components and bounded cost-allocation
+operations followed in #444/#445/#448. Sharing one published envelope does not
+undo the distinct `SourceReadings`, `CalculationContext` and `IntegrationResults`
+contracts. The remaining work is narrower:
 
-- The coordinator owns many histories, persistence formats and calculation paths.
-- Raw normalized inputs and derived outputs share `ElectricityProData`.
-- Sensor helpers still invoke calculations and normalize inputs; the extracted
-  Good Time decision module is one bounded separation, not an entity-layer rewrite.
-- The primary setup/options sections are shared; former submission paths remain
-  for compatibility, and language resources still mirror setup/options keys.
+- The coordinator still composes calculations and configures history scopes,
+  storage callbacks and calendar transitions. Further extraction needs a bounded
+  behavior/ownership case, not a generic persistence framework.
+- Sensor helpers retain some calculation composition. Sensor setup keeps its
+  configuration predicates explicit and delegates the nine initial forecast
+  entities to the typed `_static_forecast_sensors` builder. The delayed Next
+  inexpensive window listener and registry handling remain in setup, with
+  configured-versus-available semantics and entity identities preserved.
 
-These are targets for small, behaviour-preserving changes in
-[#288](https://github.com/guslund-jpg/electricity-pro/issues/288), not a wholesale
-rewrite. Keep acquisition at provider boundaries, pass explicit time/data to
-pure calculations, keep presentation thin, and update this document when
-ownership changes.
+Keep acquisition at provider boundaries, pass explicit time/data to pure
+calculations and keep presentation thin. The
+[v1.8 review tracker](https://github.com/guslund-jpg/electricity-pro/issues/443)
+records completion and release decisions; these follow-ups do not reopen #288.
 
 ## Tests, decisions and repository layout
 

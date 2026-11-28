@@ -9,14 +9,25 @@ import yaml
 
 DASHBOARDS = Path(__file__).parents[1] / "examples" / "dashboards"
 PREFIX = "sensor.electricity_pro_"
+DASHBOARDS_WITH_NOTES = sorted(
+    path for path in DASHBOARDS.glob("*.yaml") if "-clean" not in path.stem
+)
 
 
-@pytest.fixture(params=sorted(DASHBOARDS.glob("*.yaml")), ids=lambda p: p.stem)
+@pytest.fixture(params=DASHBOARDS_WITH_NOTES, ids=lambda p: p.stem)
 def dashboard(request):
     return request.param, yaml.safe_load(request.param.read_text())
 
 
-@pytest.fixture(params=[("overview", "today"), ("trends", "this_month")])
+def amount_and_note(group, entity):
+    """Find money cards independently of the neighboring measured-energy tile."""
+    cards = group["card"]["cards"]
+    amount = next(c for c in cards if c.get("card", {}).get("entity") == entity)
+    note = next(c for c in cards if c["type"] == "markdown" and entity in c["content"])
+    return amount, note
+
+
+@pytest.fixture(params=[("energy", "today"), ("energy", "this_month")])
 def export_cards(dashboard, request):
     path, data = dashboard
     view, period = request.param
@@ -27,7 +38,7 @@ def export_cards(dashboard, request):
         for c in cards
         if c["type"] == "conditional" and entity in str(c["conditions"])
     )
-    amount, note = group["card"]["cards"]
+    amount, note = amount_and_note(group, entity)
     return path, entity, group, amount, note
 
 
@@ -196,20 +207,20 @@ async def test_day_rollover_does_not_reuse_month_or_previous_day(hass, dashboard
     monthly = PREFIX + "export_compensation_this_month"
     hass.states.async_set(daily, "5.12", attrs())
     hass.states.async_set(monthly, "25.12", attrs())
+    cards = next(view["cards"] for view in data["views"] if view["path"] == "energy")
     groups = {
-        view["path"]: next(
+        period: next(
             c
-            for c in view["cards"]
+            for c in cards
             if c["type"] == "conditional"
-            and "export_compensation" in str(c["conditions"])
+            and f"export_compensation_{period}" in str(c["conditions"])
         )
-        for view in data["views"]
-        if view["path"] in ("overview", "trends")
+        for period in ("today", "this_month")
     }
-    day_amount, day_note = groups["overview"]["card"]["cards"]
-    month_amount, month_note = groups["trends"]["card"]["cards"]
+    day_amount, day_note = amount_and_note(groups["today"], daily)
+    month_amount, month_note = amount_and_note(groups["this_month"], monthly)
     hass.states.async_set(daily, "unavailable")
-    assert visible(groups["overview"]["conditions"], hass)
+    assert visible(groups["today"]["conditions"], hass)
     assert not visible(day_amount["conditions"], hass)
     assert visible(month_amount["conditions"], hass)
     assert day_amount["card"]["entity"] == daily

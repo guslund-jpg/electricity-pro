@@ -104,7 +104,7 @@ def test_explicit_valid_vat_required(vat):
 
 def test_zero_vat_is_valid():
     rows, market = samples()
-    for row, interval in zip(rows, market):
+    for row, interval in zip(rows, market, strict=True):
         row["price"] = float(interval.market_price + Decimal("0.18"))
     assert estimate_markup(rows, market, vat_rate=0, now=NOW).value == Decimal("0.180")
 
@@ -393,7 +393,7 @@ async def test_initial_setup_accepts_estimate_for_confirmed_area(hass, areas):
 
 
 @pytest.mark.parametrize("error", [ValueError(), HomeAssistantError(), TimeoutError()])
-async def test_failed_estimate_can_return_to_manual_without_saving(hass, error):
+async def test_failed_estimate_returns_to_supplier_without_saving(hass, error):
     nordpool = MockConfigEntry(
         domain="nordpool", data={"areas": ["SE3"], "currency": "SEK"}
     )
@@ -441,16 +441,6 @@ async def test_failed_estimate_can_return_to_manual_without_saving(hass, error):
         {"supplier_markup_per_kwh": 0.12, "price_vat_rate": 25},
     )
     assert flow["data"]["supplier_markup_per_kwh"] == 0.12
-
-
-def test_estimation_control_not_in_standard_or_main_tibber_form():
-    from custom_components.electricity_pro.config_flow import (
-        _entity_schema,
-        _tibber_settings_schema,
-    )
-
-    for schema in (_entity_schema(), _tibber_settings_schema()):
-        assert "estimate_supplier_markup" not in {key.schema for key in schema.schema}
 
 
 async def test_duplicate_home_names_are_rejected(hass):
