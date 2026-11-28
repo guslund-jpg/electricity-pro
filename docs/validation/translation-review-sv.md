@@ -1,6 +1,18 @@
 # Electricity Pro engelska och svenska texter för granskning
 
-## Aktuella svenska flödestexter – 28 november 2026
+## Efter avvecklingen av äldre installationsflöden – 28 november 2026
+
+I #446 har ägaren bekräftat att endast två testinstallationer finns och godkänt
+att de äldre installationsvägarna tas bort. Formulären `manual`,
+`tibber_settings` och det gamla steget `forecast_area` är avvecklade tillsammans
+med sina oanvända språkresurser. De 104 tidigare svenska luckorna avser därför
+avvecklade nycklar. Täcknings-, platshållar- och länktesterna omfattar nu alla
+återstående texter under `config` och `options`, utan legacy-undantag.
+
+Avsnitten nedan dokumenterar tidigare granskningar med bevarade rad-ID:n och
+källreferenser; deras uppgifter om kvarvarande legacy-formulär är historiska.
+
+## Svenska flödestexter efter #447 – 28 november 2026
 
 Komplettering för #447, baserad på `e63664d` inför stabil v1.8.0. Den daterade
 granskningen från 7 november finns kvar nedan med oförändrade rad-ID:n,

@@ -22,10 +22,6 @@ from tests.flow_helpers import (
     confirm_market,
 )
 
-from custom_components.electricity_pro.config_flow import (
-    _entity_schema,
-    _tibber_settings_schema,
-)
 from custom_components.electricity_pro.const import (
     CONF_ADAPTIVE_PRICE_CEILING,
     CONF_ADAPTIVE_TARGET_PERCENTILE,
@@ -41,7 +37,6 @@ from custom_components.electricity_pro.const import (
     CONF_GOOD_PRICE_MODE,
     CONF_GRID_FEE_PER_KWH,
     CONF_GRID_FEE_HIGH_END,
-    CONF_GRID_FEE_WORKDAY_ENTITY,
     CONF_GRID_FEE_HIGH_PER_KWH,
     CONF_GRID_FEE_HIGH_SEASON_END,
     CONF_GRID_FEE_HIGH_SEASON_START,
@@ -73,21 +68,6 @@ from custom_components.electricity_pro.pricing import (
 )
 
 
-def test_legacy_combined_schemas_keep_good_time_fields_adjacent():
-    """Keep method and its threshold adjacent in custom and Tibber settings."""
-    for factory in (_entity_schema, _tibber_settings_schema):
-        for threshold in (None, 1.35):
-            schema = factory(good_price_threshold_default=threshold)
-            keys = [key.schema for key in schema.schema]
-            start = keys.index(CONF_GOOD_PRICE_MODE)
-            assert keys[start : start + 4] == [
-                CONF_GOOD_PRICE_MODE,
-                CONF_GOOD_PRICE_THRESHOLD,
-                CONF_ADAPTIVE_TARGET_PERCENTILE,
-                CONF_ADAPTIVE_PRICE_CEILING,
-            ]
-
-
 async def _start_guided_custom_setup(hass):
     """Start setup and enter the custom or mixed source path."""
     result = await hass.config_entries.flow.async_init(
@@ -101,33 +81,10 @@ async def _start_guided_custom_setup(hass):
     )
 
 
-def test_legacy_tibber_schema_offers_optional_nordpool_forecast() -> None:
-    """The retained combined Tibber schema keeps its original forecast controls."""
-    keys = [key.schema for key in _tibber_settings_schema().schema]
-
-    assert keys[0] == CONF_FORECAST_NORDPOOL_CONFIG_ENTRY
-    assert CONF_SUPPLIER_MARKUP_PER_KWH not in keys
-    assert CONF_PRICE_VAT_RATE not in keys
-    assert keys[1] == CONF_GRID_FEE_PER_KWH
-
-
-def test_legacy_custom_schema_groups_supplier_price_fields() -> None:
-    """Keep markup with price semantics before the energy source."""
-    keys = [key.schema for key in _entity_schema().schema]
-
-    assert keys[0] == CONF_FORECAST_NORDPOOL_CONFIG_ENTRY
-    assert keys.index(CONF_PRICE_VAT_TREATMENT) + 1 == keys.index(
-        CONF_SUPPLIER_MARKUP_PER_KWH
-    )
-    assert keys.index(CONF_SUPPLIER_MARKUP_PER_KWH) + 1 == keys.index(
-        CONF_PRICE_VAT_RATE
-    )
-    assert keys.index(CONF_PRICE_VAT_RATE) + 1 == keys.index("suggest_vat_rate")
-    assert keys.index("suggest_vat_rate") + 1 == keys.index(CONF_ENERGY_ENTITY)
-
-
-async def test_legacy_custom_schema_excludes_renamed_integration_outputs(hass) -> None:
-    """All sensor source fields exclude our outputs but allow external sources."""
+async def test_guided_source_selectors_exclude_renamed_integration_outputs(
+    hass,
+) -> None:
+    """Measurement and supplier selectors exclude renamed integration outputs."""
     registry = er.async_get(hass)
     own = registry.async_get_or_create(
         "sensor", DOMAIN, "fixed-fee", suggested_object_id="renamed_monthly_fee"
@@ -135,13 +92,23 @@ async def test_legacy_custom_schema_excludes_renamed_integration_outputs(hass) -
     external = registry.async_get_or_create(
         "sensor", "tibber", "daily-cost", suggested_object_id="supplier_daily_cost"
     )
-    schema = _entity_schema(hass=hass)
+    result = await _start_guided_custom_setup(hass)
+    schema = result["data_schema"]
+    advanced = list(schema.schema.values())[-1].schema
     source_selectors = [
         value
-        for key, value in schema.schema.items()
+        for fields in (schema, advanced)
+        for value in fields.schema.values()
         if isinstance(value, EntitySelector)
-        and key.schema != CONF_GRID_FEE_WORKDAY_ENTITY
     ]
+    result = await confirm_measurements(hass.config_entries.flow, result)
+    result = await confirm_market(hass.config_entries.flow, result)
+    assert result["step_id"] == "supplier"
+    source_selectors.extend(
+        value
+        for value in result["data_schema"].schema.values()
+        if isinstance(value, EntitySelector)
+    )
     assert len(source_selectors) == 12
     for source_selector in source_selectors:
         excluded = source_selector.config["exclude_entities"]

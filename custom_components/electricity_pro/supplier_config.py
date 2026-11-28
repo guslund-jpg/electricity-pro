@@ -42,18 +42,6 @@ SUPPLIER_KEYS = (
 )
 
 
-def without_supplier_fields(schema: vol.Schema) -> vol.Schema:
-    """Leave grid charges and other settings on their remaining screens."""
-    return vol.Schema(
-        {
-            key: value
-            for key, value in schema.schema.items()
-            if key.schema
-            not in (*SUPPLIER_KEYS, CONF_SUGGEST_VAT, CONF_ESTIMATE_MARKUP)
-        }
-    )
-
-
 class SupplierFlow(VatSuggestionFlow):
     """Collect supplier edits without changing another section or saved state."""
 
