@@ -6,6 +6,8 @@
 
 ### Changed
 
+- Share typed action coordinator lookup while preserving explicit entry selection,
+  domain/load guards, action-specific errors, responses and reset confirmations.
 - Retire the former flat/manual and combined Tibber setup paths, their unused
   schemas/helpers and step translations. Keep guided Custom/Tibber setup,
   Configure sections, saved settings, entity identities and history unchanged.

@@ -36,6 +36,30 @@ _GET_MARKET_PRICE_FORECAST_SCHEMA = vol.Schema(
 )
 
 
+def _action_coordinator(
+    hass: HomeAssistant,
+    entry_id: str,
+    *,
+    combined_error: bool = False,
+) -> ElectricityProCoordinator:
+    """Read one loaded owned coordinator, preserving each action's error wording."""
+    entry = hass.config_entries.async_get_entry(entry_id)
+    if entry is None or entry.domain != DOMAIN:
+        raise ServiceValidationError(
+            "Electricity Pro configuration must be loaded"
+            if combined_error
+            else "Electricity Pro config entry not found"
+        )
+    if entry.state is not ConfigEntryState.LOADED:
+        raise ServiceValidationError(
+            "Electricity Pro configuration must be loaded"
+            if combined_error
+            else "Electricity Pro config entry is not loaded"
+        )
+    # async_setup_entry owns runtime_data for loaded entries in our domain.
+    return cast(ElectricityProCoordinator, entry.runtime_data)
+
+
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Set up Electricity Pro integration-level actions."""
 
@@ -43,15 +67,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         call: ServiceCall,
     ) -> ServiceResponse:
         """Return a normalized forecast for one explicit config entry."""
-        entry_id = call.data[ATTR_CONFIG_ENTRY_ID]
-        entry = hass.config_entries.async_get_entry(entry_id)
-        if entry is None or entry.domain != DOMAIN:
-            raise ServiceValidationError("Electricity Pro config entry not found")
-        if entry.state is not ConfigEntryState.LOADED:
-            raise ServiceValidationError("Electricity Pro config entry is not loaded")
-
-        # async_setup_entry owns runtime_data for loaded entries in our domain.
-        coordinator = cast(ElectricityProCoordinator, entry.runtime_data)
+        coordinator = _action_coordinator(hass, call.data[ATTR_CONFIG_ENTRY_ID])
         try:
             # The serializer's TypedDict contains only JSON-safe fields. Its
             # nested typed lists are invariant against HA's generic JSON type.
@@ -69,12 +85,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     async def async_reset_monthly_energy(call: ServiceCall) -> None:
         """Reset monthly energy only for an explicitly selected loaded entry."""
-        entry = hass.config_entries.async_get_entry(call.data[ATTR_CONFIG_ENTRY_ID])
-        if entry is None or entry.domain != DOMAIN:
-            raise ServiceValidationError("Electricity Pro config entry not found")
-        if entry.state is not ConfigEntryState.LOADED:
-            raise ServiceValidationError("Electricity Pro config entry is not loaded")
-        coordinator = cast(ElectricityProCoordinator, entry.runtime_data)
+        coordinator = _action_coordinator(hass, call.data[ATTR_CONFIG_ENTRY_ID])
         try:
             await coordinator.async_reset_monthly_energy()
         except ValueError as err:
@@ -94,12 +105,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     async def async_confirm_meter_reset(call: ServiceCall) -> None:
         """Accept a genuine meter replacement only with explicit confirmation."""
-        entry = hass.config_entries.async_get_entry(call.data[ATTR_CONFIG_ENTRY_ID])
-        if entry is None or entry.domain != DOMAIN:
-            raise ServiceValidationError("Electricity Pro config entry not found")
-        if entry.state is not ConfigEntryState.LOADED:
-            raise ServiceValidationError("Electricity Pro config entry is not loaded")
-        coordinator = cast(ElectricityProCoordinator, entry.runtime_data)
+        coordinator = _action_coordinator(hass, call.data[ATTR_CONFIG_ENTRY_ID])
         try:
             await coordinator.async_confirm_meter_reset()
         except ValueError as err:
@@ -119,14 +125,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
     async def async_confirm_flow_meter_reset(call: ServiceCall) -> None:
         """Rebaseline only an explicitly confirmed directional source."""
-        entry = hass.config_entries.async_get_entry(call.data[ATTR_CONFIG_ENTRY_ID])
-        if (
-            entry is None
-            or entry.domain != DOMAIN
-            or entry.state is not ConfigEntryState.LOADED
-        ):
-            raise ServiceValidationError("Electricity Pro configuration must be loaded")
-        coordinator = cast(ElectricityProCoordinator, entry.runtime_data)
+        coordinator = _action_coordinator(
+            hass, call.data[ATTR_CONFIG_ENTRY_ID], combined_error=True
+        )
         try:
             await coordinator.async_confirm_flow_meter_reset(
                 call.data["channel"],
