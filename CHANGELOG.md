@@ -6,6 +6,9 @@
 
 ### Changed
 
+- Characterize retained legacy setup submissions through HA's flow manager,
+  distinguish guided-flow tests from legacy schema tests and remove unused
+  test-helper fallbacks without changing production configuration paths.
 - Build guided supplier controls from shared field builders while retaining
   legacy setup paths, selector order/defaults and clearable saved-value suggestions.
 - Complete 52 Swedish guided setup/options strings and enforce source-key,
