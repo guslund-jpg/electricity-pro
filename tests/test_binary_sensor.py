@@ -153,11 +153,11 @@ async def test_good_time_not_created_without_threshold(
     assert hass.states.get(ENTITY_ID) is None
 
 
-async def test_fixed_good_time_explains_legacy_evaluation(
+async def test_good_time_defaults_to_fixed_threshold_and_explains_result(
     hass: HomeAssistant,
     setup_electricity_pro: Callable[..., CoroutineType[Any, Any, MockConfigEntry]],
 ) -> None:
-    """Existing threshold-only setups should remain fixed and explainable."""
+    """A threshold-only configuration defaults to fixed mode and explains the result."""
     await setup_electricity_pro(
         price_value="0.80",
         good_price_threshold=1.00,

@@ -60,7 +60,7 @@ class SupplierFlow(VatSuggestionFlow):
     async def _async_supplier_market(
         self, values: dict[str, Any]
     ) -> ConfigFlowResult | None:
-        """Resolve a legacy area before rendering price/VAT declarations."""
+        """Resolve the forecast area before rendering price/VAT declarations."""
         return None
 
     async def _async_supplier_complete(
@@ -73,7 +73,7 @@ class SupplierFlow(VatSuggestionFlow):
 
     def _supplier_is_tibber(self) -> bool:
         values = {**self._supplier_reference, **(self._supplier_values or {})}
-        # Incomplete older declarations remain editable through the standard form.
+        # Only use the Tibber shortcut for matching source and price declarations.
         metadata = pricing_metadata_from_mapping(values)
         price_entity = values.get(CONF_PRICE_ENTITY)
         registered = (
