@@ -4,8 +4,17 @@
 
 ## [Unreleased]
 
+## [1.8.0b3] - Unreleased
+
+Candidate preparation for the third beta; merge and publication
+remain pending. **v1.8.0b2** is the published beta and **v1.7.2** stays stable.
+
 ### Changed
 
+- Update the development-only Ruff pin to 0.17.6. (#425)
+- Separate active verification, historical evidence and release notes in the
+  documentation index, retaining file addresses and correcting the Swedish
+  review section link. (#468)
 - Group the nine static forecast sensors in a typed builder while preserving
   registration conditions, entity metadata and delayed inexpensive-window setup.
 - Localize known action validation failures in English and Swedish using explicit

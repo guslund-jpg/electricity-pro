@@ -1,5 +1,24 @@
 # Electricity Pro engelska och svenska texter för granskning
 
+## Visuell granskning av tillgängliga alternativ — 29 november 2026
+
+Agentens webbläsargranskning av b3-kandidaten `ba22cd3` omfattade
+konfigurationsmenyn, Elhandel, Spotpriser (Nord Pool) och momsgranskningen i
+det befintliga alternativflödet. Fasta svenska beskrivningar, fältetiketter,
+bekräftelsetext och platshållare renderades. Momssteget stängdes före tillämpning;
+efterkontrollen visade oförändrade sparade inställningar.
+
+Momsregelns dynamiska kontexttext är fortfarande engelska, enligt den tidigare
+avgränsningen för källgenererade platshållare. Tibber-specifik installation och
+påslagsgranskning, nyinstallationsvyer samt lands-/kontextgrenar som den aktuella
+konfigurationen hoppade över granskades inte visuellt. Detta är en avgränsad
+agentkontroll; den innebär varken full visuell täckning av alla språknycklar eller
+underhållarens visuella godkännande.
+
+Se [b3:s visuella verifieringsprotokoll](v1.8.md#candidate-visual-review--29-november-2026)
+för omfattning och kvarvarande kontroller. De daterade äldre underlagen nedan
+behåller sina ursprungliga resultat och begränsningar.
+
 ## Efter avvecklingen av äldre installationsflöden – 28 november 2026
 
 I #446 har ägaren bekräftat att endast två testinstallationer finns och godkänt
