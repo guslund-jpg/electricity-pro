@@ -2,33 +2,25 @@
 
 ## Status
 
-Proposed
+**Accepted — 29 November 2026.**
 
-Implementation note (documentation review, October 2026): the Current Market
-Price entity, bounded response action, Recorder-excluded dashboard bridge and
-complete-day market average are implemented. See [sensor catalogue](../reference/sensors.md)
-and [forecast retrieval](../reference/forecast-retrieval.md) for current behaviour.
-The original Proposed status is retained: implementation alone does not prove
-formal acceptance, and this cleanup does not record an invented approval.
-The context below describes the problem when the proposal was written, not a
-claim that these public outputs are still missing.
+The maintainer explicitly approved recording this decision as Accepted after
+comparison with implementation `09730c6`. Current Market Price, the response-only
+action, Recorder-excluded dashboard payload and complete-day market average are
+implemented. Presentation limits and the separate Effective Price forecast scope
+are recorded below. Acceptance records the design decision; release approval and
+runtime/hardware validation remain separate.
 
-Status review — 28 November 2026 (#451): **Proposed retained**.
-The tracked ADR history and the linked issue/PR records were reviewed:
+The 28 November 2026 review (#451) retained Proposed because the reviewed
+[PR #218](https://github.com/guslund-jpg/electricity-pro/pull/218),
+[PR #295](https://github.com/guslund-jpg/electricity-pro/pull/295) and
+[issue #217](https://github.com/guslund-jpg/electricity-pro/issues/217) did not
+record explicit acceptance. Today's decision supersedes that status review;
+it does not backdate approval to those earlier changes.
 
-- [PR #218](https://github.com/guslund-jpg/electricity-pro/pull/218) introduced
-  this record as a proposal and explicitly left acceptance before the
-  implementation follow-up. Its merge did not change the Proposed status.
-- [PR #295](https://github.com/guslund-jpg/electricity-pro/pull/295) explicitly
-  retained Proposed while documenting the implemented public outputs.
-- [Issue #217](https://github.com/guslund-jpg/electricity-pro/issues/217)
-  describes feature scope and implementation criteria. Its closure does not
-  record a separate formal acceptance of this ADR.
-
-No explicit formal acceptance was found in these reviewed records. Retain
-Proposed until a maintainer decision is recorded in a reviewed change. This
-status review changes neither the implemented public contract nor the design
-below; release approval and runtime/hardware validation remain separate.
+The context describes the original problem. See the
+[sensor catalogue](../reference/sensors.md) and
+[forecast retrieval policy](../reference/forecast-retrieval.md) for current use.
 
 ## Context
 
@@ -81,11 +73,14 @@ All intervals in one published series must share currency, area, component
 scope, VAT treatment, and completeness. They are ordered by start time and
 deduplicated by the tuple `(start, end, currency, area)`. Conflicting duplicate
 values, overlaps, invalid boundaries, or mixed metadata make the affected
-series unavailable rather than silently selecting one value.
+series invalid rather than silently selecting one value. A rejected cache refresh
+preserves an already validated cached series; otherwise invalid aggregate data
+is not published. Retention does not extend an interval's validity as a current
+price beyond its own boundaries.
 
 ### Current Market Price sensor
 
-Introduce one sensor:
+The implemented sensor has:
 
 - name **Current Market Price**;
 - entity key `current_market_price`;
@@ -108,7 +103,7 @@ unchanged.
 
 ### Authoritative forecast response action
 
-Introduce `electricity_pro.get_market_price_forecast` as a response-only Home
+`electricity_pro.get_market_price_forecast` is a response-only Home
 Assistant action. It targets one Electricity Pro config entry and returns a
 JSON-serializable ordered interval list. Each item contains:
 
@@ -118,9 +113,11 @@ JSON-serializable ordered interval list. Each item contains:
   component scope, VAT treatment, completeness, and publication timestamp.
 
 The response includes the complete bounded series held by the coordinator,
-including today's intervals and tomorrow when published. It does not promise
-exactly 24 future hours. Before tomorrow's series is available, the horizon may
-end at local midnight; afterwards it may extend beyond 24 hours.
+including the current market delivery date and tomorrow when published. Earlier
+market dates remain while they contribute to the HA local day. It does not
+promise exactly 24 future hours. Before tomorrow is available, the horizon may
+end at market midnight; afterwards it may extend beyond 24 hours. An empty series
+raises a Home Assistant validation error rather than returning a numeric default.
 
 The action is the authoritative bulk-data interface for automations and future
 frontends. It is registered at integration setup and requires an explicit
@@ -129,12 +126,12 @@ unambiguous.
 
 ### Bounded dashboard bridge
 
-Until the enhanced dashboard can consume an action response directly, Current
-Market Price may expose a `forecast` attribute containing the same ordered,
+Current Market Price exposes a `forecast` attribute containing the same ordered,
 compact interval items. This attribute is a presentation bridge with strict
 limits:
 
-- at most the retained current and next local delivery dates;
+- the bounded retained market delivery dates: current, next when available,
+  and earlier dates still needed for the HA local day;
 - no provider-specific fields;
 - no derived supplier or Effective Price values;
 - deterministic ordering and serialization; and
@@ -149,7 +146,8 @@ an unbounded history API.
 
 ### Forecast graph behavior
 
-The enhanced Forecast view consumes the normalized `forecast` items. It:
+Enhanced and Enhanced Clean consume the normalized `forecast` items in their
+Prices view. The presentation design requires that the forecast:
 
 - shows the complete available horizon;
 - includes a visible **Now** marker;
@@ -159,9 +157,18 @@ The enhanced Forecast view consumes the normalized `forecast` items. It:
 - remains readable on mobile; and
 - describes the series as Market Price, not Effective Price.
 
-The existing live price chart may add Current Market Price as a neutral third
+The live price chart includes Current Market Price as a neutral third
 line alongside blue Supplier Price and green Effective Price. Documentation
 must state that the lines can have different component and VAT scopes.
+
+Implementation review (`09730c6`): both languages of Enhanced and Enhanced Clean
+use a step-line graph with a Now marker and a fixed 50-hour window starting at
+the HA local day. Their generators emit interval starts and the last interval's
+end, without explicit gap markers. Explicit breaks for missing intervals and
+display of a source horizon extending beyond that window remain presentation
+follow-ups; accepting this ADR does not mark them implemented or visually
+verified. Standard already shows current/upcoming intervals in a native,
+collapsible table with HA-local times.
 
 ### Refresh and time behavior
 
@@ -183,21 +190,25 @@ new semantic forecast revision.
 
 ### Average Market Price Today
 
-The same normalized intervals support #57. Average Market Price Today is the
-duration-weighted mean across a complete local delivery day. Its calculation is
-separate from this ADR's live sensor and graph, and it must declare unavailable
-behavior for incomplete days before implementation.
+The same normalized intervals support the implemented #57 Average Market Price
+Today sensor: the duration-weighted mean across the complete HA local calendar
+day, unavailable for incomplete coverage. It is a retrospective market-price
+statistic, separate from consumption-weighted prices and scheduling advice.
 
 ### Forecast Effective Price
 
-Forecast Effective Price is explicitly deferred. A future design must project
-every applicable component with live-equivalent semantics, including supplier
-components, energy tax, VAT, time-of-use grid tariffs, seasons, weekends,
-holidays, and Workday behavior. Adding one constant to Market Price is not a
-general Effective Price forecast.
+A separately published Effective Price forecast series remains outside this
+market-series contract. Existing scheduling insights already apply configured
+supplier markup, energy tax, VAT and interval-specific grid tariffs, including
+their season, weekday and Workday rules. Absolute-threshold and adaptive advice
+require complete, comparable live/forecast scopes; partial scheduling prices
+retain their limited meaning. These derived values do not replace the raw
+market-price action response or dashboard payload.
 
-The market-price graph and response schema must permit a separately named
-Effective Price forecast series later without reinterpreting Market Price.
+A future public Effective Price series must declare complete component and VAT
+coverage with live-equivalent semantics. The schema must permit a separately
+named series without reinterpreting Market Price or treating one constant
+addition as a general projection.
 
 ## Testing strategy
 
@@ -211,8 +222,9 @@ identity, unit, state, metadata, availability, and Recorder exclusion of the
 forecast payload. Action tests cover explicit config-entry targeting,
 JSON-serializable responses, multiple entries, and unloaded entries.
 
-Dashboard tests verify the Now marker, bounded attribute consumption, missing
-interval behavior, colors, labels, and mobile-safe configuration.
+Dashboard tests check example structure and native table rendering. Explicit
+gap breaks, horizon limits and mobile rendering need their own presentation
+checks; the implementation review above does not claim those requirements passed.
 
 ## Consequences
 
@@ -233,8 +245,8 @@ interval behavior, colors, labels, and mobile-safe configuration.
   memory, although it is bounded and excluded from Recorder.
 - Market, supplier, and Effective Price lines may not be directly comparable
   when their VAT or component scopes differ.
-- Forecast Effective Price remains unavailable until a separate complete
-  component-projection design is accepted.
+- A separate public Effective Price forecast remains deferred; existing
+  scheduling projections retain their completeness/comparability guards.
 
 ## References
 

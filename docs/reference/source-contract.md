@@ -128,7 +128,7 @@ threshold advice requires matching, complete live and forecast price scopes.
 
 | Property | Contract |
 | --- | --- |
-| Proposed entity | `sensor.electricity_pro_current_market_price` |
+| Entity | `sensor.electricity_pro_current_market_price` |
 | Meaning | Unadjusted exchange price for the delivery interval covering now |
 | Canonical unit | Source currency per kWh |
 | Expected value | Finite signed numeric |
@@ -145,12 +145,12 @@ entity contract contains no provider-specific fields.
 
 | Property | Contract |
 | --- | --- |
-| Proposed action | `electricity_pro.get_market_price_forecast` |
+| Action | `electricity_pro.get_market_price_forecast` |
 | Meaning | Ordered normalized market-price delivery intervals |
 | Canonical unit | One declared source currency per kWh |
 | Boundaries | Timezone-aware start-inclusive, end-exclusive timestamps |
 | Horizon | Complete bounded source horizon; not guaranteed to be 24 hours |
-| Missing source | Empty or unavailable response with a Home Assistant error |
+| Missing source | Home Assistant validation error when no series is available |
 | Required | For market-price forecast graphs and interval analytics |
 
 The response-only action is the authoritative bulk interface. A bounded
