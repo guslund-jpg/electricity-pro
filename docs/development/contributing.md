@@ -107,8 +107,10 @@ After saving before-data, the maintainer approved fresh recovery copies,
 installation, separate YAML rollout, merge and pre-release publication after
 green checks. Candidate `5aeebd8` passed lifecycle and scoped four-example
 dashboard checks on Core **2026.11.3**; these manual checks do not replace the
-missing full suite on that Core version. Record
-package fingerprints, automated outcomes and remaining HA gates in the
+missing full suite on that Core version. PR #484 was squash-merged as `119ecc8`
+and b4 published as a pre-release after all six `main` checks passed, retaining
+v1.7.2 as latest stable. Package fingerprints, automated outcomes and remaining
+HA gates are in the
 [b4 record](../validation/v1.8.md#v180b4-candidate--29-november-2026).
 
 ### v1.8.0b3 review — 29 November 2026

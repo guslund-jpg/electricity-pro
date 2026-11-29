@@ -62,17 +62,17 @@ source requirements and price-component definitions.
 
 Use the [latest published release](https://github.com/guslund-jpg/electricity-pro/releases/latest)
 for ordinary installations; **v1.7.2** remains the latest stable release.
-[v1.8.0b3](https://github.com/guslund-jpg/electricity-pro/releases/tag/v1.8.0b3)
+[v1.8.0b4](https://github.com/guslund-jpg/electricity-pro/releases/tag/v1.8.0b4)
 was published on 29 November 2026 as an opt-in pre-release, with monthly cost
 components and charts, four-view dashboards, optional Enhanced Clean in both
 languages, a native Standard forecast table and optional fixed-price export
 compensation estimates.
 See the [beta scope and upgrade notes](docs/releases/1.8.0.md).
-An **unpublished v1.8.0b4 candidate** is prepared from `c49d7cd`, combining the
+**v1.8.0b4**, prepared from `c49d7cd` and published from `119ecc8`, combines the
 post-b3 fixes and the Enhanced/Enhanced Clean forecast gaps and 60-hour window.
 Its [candidate record](docs/validation/v1.8.md#v180b4-candidate--29-november-2026)
-records completed HA lifecycle verification and the separate YAML rollout. Merge and
-publication follow completed verification and green GitHub checks.
+records completed HA lifecycle verification, the separate YAML rollout and
+pre-release publication after green GitHub checks.
 The stable version's [v1.7.2 notes](docs/releases/1.7.2.md) remain
 available. **Home Assistant Core 2026.9.0 or newer is required.**
 
