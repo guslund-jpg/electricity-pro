@@ -6,6 +6,9 @@
 
 ### Changed
 
+- Clarify comments and test names for current source/area changes, Tibber form
+  selection, tariff defaults and fixed-threshold/daily-fallback behavior.
+  Preserve runtime logic, test assertions and actual historical-data handling. (#473)
 - Preserve the Next inexpensive 1h window sensor's activation choice and
   identity across startup, reload and missing or incomparable forecasts.
   Register configured sensors immediately and report `unavailable` until a

@@ -302,7 +302,8 @@ async def test_generic_energy_sensor_without_device_class_is_selectable(hass):
     assert result["step_id"] == "measurement_energy"
 
 
-async def test_legacy_invalid_energy_period_keeps_its_effective_daily_semantics(hass):
+async def test_unknown_energy_period_retains_runtime_daily_semantics(hass):
+    """Saving an unchanged source retains the daily fallback for an unknown period."""
     _, manager, result = await start_options(
         hass, energy_entity="sensor.energy", energy_source_type="legacy_unknown"
     )

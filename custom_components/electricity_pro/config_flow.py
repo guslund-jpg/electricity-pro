@@ -749,7 +749,7 @@ class ElectricityProOptionsFlow(
         return resolve_settings(self.config_entry.data, self.config_entry.options)
 
     def _settings_defaults(self) -> dict[str, Any]:
-        """Resolve saved settings with a draft legacy-area correction."""
+        """Resolve saved settings, including the supplier flow's draft market choice."""
         values = resolve_settings(self.config_entry.data, self.config_entry.options)
         if self._supplier_open and self._market_values is not None:
             values.update(self._market_values)

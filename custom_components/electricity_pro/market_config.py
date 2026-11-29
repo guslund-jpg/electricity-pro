@@ -136,7 +136,7 @@ class MarketPriceFlow(ConfigEntryBaseFlow):
                 return await self.async_step_market_area()
             else:
                 if len(areas) == 1:
-                    # Runtime inherits a single area. Override any older saved choice.
+                    # Clear any saved override to inherit the source's only area.
                     values[CONF_FORECAST_PRICE_AREA] = None
                 return await self._async_market_prices_complete(dict(values))
         fields: dict[

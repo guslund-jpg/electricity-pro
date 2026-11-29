@@ -1,6 +1,6 @@
 """Follow current guided configuration sections in settings-focused tests.
 
-Legacy setup tests use the flow manager directly rather than these shortcuts.
+Initial-data rejection tests use the flow manager directly, without these shortcuts.
 """
 
 import probatio as vol

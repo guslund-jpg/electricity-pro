@@ -158,7 +158,7 @@ class GridFlow(ConfigEntryBaseFlow):
             self._grid_values = {key: defaults.get(key) for key in GRID_KEYS}
             self._grid_mode = grid_mode(defaults)
             if self._grid_mode == TIME_OF_USE:
-                # Match the runtime defaults for older entries with absent keys.
+                # Match runtime schedule defaults when saved settings omit these keys.
                 for key, value in SCHEDULE_DEFAULTS.items():
                     if key not in defaults:
                         self._grid_values[key] = value
