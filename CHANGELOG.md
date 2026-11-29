@@ -4,10 +4,20 @@
 
 ## [Unreleased]
 
-## [1.8.0b3] - Unreleased
+### Changed
 
-Candidate preparation for the third beta; merge and publication
-remain pending. **v1.8.0b2** is the published beta and **v1.7.2** stays stable.
+- Reconcile the README, changelog, beta notes and validation record with the
+  publication of v1.8.0b3; retain v1.7.2 as stable and the open validation gates.
+
+<!-- markdownlint-disable-next-line MD033 -->
+<a name="180b3---unreleased"></a>
+
+## [1.8.0b3] - 2026-11-29
+
+Published as a GitHub [pre-release](https://github.com/guslund-jpg/electricity-pro/releases/tag/v1.8.0b3)
+from `bf63efe`, the squash merge of #470, after six green checks on `main`.
+**v1.7.2** remains the latest stable release. See the
+[beta notes](docs/releases/1.8.0.md) for scope and remaining validation.
 
 ### Changed
 
