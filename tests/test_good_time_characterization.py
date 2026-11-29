@@ -1,4 +1,4 @@
-"""Characterize the existing Good Time adapter before extracting decisions."""
+"""Characterize the Good Time adapter and published entity contract."""
 
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -6,10 +6,7 @@ from decimal import Decimal
 import pytest
 from homeassistant.helpers import entity_registry as er
 
-from custom_components.electricity_pro.binary_sensor import (
-    evaluate_good_time,
-    good_time_to_use_electricity,
-)
+from custom_components.electricity_pro.binary_sensor import evaluate_good_time
 from custom_components.electricity_pro.pricing import PriceCompleteness
 
 _NOW = datetime(2026, 9, 7, 12, 30, tzinfo=UTC)
@@ -46,7 +43,6 @@ async def test_fixed_adapter_exact_result(
         "evaluation_method": "fixed",
         "reason": reason,
     }
-    assert good_time_to_use_electricity(entry.runtime_data.data) is expected
 
 
 @pytest.mark.parametrize(

@@ -106,7 +106,7 @@ def test_runtime_forecast_uses_rate_without_changing_raw_market_data(
     if expected is None:
         assert insight is None
     else:
-        assert insight.average_effective_price == expected
+        assert insight.average_scheduling_price == expected
         assert insight.pricing_metadata.scope.vat is VatTreatment.INCLUDED
     assert coordinator.forecast_intervals == [interval]
     assert interval.market_price == Decimal("2")
@@ -133,7 +133,7 @@ def test_forecast_conversion_can_change_cheapest_window_with_grid_tariffs():
         grid_fee_at=lambda at: Decimal(0) if at == start else Decimal("0.22"),
     )
     assert result.start == intervals[1].start
-    assert result.average_effective_price == Decimal("1.22")
+    assert result.average_scheduling_price == Decimal("1.22")
 
 
 def test_live_provider_rate_reaches_effective_price_and_cost_rate(hass):

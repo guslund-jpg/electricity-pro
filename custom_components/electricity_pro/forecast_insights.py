@@ -36,11 +36,6 @@ class NextInexpensive1hWindowInsight:
     published_at: datetime | None
     pricing_metadata: PricingMetadata
 
-    @property
-    def average_effective_price(self) -> Decimal:
-        """Return the legacy internal alias for compatibility."""
-        return self.average_scheduling_price
-
 
 @dataclass(frozen=True, slots=True)
 class ForecastWindowInsight:
@@ -56,11 +51,6 @@ class ForecastWindowInsight:
     area: str
     published_at: datetime | None
     pricing_metadata: PricingMetadata
-
-    @property
-    def average_effective_price(self) -> Decimal:
-        """Return the legacy internal alias for compatibility."""
-        return self.average_scheduling_price
 
 
 @dataclass(frozen=True, slots=True)
@@ -80,16 +70,6 @@ class ForecastDirectionInsight:
     area: str
     published_at: datetime | None
     pricing_metadata: PricingMetadata
-
-    @property
-    def current_effective_price(self) -> Decimal:
-        """Return the legacy internal alias for compatibility."""
-        return self.current_scheduling_price
-
-    @property
-    def next_effective_price(self) -> Decimal:
-        """Return the legacy internal alias for compatibility."""
-        return self.next_scheduling_price
 
 
 def find_cheapest_continuous_window(

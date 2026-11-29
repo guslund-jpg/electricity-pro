@@ -6,6 +6,10 @@
 
 ### Changed
 
+- Remove the unused internal Good Time wrapper and four forecast-result aliases;
+  require explicit evaluation time in the adapter. Preserve the Good Time
+  entity's ID/decisions, on/off automation behavior and public forecast attributes.
+  (#474)
 - Clarify comments and test names for current source/area changes, Tibber form
   selection, tariff defaults and fixed-threshold/daily-fallback behavior.
   Preserve runtime logic, test assertions and actual historical-data handling. (#473)

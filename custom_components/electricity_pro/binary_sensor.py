@@ -43,7 +43,7 @@ def evaluate_good_time(
     mode: str = GOOD_PRICE_MODE_FIXED,
     observations: tuple[HistoricalPriceObservation, ...] = (),
     current_scope: AdaptivePriceScope | None = None,
-    evaluation_time: datetime | None = None,
+    evaluation_time: datetime,
     target_percentile: Decimal = Decimal("0.25"),
     absolute_ceiling: Decimal | None = None,
     forecast_prices: tuple[AdaptiveForecastPrice, ...] = (),
@@ -52,8 +52,6 @@ def evaluate_good_time(
     forecast_prices_comparable: bool = False,
 ) -> GoodTimeEvaluation:
     """Adapt the coordinator snapshot to the pure Good Time decision contract."""
-    # Preserve the legacy helper's optional clock argument at the HA boundary.
-    now = evaluation_time or dt_util.now()
     return _evaluate_good_time(
         effective_price=calculate_declared_effective_price(
             data.readings.current_price,
@@ -63,7 +61,7 @@ def evaluate_good_time(
             data.context.supplier_markup_per_kwh,
         ),
         fixed_threshold=data.context.good_price_threshold,
-        evaluation_time=now,
+        evaluation_time=evaluation_time,
         mode=mode,
         observations=observations,
         current_scope=current_scope,
@@ -74,11 +72,6 @@ def evaluate_good_time(
         forecast_available=forecast_available,
         forecast_prices_comparable=forecast_prices_comparable,
     )
-
-
-def good_time_to_use_electricity(data: ElectricityProData) -> bool | None:
-    """Return legacy fixed-threshold behavior for compatibility."""
-    return evaluate_good_time(data).is_good
 
 
 async def async_setup_entry(
