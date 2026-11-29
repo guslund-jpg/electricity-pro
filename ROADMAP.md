@@ -30,8 +30,11 @@ and translating known action errors. All six dashboard YAML files match b2.
 See [candidate evidence and pending HA checks](docs/validation/v1.8.md#v180b3-candidate--29-november-2026).
 The separately approved local candidate upgrade/reload/restart verification
 has completed. Detailed HA readings and recovery records remain private.
-Frontend review and the planned month boundary remain pending. Merge and beta
-publication need separate approval.
+Scoped agent browser checks of available Swedish options/VAT screens and all
+four English Clean views are [recorded](docs/validation/v1.8.md#candidate-visual-review--29-november-2026).
+Unvisited branches/additional live cases, maintainer visual approval and the
+planned month boundary remain pending. Merge and beta publication need separate
+approval.
 
 The beta series includes the following stable-release scope:
 
@@ -111,8 +114,9 @@ live month rollover remains outstanding.
 and English, preserving Enhanced's data/visibility while reducing explanatory
 text and grouping day/month value cards. Both Enhanced variants use Mushroom
 and ApexCharts; Standard and the existing Enhanced remain available. The Swedish
-Clean layout was reviewed on the test instance; the English version has
-automated coverage and awaits a separate frontend review. Choose and copy its
+Clean layout was reviewed on the test instance; English Clean now has the
+29 November agent browser checks on the b3 candidate. Maintainer visual approval
+and additional live cases remain separate follow-ups. Choose and copy its
 YAML through the [dashboard guide](examples/dashboards/README.md#enhanced-clean-dashboard).
 
 Before stable **v1.8.0**:
