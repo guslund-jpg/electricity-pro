@@ -6,6 +6,10 @@
 
 ### Changed
 
+- Break the spot-price forecast line at missing intervals and after the last
+  published price in Swedish/English Enhanced and Enhanced Clean. Use a 60-hour
+  window from local midnight for Sweden/Finland coverage, preserving known zero
+  and negative prices. Existing dashboards need updated YAML.
 - Record explicit maintainer acceptance of ADR-0011 after implementation review;
   clarify implemented market-series behavior and remaining presentation scope.
 - Publish current Effective Price once per input snapshot in `IntegrationResults`,

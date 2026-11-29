@@ -202,7 +202,7 @@ views:
             state_not: unknown
         card:
           type: custom:apexcharts-card
-          graph_span: 50h
+          graph_span: 60h
           span:
             start: day
           update_delay: 3s
@@ -237,17 +237,19 @@ views:
                 in_header: before_now
               data_generator: |
                 const intervals = entity.attributes.forecast || [];
-                const points = intervals.map((interval) => [
-                  new Date(interval.start).getTime(),
-                  Number(interval.price),
-                ]);
-                if (intervals.length > 0) {
-                  const last = intervals[intervals.length - 1];
-                  points.push([
-                    new Date(last.end).getTime(),
-                    Number(last.price),
-                  ]);
-                }
+                const points = [];
+                intervals.forEach((interval, index) => {
+                  const start = new Date(interval.start).getTime();
+                  const end = new Date(interval.end).getTime();
+                  const price = Number(interval.price);
+                  points.push([start, price]);
+                  const next = intervals[index + 1];
+                  if (!next || new Date(next.start).getTime() > end) {
+                    // Close the segment before the end-exclusive boundary.
+                    if (end - 1 > start) points.push([end - 1, price]);
+                    points.push([end, null]);
+                  }
+                });
                 return points;
       - type: grid
         columns: 2

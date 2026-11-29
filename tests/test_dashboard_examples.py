@@ -826,7 +826,7 @@ def test_enhanced_dashboard_spot_price_presentation() -> None:
         for chart in charts
         if chart.get("header", {}).get("title") == "Spot price forecast"
     )
-    assert forecast["graph_span"] == "50h"
+    assert forecast["graph_span"] == "60h"
     assert forecast["span"] == {"start": "day"}
     assert forecast["yaxis"][0]["min"] == "~0"
     assert forecast["update_delay"] == "3s"

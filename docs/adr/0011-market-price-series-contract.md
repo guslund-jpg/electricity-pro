@@ -161,14 +161,15 @@ The live price chart includes Current Market Price as a neutral third
 line alongside blue Supplier Price and green Effective Price. Documentation
 must state that the lines can have different component and VAT scopes.
 
-Implementation review (`09730c6`): both languages of Enhanced and Enhanced Clean
-use a step-line graph with a Now marker and a fixed 50-hour window starting at
-the HA local day. Their generators emit interval starts and the last interval's
-end, without explicit gap markers. Explicit breaks for missing intervals and
-display of a source horizon extending beyond that window remain presentation
-follow-ups; accepting this ADR does not mark them implemented or visually
-verified. Standard already shows current/upcoming intervals in a native,
-collapsible table with HA-local times.
+The acceptance review (`09730c6`) identified missing gap markers and a fixed
+50-hour window. The subsequent presentation follow-up uses explicit null breaks
+at missing intervals and the end of the series, retaining each known price up
+to its end-exclusive boundary. Both languages of Enhanced and Enhanced Clean
+now use a fixed **60-hour** window from the HA local day, scoped to Sweden and
+Finland under the current retrieval policy. Dynamic fitting of longer source
+horizons remains future work. Automated/presentation checks do not establish
+new live HA verification. Standard retains its native, collapsible table with
+HA-local times.
 
 ### Refresh and time behavior
 
