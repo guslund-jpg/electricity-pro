@@ -112,7 +112,7 @@ After before-data was saved, the maintainer separately approved the local
 candidate verification. Upgrade/reload/restart checks have completed; detailed
 HA readings and recovery records remain private. These checks are separate
 from full-suite coverage. Scoped frontend checks are recorded below; unvisited
-branches, maintainer visual approval, merge and publication remain pending.
+branches, merge and publication remain pending.
 Candidate results and remaining gates belong in the
 [v1.8 record](../validation/v1.8.md#v180b3-candidate--29-november-2026).
 

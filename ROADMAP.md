@@ -32,9 +32,8 @@ The separately approved local candidate upgrade/reload/restart verification
 has completed. Detailed HA readings and recovery records remain private.
 Scoped agent browser checks of available Swedish options/VAT screens and all
 four English Clean views are [recorded](docs/validation/v1.8.md#candidate-visual-review--29-november-2026).
-Unvisited branches/additional live cases, maintainer visual approval and the
-planned month boundary remain pending. Merge and beta publication need separate
-approval.
+Unvisited branches/additional live cases and the planned month boundary remain
+pending. Merge and beta publication need separate approval.
 
 The beta series includes the following stable-release scope:
 
@@ -115,8 +114,9 @@ and English, preserving Enhanced's data/visibility while reducing explanatory
 text and grouping day/month value cards. Both Enhanced variants use Mushroom
 and ApexCharts; Standard and the existing Enhanced remain available. The Swedish
 Clean layout was reviewed on the test instance; English Clean now has the
-29 November agent browser checks on the b3 candidate. Maintainer visual approval
-and additional live cases remain separate follow-ups. Choose and copy its
+29 November agent browser checks on the b3 candidate, distinct from the Swedish
+maintainer layout approval. Additional live cases remain follow-ups. Choose and
+copy its
 YAML through the [dashboard guide](examples/dashboards/README.md#enhanced-clean-dashboard).
 
 Before stable **v1.8.0**:
