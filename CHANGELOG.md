@@ -6,6 +6,8 @@
 
 ### Changed
 
+- Record explicit maintainer acceptance of ADR-0011 after implementation review;
+  clarify implemented market-series behavior and remaining presentation scope.
 - Publish current Effective Price once per input snapshot in `IntegrationResults`,
   shared by live sensors, Good Time and price histories. Preserve observation
   ordering and the forecast's separate interval prices and future tariffs. (#475)
