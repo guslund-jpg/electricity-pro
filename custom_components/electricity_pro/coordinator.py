@@ -171,6 +171,7 @@ class _DataUpdates(TypedDict, total=False):
     """Field-specific updates to selected and derived integration results."""
 
     current_energy: Decimal | None
+    current_effective_price: Decimal | None
     current_energy_unit: str | None
     energy_today_period_complete: bool
     peak_power_today: Decimal | None
@@ -582,9 +583,11 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
                 energy_kwh is not None
                 and not self._energy_today_from_total.source_reset_detected
             )
-        self._update_timing_history(inputs, local_now, power_observed=False)
+        _, results = self._update_timing_history(
+            inputs, local_now, power_observed=False
+        )
         self._update_base_load_history(inputs, local_now, power_observed=False)
-        self._update_adaptive_price_history(inputs, local_now)
+        self._update_adaptive_price_history(inputs, local_now, results)
         self._finalize_timing_day(local_now.date() - timedelta(days=1))
         self._finalize_base_load_day(local_now.date() - timedelta(days=1))
         self._timing_buckets.retain_dates({local_now.date()})
@@ -1284,7 +1287,6 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
         )
 
         now = dt_util.now().astimezone(self._local_timezone)
-        results = IntegrationResults.from_inputs(inputs)
         updates: _DataUpdates = {}
         should_save = self._read_flows(now)
 
@@ -1315,17 +1317,18 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
         else:
             energy_kwh = source_energy_kwh
 
-        should_save |= self._update_timing_history(
+        timing_closed, results = self._update_timing_history(
             inputs,
             now,
             power_observed=power_observed,
         )
+        should_save |= timing_closed
         should_save |= self._update_base_load_history(
             inputs,
             now,
             power_observed=power_observed,
         )
-        should_save |= self._update_adaptive_price_history(inputs, now)
+        should_save |= self._update_adaptive_price_history(inputs, now, results)
 
         if (
             inputs.readings.current_power is not None
@@ -1551,8 +1554,8 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
         now: datetime,
         *,
         power_observed: bool,
-    ) -> bool:
-        """Integrate the previous valid observation up to the current time."""
+    ) -> tuple[bool, IntegrationResults]:
+        """Close the prior observation before calculating this snapshot's price."""
         bucket_closed = self._timing_observation.advance(
             now,
             self._timing_buckets,
@@ -1560,16 +1563,9 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
             power_observed=power_observed,
             maximum_hold=_TIMING_POWER_MAX_HOLD,
         )
-        self._timing_observation.set_effective_price(
-            calculate_declared_effective_price(
-                inputs.readings.current_price,
-                inputs.context.pricing_metadata,
-                inputs.context.grid_fee_per_kwh,
-                inputs.context.energy_tax_per_kwh,
-                inputs.context.supplier_markup_per_kwh,
-            )
-        )
-        return bucket_closed
+        results = _initial_results(inputs)
+        self._timing_observation.set_effective_price(results.current_effective_price)
+        return bucket_closed, results
 
     def _update_base_load_history(
         self,
@@ -1592,23 +1588,17 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
         self,
         inputs: ProviderSnapshot,
         now: datetime,
+        results: IntegrationResults,
     ) -> bool:
         """Integrate compatible Effective Price into bounded hourly history."""
         hour_closed = self._adaptive_price_observation.advance(
             now, self._adaptive_price_history
         )
-        effective_price = calculate_declared_effective_price(
-            inputs.readings.current_price,
-            inputs.context.pricing_metadata,
-            inputs.context.grid_fee_per_kwh,
-            inputs.context.energy_tax_per_kwh,
-            inputs.context.supplier_markup_per_kwh,
-        )
         scope = self._adaptive_scope(inputs)
         scope_changed = self._adaptive_price_observation.set_price(
             now,
             self._adaptive_price_history,
-            effective_price=effective_price,
+            effective_price=results.current_effective_price,
             scope=scope,
         )
         return hour_closed or scope_changed
@@ -1944,6 +1934,20 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
         self._flow_counters[channel].confirm_reset(reading.value, now)
         self.async_set_updated_data(self._read())
         await self._async_save_statistics()
+
+
+def _initial_results(inputs: ProviderSnapshot) -> IntegrationResults:
+    """Compute the current Effective Price once for this immutable input snapshot."""
+    return replace(
+        IntegrationResults.from_inputs(inputs),
+        current_effective_price=calculate_declared_effective_price(
+            inputs.readings.current_price,
+            inputs.context.pricing_metadata,
+            inputs.context.grid_fee_per_kwh,
+            inputs.context.energy_tax_per_kwh,
+            inputs.context.supplier_markup_per_kwh,
+        ),
+    )
 
 
 def _energy_in_kwh(

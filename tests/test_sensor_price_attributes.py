@@ -8,7 +8,10 @@ from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.electricity_pro.const import DOMAIN
-from custom_components.electricity_pro.coordinator import ElectricityProCoordinator
+from custom_components.electricity_pro.coordinator import (
+    ElectricityProCoordinator,
+    _initial_results,
+)
 from custom_components.electricity_pro.pricing import (
     PriceComponent,
     PriceComponentScope,
@@ -20,6 +23,7 @@ from custom_components.electricity_pro.pricing import (
 from custom_components.electricity_pro.data import (
     ElectricityProData,
     IntegrationResults,
+    ProviderSnapshot,
 )
 from custom_components.electricity_pro.provider import ElectricityProEntityProvider
 from custom_components.electricity_pro.sensor import (
@@ -69,12 +73,16 @@ def price_sensor(hass):
     )
 
     def create(key, *, readings=None, context=None, results=None):
+        inputs = ProviderSnapshot(
+            readings=replace(data.readings, **(readings or {})),
+            context=replace(data.context, **(context or {})),
+        )
         coordinator.async_set_updated_data(
             replace(
                 data,
-                readings=replace(data.readings, **(readings or {})),
-                context=replace(data.context, **(context or {})),
-                results=replace(data.results, **(results or {})),
+                readings=inputs.readings,
+                context=inputs.context,
+                results=replace(_initial_results(inputs), **(results or {})),
             )
         )
         description = next(item for item in SENSOR_DESCRIPTIONS if item.key == key)

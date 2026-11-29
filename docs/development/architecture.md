@@ -37,13 +37,18 @@ boundary, including its separate clock read.
 The coordinator uses this contract at its four provider-read sites: normal
 reads, daily rollover, meter-reset confirmation and forecast-insight refresh.
 History helpers consume explicit readings/context. Each normal read creates
-fresh `IntegrationResults` with the 33 selected/derived fields and applies
+fresh `IntegrationResults` with the 34 selected/derived fields and applies
 the existing typed updates in the same order. It publishes one immutable
 `ElectricityProData(readings, context, results)` containing the same input groups
 and the selected results. There is no parallel result cache or flat runtime view.
 
 Sensors, attribute/value/unit/availability helpers and the Good Time adapter
-consume explicit groups. Existing calculations invoked by entities retain their
+consume explicit groups. Current Effective Price is calculated once at the
+existing timing-observation boundary and published in
+`IntegrationResults.current_effective_price`; timing/adaptive histories, the
+Effective Price sensor, current cost rate and Good Time share that value.
+Prior observations close before the new price is applied. Forecasts retain
+their own interval prices and tariffs. Other entity calculations retain their
 evaluation location and timing. Monthly-reset and rollover overlays replace only
 the nested `results`, preserving the publication's input groups. Forecast caches,
 history owners and optional flow state remain separate from the published

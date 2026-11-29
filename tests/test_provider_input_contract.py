@@ -66,8 +66,9 @@ _BINDINGS = {
 
 
 def expected_flat_values():
-    """Keep all 51 expected values independent of the future projection helper."""
+    """Keep expected source values and unselected results independent of helpers."""
     return {
+        "current_effective_price": None,
         "current_power": D("1250.0000"),
         "current_power_bidirectional": False,
         "current_price": D("-0.123400"),
@@ -440,7 +441,7 @@ def test_canonical_inputs_and_initial_results_match_recorded_values(provider_cas
 def test_canonical_model_inventory():
     assert len(fields(SourceReadings)) == 18
     assert len(fields(CalculationContext)) == 7
-    assert len(fields(IntegrationResults)) == 33
+    assert len(fields(IntegrationResults)) == 34
     assert get_type_hints(ProviderSnapshot) == {
         "readings": SourceReadings,
         "context": CalculationContext,

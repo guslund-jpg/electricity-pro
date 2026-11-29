@@ -34,7 +34,6 @@ from .base_load import AveragePowerResult, BaseLoadEstimateResult
 from .calculations import (
     calculate_consumption_weighted_average_price,
     calculate_current_cost_rate,
-    calculate_declared_effective_price,
     calculate_supplier_price,
 )
 from .const import (
@@ -140,14 +139,8 @@ def current_cost_rate(data: ElectricityProData) -> Decimal | None:
 
 
 def effective_price(data: ElectricityProData) -> Decimal | None:
-    """Return electricity price including configured variable adjustments."""
-    return calculate_declared_effective_price(
-        data.readings.current_price,
-        data.context.pricing_metadata,
-        data.context.grid_fee_per_kwh,
-        data.context.energy_tax_per_kwh,
-        data.context.supplier_markup_per_kwh,
-    )
+    """Read the current Effective Price from the published result snapshot."""
+    return data.results.current_effective_price
 
 
 def supplier_price(data: ElectricityProData) -> Decimal | None:

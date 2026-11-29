@@ -64,6 +64,7 @@ class IntegrationResults:
     energy_today_period_complete: bool
     accumulated_cost_today: Decimal | None
     accumulated_cost_today_unit: str | None
+    current_effective_price: Decimal | None = None
     peak_power_today: Decimal | None = None
     peak_power_time_today: datetime | None = None
     energy_this_month: Decimal | None = None

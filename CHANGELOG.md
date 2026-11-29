@@ -6,6 +6,9 @@
 
 ### Changed
 
+- Publish current Effective Price once per input snapshot in `IntegrationResults`,
+  shared by live sensors, Good Time and price histories. Preserve observation
+  ordering and the forecast's separate interval prices and future tariffs. (#475)
 - Remove the unused internal Good Time wrapper and four forecast-result aliases;
   require explicit evaluation time in the adapter. Preserve the Good Time
   entity's ID/decisions, on/off automation behavior and public forecast attributes.
