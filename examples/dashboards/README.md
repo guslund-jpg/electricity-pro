@@ -353,12 +353,17 @@ copied dashboard to use this entity instead of `sensor.electricity_pro_current_p
 If the input includes inseparable grid charges or lacks VAT/markup information,
 the supplier sensor is unavailable instead of showing the source as supplier price.
 
-The forecast chart plots every spot-price interval retained by Electricity Pro
-from the start of today through tomorrow, with a red **Now** marker. Before Nord
-Pool publishes tomorrow's prices, normally around 13:00 local market time, the
-unpublished part of the chart remains blank. The 50-hour display span also
-accommodates daylight-saving transitions and does not imply that 50 hours of
-prices are always available.
+The forecast chart plots retained spot-price intervals within a **60-hour**
+window from local midnight, with a red **Now** marker. This covers the current
+today/tomorrow retrieval policy for Sweden and Finland, including daylight-saving
+transitions. Before Nord Pool publishes tomorrow's prices, normally around 13:00
+local market time, the unpublished part remains blank; 60 hours is a display
+window, not a promise of price data. Missing intervals break the line, and it
+stops at the last published interval's end. Known zero and negative prices remain
+visible. Enhanced and Enhanced Clean use the same behavior in both languages.
+
+Copy the updated YAML to existing dashboards to receive the gap handling and
+60-hour window. No additional frontend card or integration setting is required.
 
 The forward chart uses ApexCharts Card's `data_generator` support and its default
 source-entity-driven updates. It deliberately omits `update_interval`: interval
