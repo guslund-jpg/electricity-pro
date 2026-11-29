@@ -6,7 +6,7 @@
 
 ## [1.8.0b3] - Unreleased
 
-Candidate preparation for the third beta; merge, installation and publication
+Candidate preparation for the third beta; merge and publication
 remain pending. **v1.8.0b2** is the published beta and **v1.7.2** stays stable.
 
 ### Changed

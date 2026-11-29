@@ -28,9 +28,10 @@ The candidate retains accounting/storage contracts, saved settings and entity
 identities while simplifying implementation, completing Swedish guided texts
 and translating known action errors. All six dashboard YAML files match b2.
 See [candidate evidence and pending HA checks](docs/validation/v1.8.md#v180b3-candidate--29-november-2026).
-The test instance remains unchanged while the maintainer saves before-data;
-candidate upgrade/reload/restart, frontend review and the planned month boundary
-remain pending. Merge and beta publication need separate approval.
+The separately approved local candidate upgrade/reload/restart verification
+has completed. Detailed HA readings and recovery records remain private.
+Frontend review and the planned month boundary remain pending. Merge and beta
+publication need separate approval.
 
 The beta series includes the following stable-release scope:
 

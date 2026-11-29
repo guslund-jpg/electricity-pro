@@ -108,10 +108,11 @@ candidate. Full integration-suite coverage on current stable Core 2026.11.3
 remains unverified; the stable-HA configuration workflow and older manual
 Core 2026.11.2 checks are separate evidence.
 
-Only candidate preparation is authorized at this stage. HA remains unchanged
-until the maintainer has saved before-data; no b3 upgrade/reload/restart or
-frontend result is claimed. Merge and publication remain pending. Candidate
-results and remaining gates belong in the
+After before-data was saved, the maintainer separately approved the local
+candidate verification. Upgrade/reload/restart checks have completed; detailed
+HA readings and recovery records remain private. These checks are separate
+from full-suite coverage. Frontend review, merge and publication remain pending.
+Candidate results and remaining gates belong in the
 [v1.8 record](../validation/v1.8.md#v180b3-candidate--29-november-2026).
 
 ### v1.8.0b2 review — 28 November 2026
