@@ -20,6 +20,18 @@ was published on **21 November 2026**, from `b74f02c`, after green `main` checks
 Retain Home Assistant Core **2026.9.0** and Python 3.14 as the minimum after the
 [release review](docs/releases/1.8.0.md).
 
+**v1.8.0b3 is an unpublished candidate**, prepared from `bde2626` to combine
+the post-b2 code-review changes from #455–#469 and development-only Ruff 0.17.6
+from #425. All eleven review items #444–#454 are completed and closed in
+[#443](https://github.com/guslund-jpg/electricity-pro/issues/443).
+The candidate retains accounting/storage contracts, saved settings and entity
+identities while simplifying implementation, completing Swedish guided texts
+and translating known action errors. All six dashboard YAML files match b2.
+See [candidate evidence and pending HA checks](docs/validation/v1.8.md#v180b3-candidate--29-november-2026).
+The test instance remains unchanged while the maintainer saves before-data;
+candidate upgrade/reload/restart, frontend review and the planned month boundary
+remain pending. Merge and beta publication need separate approval.
+
 The beta series includes the following stable-release scope:
 
 - Completed #288 source/result separation, monthly cost components,

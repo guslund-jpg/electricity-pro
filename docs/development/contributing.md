@@ -91,6 +91,29 @@ Core 2026.9 provides Probatio, so validation imports it directly rather than
 using the older Voluptuous name or an action-schema compatibility adapter.
 See the [Home Assistant validation-engine announcement](https://contributors.home-assistant.io/blog/2026/09/30/probatio-validation-engine/).
 
+### v1.8.0b3 review — 29 November 2026
+
+Retain **Core 2026.9.0** and Python 3.14. The post-b2 refactors preserve saved
+settings, entity identities and stored formats; their current API use requires
+no higher floor. The approved retirement of two older installation paths does
+not remove saved-entry migrations. Ruff **0.17.6** from #425 is development
+tooling and introduces no Home Assistant runtime dependency.
+
+Readback on 29 November still identifies stable Core
+[2026.11.3](https://github.com/home-assistant/core/releases/tag/2026.11.3)
+and [harness 0.13.375](https://github.com/MatthewFlamm/pytest-homeassistant-custom-component/releases/tag/0.13.375),
+which targets **2026.10.4**. Keep that development baseline and the isolated
+0.13.363 / Core **2026.9.0** baseline. Run both full suites on the versioned b3
+candidate. Full integration-suite coverage on current stable Core 2026.11.3
+remains unverified; the stable-HA configuration workflow and older manual
+Core 2026.11.2 checks are separate evidence.
+
+Only candidate preparation is authorized at this stage. HA remains unchanged
+until the maintainer has saved before-data; no b3 upgrade/reload/restart or
+frontend result is claimed. Merge and publication remain pending. Candidate
+results and remaining gates belong in the
+[v1.8 record](../validation/v1.8.md#v180b3-candidate--29-november-2026).
+
 ### v1.8.0b2 review — 28 November 2026
 
 Retain **Core 2026.9.0** and Python 3.14. Since v1.8.0b1, integration files
