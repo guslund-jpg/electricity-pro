@@ -6,6 +6,10 @@
 
 ### Changed
 
+- Preserve the Next inexpensive 1h window sensor's activation choice and
+  identity across startup, reload and missing or incomparable forecasts.
+  Register configured sensors immediately and report `unavailable` until a
+  qualifying window exists, without automatically disabling or enabling them.
 - Reconcile the README, changelog, beta notes and validation record with the
   publication of v1.8.0b3; retain v1.7.2 as stable and the open validation gates.
 

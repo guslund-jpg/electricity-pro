@@ -11,7 +11,6 @@ import pytest
 from freezegun.api import FrozenDateTimeFactory
 
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
@@ -32,7 +31,6 @@ from custom_components.electricity_pro.sensor import (
     SENSOR_DESCRIPTIONS,
     ElectricityProCheapestWindowAverageEffectivePriceSensor,
     ElectricityProCurrentMarketPriceSensor,
-    _update_next_inexpensive_window_registry,
 )
 from custom_components.electricity_pro.pricing import (
     PriceComponent,
@@ -2447,11 +2445,11 @@ NEXT_INEXPENSIVE_1H_WINDOW_ENTITY_ID = (
 )
 
 
-async def test_next_inexpensive_sensor_omitted_for_partial_forecast(
+async def test_next_inexpensive_sensor_unavailable_for_partial_forecast(
     hass: HomeAssistant,
     setup_electricity_pro: Callable[..., CoroutineType[Any, Any, MockConfigEntry]],
 ) -> None:
-    """A partial forecast must not expose threshold-based advice."""
+    """Partial prices withhold advice without hiding the configured sensor."""
     with patch(
         "custom_components.electricity_pro.coordinator.dt_util.now",
         return_value=datetime(2026, 8, 13, 20, 1, tzinfo=UTC),
@@ -2480,16 +2478,16 @@ async def test_next_inexpensive_sensor_omitted_for_partial_forecast(
             ],
         )
 
-    assert hass.states.get(NEXT_INEXPENSIVE_1H_WINDOW_ENTITY_ID) is None
+    assert hass.states.get(NEXT_INEXPENSIVE_1H_WINDOW_ENTITY_ID).state == "unavailable"
     assert entry.runtime_data.forecast_prices_are_comparable is False
     assert entry.runtime_data.adaptive_forecast_prices == ()
 
 
-async def test_next_inexpensive_sensor_omitted_for_incompatible_forecast(
+async def test_next_inexpensive_sensor_unavailable_for_incompatible_forecast(
     hass: HomeAssistant,
     setup_electricity_pro: Callable[..., CoroutineType[Any, Any, MockConfigEntry]],
 ) -> None:
-    """An incompatible forecast must not create a permanently unavailable entity."""
+    """An incompatible forecast makes the configured sensor unavailable."""
     with patch(
         "custom_components.electricity_pro.coordinator.dt_util.now",
         return_value=datetime(2026, 8, 13, 20, 1, tzinfo=UTC),
@@ -2513,10 +2511,10 @@ async def test_next_inexpensive_sensor_omitted_for_incompatible_forecast(
             ],
         )
 
-    assert hass.states.get(NEXT_INEXPENSIVE_1H_WINDOW_ENTITY_ID) is None
+    assert hass.states.get(NEXT_INEXPENSIVE_1H_WINDOW_ENTITY_ID).state == "unavailable"
 
 
-async def test_next_inexpensive_1h_window_sensor_unavailable_without_threshold(
+async def test_next_inexpensive_1h_window_sensor_not_created_without_threshold(
     hass: HomeAssistant,
     setup_electricity_pro: Callable[..., CoroutineType[Any, Any, MockConfigEntry]],
 ) -> None:
@@ -2622,25 +2620,4 @@ async def test_complete_forecast_with_different_currency_is_not_comparable(
 
     assert entry.runtime_data.forecast_prices_are_comparable is False
     assert entry.runtime_data.adaptive_forecast_prices == ()
-    assert hass.states.get(NEXT_INEXPENSIVE_1H_WINDOW_ENTITY_ID) is None
-
-
-def test_next_inexpensive_registry_entry_is_migration_safe(hass) -> None:
-    """Old entries should disable and later restore without losing identity."""
-    entry = MockConfigEntry(domain=DOMAIN, entry_id="migration-entry")
-    entry.add_to_hass(hass)
-    registry = er.async_get(hass)
-    registry_entry = registry.async_get_or_create(
-        "sensor",
-        DOMAIN,
-        "migration-entry_next_inexpensive_1h_window_start",
-        config_entry=entry,
-    )
-
-    _update_next_inexpensive_window_registry(hass, entry, expose=False)
-    assert registry.async_get(registry_entry.entity_id).disabled_by is (
-        er.RegistryEntryDisabler.INTEGRATION
-    )
-
-    _update_next_inexpensive_window_registry(hass, entry, expose=True)
-    assert registry.async_get(registry_entry.entity_id).disabled_by is None
+    assert hass.states.get(NEXT_INEXPENSIVE_1H_WINDOW_ENTITY_ID).state == "unavailable"

@@ -163,8 +163,9 @@ async def test_first_forecast_retry_recovers_entity_without_manual_reload(
     with patch(FETCH, fetch):
         assert await hass.config_entries.async_setup(entry.entry_id)
         await hass.async_block_till_done()
-        if previous == "enabled":
+        if previous in ("new", "enabled"):
             assert registry.async_get(entity_id).disabled_by is None
+            assert hass.states.get(entity_id).state == "unavailable"
 
         freezer.move_to(START + timedelta(minutes=15))
         async_fire_time_changed(hass, START + timedelta(minutes=15))
@@ -179,8 +180,8 @@ async def test_first_forecast_retry_recovers_entity_without_manual_reload(
     if original is not None:
         assert current.id == original.id
         assert current.unique_id == original.unique_id
-    if previous == "user_disabled":
-        assert current.disabled_by is er.RegistryEntryDisabler.USER
+    if previous in ("user_disabled", "integration_disabled"):
+        assert current.disabled_by is original.disabled_by
         assert hass.states.get(entity_id) is None
         return
     assert current.disabled_by is None
@@ -237,27 +238,161 @@ async def test_expired_forecast_recovers_without_disabling_existing_entity(
     assert registry.async_get(ENTITY).id == original.id
 
 
-async def test_unloaded_entry_cannot_add_entity_on_late_forecast(
+@pytest.mark.parametrize(
+    "disabled_by",
+    [None, er.RegistryEntryDisabler.USER, er.RegistryEntryDisabler.INTEGRATION],
+)
+async def test_reload_preserves_window_activation_with_incomparable_prices(
+    hass, forecast_entry, intervals, disabled_by
+):
+    """Reloading cannot change an existing entity's identity or activation choice."""
+    entry = forecast_entry
+    registry = er.async_get(hass)
+    original = registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        f"{entry.entry_id}_next_inexpensive_1h_window_start",
+        config_entry=entry,
+        suggested_object_id="my_next_cheap_hour",
+        disabled_by=disabled_by,
+    )
+    with patch(FETCH, AsyncMock(return_value=intervals)):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    assert registry.async_get(original.entity_id).disabled_by is disabled_by
+    loaded = registry.async_get(original.entity_id)
+    identity = (loaded.id, loaded.unique_id, loaded.device_id)
+    for prices in ([replace(row, currency="EUR") for row in intervals], intervals):
+        with patch(FETCH, AsyncMock(return_value=prices)):
+            assert await hass.config_entries.async_reload(entry.entry_id)
+            await hass.async_block_till_done()
+        current = registry.async_get(original.entity_id)
+        assert (current.id, current.unique_id, current.device_id) == identity
+        assert current.disabled_by is disabled_by
+        state = hass.states.get(original.entity_id)
+        if disabled_by is not None:
+            assert state is None
+        else:
+            assert state.state == (
+                WINDOW.isoformat() if prices == intervals else "unavailable"
+            )
+
+
+@pytest.mark.parametrize(
+    "field", ["good_price_threshold", "forecast_nordpool_config_entry"]
+)
+@pytest.mark.parametrize("remove_key", [False, True], ids=["cleared", "absent"])
+async def test_clearing_window_prerequisite_keeps_enabled_entity(
+    hass, forecast_entry, intervals, field, remove_key
+):
+    """Clearing and restoring a setting changes availability, not registry choices."""
+    entry = forecast_entry
+    with patch(FETCH, AsyncMock(return_value=intervals)):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        registry = er.async_get(hass)
+        original = registry.async_get(ENTITY)
+        original_data = dict(entry.data)
+        missing_data = {
+            key: value for key, value in original_data.items() if key != field
+        }
+        for data, options, expected in (
+            (
+                missing_data if remove_key else original_data,
+                {} if remove_key else {field: None},
+                "unavailable",
+            ),
+            (original_data, {}, WINDOW.isoformat()),
+        ):
+            hass.config_entries.async_update_entry(entry, data=data, options=options)
+            await hass.async_block_till_done(wait_background_tasks=True)
+            current = registry.async_get(ENTITY)
+            assert current.id == original.id
+            assert current.unique_id == original.unique_id
+            assert current.disabled_by is None
+            assert hass.states.get(ENTITY).state == expected
+
+
+@pytest.mark.parametrize(
+    "disabled_by", [er.RegistryEntryDisabler.USER, er.RegistryEntryDisabler.INTEGRATION]
+)
+async def test_user_can_enable_window_while_forecast_is_incomparable(
+    hass, freezer, forecast_entry, intervals, disabled_by
+):
+    """HA's reload after manual enable must not disable the sensor again."""
+    entry = forecast_entry
+    registry = er.async_get(hass)
+    original = registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        f"{entry.entry_id}_next_inexpensive_1h_window_start",
+        config_entry=entry,
+        disabled_by=disabled_by,
+    )
+    with patch(
+        FETCH,
+        AsyncMock(return_value=[replace(row, currency="EUR") for row in intervals]),
+    ):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+        registry.async_update_entity(original.entity_id, disabled_by=None)
+        enabled_at = START + timedelta(seconds=31)
+        freezer.move_to(enabled_at)
+        async_fire_time_changed(hass, enabled_at)
+        await hass.async_block_till_done(wait_background_tasks=True)
+    assert registry.async_get(original.entity_id).disabled_by is None
+    assert hass.states.get(original.entity_id).state == "unavailable"
+
+
+async def test_zero_threshold_waits_for_qualifying_forecast_without_reload(
+    hass, freezer, forecast_entry, intervals
+):
+    """Zero is a configured threshold; an initially empty forecast is unavailable."""
+    entry = forecast_entry
+    hass.config_entries.async_update_entry(
+        entry, data={**entry.data, "good_price_threshold": 0}
+    )
+    with patch(FETCH, AsyncMock(return_value=[])):
+        assert await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    assert hass.states.get(ENTITY).state == "unavailable"
+    registry = er.async_get(hass)
+    original = registry.async_get(ENTITY)
+    retry_at = START + timedelta(minutes=15)
+    freezer.move_to(retry_at)
+    with patch(
+        FETCH,
+        AsyncMock(
+            return_value=[replace(row, market_price=Decimal(0)) for row in intervals]
+        ),
+    ):
+        async_fire_time_changed(hass, retry_at)
+        await hass.async_block_till_done(wait_background_tasks=True)
+    assert hass.states.get(ENTITY).state == WINDOW.isoformat()
+    assert registry.async_get(ENTITY).id == original.id
+
+
+async def test_unloaded_entry_cannot_readd_entity_on_late_forecast(
     hass, forecast_entry, intervals
 ):
-    """Unloading while waiting removes the late-registration listener."""
+    """Unloading removes the entity listener, retaining only its registry identity."""
     with patch(
         FETCH, AsyncMock(side_effect=HomeAssistantError("Nord Pool is not ready"))
     ):
         assert await hass.config_entries.async_setup(forecast_entry.entry_id)
         await hass.async_block_till_done()
+    registry = er.async_get(hass)
+    original = registry.async_get(ENTITY)
+    assert hass.states.get(ENTITY).state == "unavailable"
     coordinator = forecast_entry.runtime_data
     assert await hass.config_entries.async_unload(forecast_entry.entry_id)
     await hass.async_block_till_done()
+    unloaded_state = hass.states.get(ENTITY)
+    assert unloaded_state.state == "unavailable"
+    assert unloaded_state.attributes["restored"] is True
     with patch(FETCH, AsyncMock(return_value=intervals)):
         await coordinator._async_forecast_tick(START)  # noqa: SLF001
         await hass.async_block_till_done()
-    assert hass.states.get(ENTITY) is None
-    assert (
-        er.async_get(hass).async_get_entity_id(
-            "sensor",
-            DOMAIN,
-            f"{forecast_entry.entry_id}_next_inexpensive_1h_window_start",
-        )
-        is None
-    )
+    assert hass.states.get(ENTITY) is unloaded_state
+    assert registry.async_get(ENTITY).id == original.id
+    assert registry.async_get(ENTITY).disabled_by is None

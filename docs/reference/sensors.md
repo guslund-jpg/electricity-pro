@@ -195,7 +195,7 @@ configured effective-price scope.
 ### Next inexpensive 1h window
 
 `next_inexpensive_1h_window_start` is an absolute-threshold recommendation. It
-is exposed only when the configured live and forecast Effective Prices are
+has a timestamp only when the configured live and forecast Effective Prices are
 complete and have matching currency, component and VAT semantics. Raw native
 Nord Pool prices have partial component coverage. They qualify only when the
 configured adjustments produce complete, comparable Effective Prices.
@@ -204,13 +204,13 @@ This safety rule does not affect Cheapest 1h, 2h, and 3h Window. Those sensors
 rank the available forecast scheduling prices relative to one another and do
 not claim that those prices equal the household's complete Effective Price.
 
-On upgrade, an existing unusable Next Inexpensive entity is disabled by the
-integration rather than left as a permanently unavailable state. Its registry
-identity is retained so Electricity Pro can restore it if a future forecast
-source supplies compatible complete pricing.
-Missing startup data is kept pending instead. A later comparable forecast
-creates or restores the entity without a manual reload, preserving its identity
-and respecting user-disabled choices. See [forecast recovery](forecast-retrieval.md#startup-and-entity-recovery).
+The sensor is registered when a forecast and threshold are configured; an
+existing sensor is retained even if either setting is removed. Missing or
+incomparable data, or no qualifying window, makes it `unavailable`. A later
+qualifying forecast restores its value without a manual reload.
+Electricity Pro preserves its identity and activation choice. A sensor disabled
+by a user, HA's defaults or an earlier integration version remains disabled
+until enabled in Home Assistant. See [forecast recovery](forecast-retrieval.md#startup-and-entity-recovery).
 
 ## Other implemented entities (stable release line)
 
