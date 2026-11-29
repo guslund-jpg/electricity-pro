@@ -377,6 +377,7 @@ def test_result_schema_retains_snapshot_types():
     results = get_type_hints(IntegrationResults)
     expected = {
         "current_energy": Decimal | None,
+        "current_effective_price": Decimal | None,
         "current_energy_unit": str | None,
         "energy_today_period_complete": bool,
         "accumulated_cost_today": Decimal | None,
@@ -410,7 +411,7 @@ def test_result_schema_retains_snapshot_types():
         "household_priced_energy_month": Decimal | None,
         "household_missing_fees": tuple[str, ...],
     }
-    assert len(updates) == len(results) == 33
+    assert len(updates) == len(results) == 34
     assert results == expected
     assert updates.keys() == expected.keys()
     assert sum(updates[name] != results[name] for name in updates) == 10

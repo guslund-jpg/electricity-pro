@@ -18,7 +18,10 @@ from custom_components.electricity_pro.const import (
     CONF_PRICING_STRATEGY,
     DOMAIN,
 )
-from custom_components.electricity_pro.coordinator import ElectricityProCoordinator
+from custom_components.electricity_pro.coordinator import (
+    ElectricityProCoordinator,
+    _initial_results,
+)
 from custom_components.electricity_pro.pricing import (
     PriceCompleteness,
     PriceComponent,
@@ -53,19 +56,21 @@ async def _coordinator(hass):
 def _update(coordinator, now, price="1", *, unit="SEK/kWh", metadata=_UNCHANGED):
     """Retain real price/scope calculation over explicit normalized inputs."""
     inputs = coordinator._provider.read()
-    return coordinator._update_adaptive_price_history(
-        replace(
-            inputs,
-            readings=replace(
-                inputs.readings,
-                current_price=Decimal(price) if price is not None else None,
-                current_price_unit=unit,
-            ),
-            context=inputs.context
-            if metadata is _UNCHANGED
-            else replace(inputs.context, pricing_metadata=metadata),
+    inputs = replace(
+        inputs,
+        readings=replace(
+            inputs.readings,
+            current_price=Decimal(price) if price is not None else None,
+            current_price_unit=unit,
         ),
+        context=inputs.context
+        if metadata is _UNCHANGED
+        else replace(inputs.context, pricing_metadata=metadata),
+    )
+    return coordinator._update_adaptive_price_history(
+        inputs,
         now,
+        _initial_results(inputs),
     )
 
 
@@ -327,7 +332,7 @@ async def test_adaptive_observation_json_restart_keeps_history_without_replaying
 async def test_adaptive_observation_calculation_failure_keeps_existing_update_order(
     hass, stage
 ):
-    """Prior hours/cursor advance before calculation; failure retains old price/scope."""
+    """Rejected price/scope calculations retain held state and prior-hour pricing."""
     coordinator = await _coordinator(hass)
     start = _start(coordinator)
     _update(coordinator, start)

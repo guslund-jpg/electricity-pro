@@ -11,8 +11,11 @@ from custom_components.electricity_pro.calculations import (
     calculate_declared_effective_price,
     effective_price_metadata,
 )
-from custom_components.electricity_pro.coordinator import ElectricityProCoordinator
-from custom_components.electricity_pro.coordinator import _adaptive_tariff_signature
+from custom_components.electricity_pro.coordinator import (
+    ElectricityProCoordinator,
+    _adaptive_tariff_signature,
+    _initial_results,
+)
 from custom_components.electricity_pro.forecast import (
     ForecastInterval,
     NORDPOOL_MARKET_PRICE_METADATA,
@@ -22,10 +25,7 @@ from custom_components.electricity_pro.forecast_insights import (
 )
 from custom_components.electricity_pro.pricing import VatTreatment
 from custom_components.electricity_pro.pricing_config import resolve_pricing_metadata
-from custom_components.electricity_pro.data import (
-    ElectricityProData,
-    IntegrationResults,
-)
+from custom_components.electricity_pro.data import ElectricityProData
 from custom_components.electricity_pro.provider import ElectricityProEntityProvider
 from custom_components.electricity_pro.sensor import current_cost_rate, effective_price
 
@@ -156,7 +156,7 @@ def test_live_provider_rate_reaches_effective_price_and_cost_rate(hass):
     data = ElectricityProData(
         readings=inputs.readings,
         context=inputs.context,
-        results=IntegrationResults.from_inputs(inputs),
+        results=_initial_results(inputs),
     )
     assert data.readings.current_price == Decimal("2")
     assert effective_price(data) == Decimal("2.68")

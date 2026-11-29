@@ -20,7 +20,6 @@ from .adaptive_price import (
     AdaptivePriceScope,
     HistoricalPriceObservation,
 )
-from .calculations import calculate_declared_effective_price
 from .const import (
     CONF_ADAPTIVE_PRICE_CEILING,
     CONF_ADAPTIVE_TARGET_PERCENTILE,
@@ -53,13 +52,7 @@ def evaluate_good_time(
 ) -> GoodTimeEvaluation:
     """Adapt the coordinator snapshot to the pure Good Time decision contract."""
     return _evaluate_good_time(
-        effective_price=calculate_declared_effective_price(
-            data.readings.current_price,
-            data.context.pricing_metadata,
-            data.context.grid_fee_per_kwh,
-            data.context.energy_tax_per_kwh,
-            data.context.supplier_markup_per_kwh,
-        ),
+        effective_price=data.results.current_effective_price,
         fixed_threshold=data.context.good_price_threshold,
         evaluation_time=evaluation_time,
         mode=mode,

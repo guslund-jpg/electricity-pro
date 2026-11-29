@@ -55,18 +55,19 @@ async def _coordinator(hass):
 def _update(coordinator, now, power="600", price="1", *, observed=False):
     """Supply normalized readings while retaining real effective-price calculation."""
     inputs = coordinator._provider.read()
-    return coordinator._update_timing_history(
-        replace(
-            inputs,
-            readings=replace(
-                inputs.readings,
-                current_power=Decimal(power) if power is not None else None,
-                current_price=Decimal(price) if price is not None else None,
-            ),
+    inputs = replace(
+        inputs,
+        readings=replace(
+            inputs.readings,
+            current_power=Decimal(power) if power is not None else None,
+            current_price=Decimal(price) if price is not None else None,
         ),
+    )
+    return coordinator._update_timing_history(
+        inputs,
         now,
         power_observed=observed,
-    )
+    )[0]
 
 
 def _intervals(coordinator, day=_DAY):
