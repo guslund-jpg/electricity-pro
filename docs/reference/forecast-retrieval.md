@@ -12,18 +12,18 @@ request. An installation without Nord Pool does not load it automatically.
 Failed native entry setup or unavailable price data can still leave forecasts
 missing; the existing warning and 15-minute retry policy below applies.
 
-The Next inexpensive 1h window sensor requires a configured threshold and
-complete, comparable Effective Prices. An empty forecast at startup is pending
-data, not a reason to disable an existing entity. When a later coordinator
-update first supplies comparable prices, sensor setup adds or restores the same
-entity without a manual reload. Repeated updates do not add duplicate sensors.
-User-disabled entities remain disabled, and unloading the integration removes
-the listener waiting to register the sensor.
+The Next inexpensive 1h window sensor is registered at setup when a forecast
+and threshold are configured, even if prices are initially missing or
+incomparable. An existing sensor is retained if either setting is removed.
+Its value is `unavailable` until complete, comparable Effective Prices supply
+a qualifying window. Normal coordinator updates restore the value without a
+manual reload or duplicate registration; unloading removes the entity listener.
 
-Known incompatible initial pricing still withholds the sensor. Once registered,
-it remains registered through a later forecast gap, with its value unavailable
-until a qualifying window returns. Its entity ID, unique ID and history are
-retained.
+Forecast availability never changes its activation choice in the entity
+registry. User-disabled sensors stay disabled, as do sensors disabled by HA's
+defaults or an earlier integration version. Enable them in Home Assistant when
+wanted; they remain enabled through forecast gaps and reloads. Entity IDs,
+unique IDs and history are retained.
 
 ## Market clock and delivery dates
 

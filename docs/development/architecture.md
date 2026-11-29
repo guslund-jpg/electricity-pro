@@ -654,9 +654,9 @@ contracts. The remaining work is narrower:
   behavior/ownership case, not a generic persistence framework.
 - Sensor helpers retain some calculation composition. Sensor setup keeps its
   configuration predicates explicit and delegates the nine initial forecast
-  entities to the typed `_static_forecast_sensors` builder. The delayed Next
-  inexpensive window listener and registry handling remain in setup, with
-  configured-versus-available semantics and entity identities preserved.
+  entities to the typed `_static_forecast_sensors` builder. Next inexpensive
+  window setup uses configuration or an existing registry identity, independently
+  of forecast availability, and never changes registry activation choices.
 
 Keep acquisition at provider boundaries, pass explicit time/data to pure
 calculations and keep presentation thin. The

@@ -909,34 +909,17 @@ async def async_setup_entry(
         entities.append(
             ElectricityProFlowCompatibilitySensor(entry.runtime_data, entry)
         )
-    async_add_entities(entities)
-
-    if not forecast_configured or CONF_GOOD_PRICE_THRESHOLD not in settings:
-        _update_next_inexpensive_window_registry(hass, entry, expose=False)
-        return
-
-    next_inexpensive_window_added = False
-
-    @callback
-    def async_add_next_inexpensive_window() -> None:
-        """Wait for comparable prices without disabling on a transient gap."""
-        nonlocal next_inexpensive_window_added
-        if next_inexpensive_window_added:
-            return
-        if not entry.runtime_data.forecast_prices_are_comparable:
-            if entry.runtime_data.forecast_intervals:
-                _update_next_inexpensive_window_registry(hass, entry, expose=False)
-            return
-        _update_next_inexpensive_window_registry(hass, entry, expose=True)
-        next_inexpensive_window_added = True
-        async_add_entities(
-            [ElectricityProNextInexpensive1hWindowSensor(entry.runtime_data, entry)]
-        )
-
-    entry.async_on_unload(
-        entry.runtime_data.async_add_listener(async_add_next_inexpensive_window)
+    existing_window = er.async_get(hass).async_get_entity_id(
+        "sensor", DOMAIN, f"{entry.entry_id}_{_NEXT_INEXPENSIVE_1H_WINDOW_KEY}"
     )
-    async_add_next_inexpensive_window()
+    if existing_window is not None or (
+        entry.runtime_data.forecast_configured
+        and settings.get(CONF_GOOD_PRICE_THRESHOLD) is not None
+    ):
+        entities.append(
+            ElectricityProNextInexpensive1hWindowSensor(entry.runtime_data, entry)
+        )
+    async_add_entities(entities)
 
 
 class ElectricityProNamedSensor(
@@ -1859,33 +1842,6 @@ class ElectricityProNextInexpensive1hWindowSensor(ElectricityProForecastInsightS
             "price_area": insight.area,
             **_forecast_price_attributes(insight.pricing_metadata),
         }
-
-
-def _update_next_inexpensive_window_registry(
-    hass: HomeAssistant,
-    entry: ElectricityProConfigEntry,
-    *,
-    expose: bool,
-) -> None:
-    """Disable an old unusable entity and restore it when support returns."""
-    registry = er.async_get(hass)
-    entity_id = registry.async_get_entity_id(
-        "sensor",
-        DOMAIN,
-        f"{entry.entry_id}_{_NEXT_INEXPENSIVE_1H_WINDOW_KEY}",
-    )
-    if entity_id is None:
-        return
-    registry_entry = registry.async_get(entity_id)
-    if registry_entry is None:
-        return
-    if expose and registry_entry.disabled_by is er.RegistryEntryDisabler.INTEGRATION:
-        registry.async_update_entity(entity_id, disabled_by=None)
-    elif not expose and registry_entry.disabled_by is None:
-        registry.async_update_entity(
-            entity_id,
-            disabled_by=er.RegistryEntryDisabler.INTEGRATION,
-        )
 
 
 class ElectricityProPriceDirectionSensor(ElectricityProForecastInsightSensor):
