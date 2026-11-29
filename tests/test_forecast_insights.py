@@ -83,7 +83,7 @@ def test_find_cheapest_continuous_window_for_one_hour_quarter_hour_intervals() -
     assert result.end == datetime(2026, 8, 13, 12, 0, tzinfo=UTC)
     assert result.interval_count == 4
     assert result.average_market_price == Decimal("0.225")
-    assert result.average_effective_price == Decimal("0.225")
+    assert result.average_scheduling_price == Decimal("0.225")
 
 
 def test_find_cheapest_continuous_window_for_two_hours_hourly_intervals() -> None:
@@ -234,7 +234,7 @@ def test_find_cheapest_continuous_window_uses_weighted_average() -> None:
 
     assert result is not None
     assert result.average_market_price == Decimal("0.50")
-    assert result.average_effective_price == Decimal("1.13")
+    assert result.average_scheduling_price == Decimal("1.13")
     assert PriceComponent.ENERGY_TAX in result.pricing_metadata.scope.included
     assert PriceComponent.SUPPLIER_MARKUP in result.pricing_metadata.scope.included
 
@@ -284,7 +284,7 @@ def test_find_cheapest_window_applies_grid_fee_for_each_interval() -> None:
     assert result is not None
     assert result.start == now + timedelta(hours=1)
     assert result.average_market_price == Decimal("0.20")
-    assert result.average_effective_price == Decimal("0.25")
+    assert result.average_scheduling_price == Decimal("0.25")
 
 
 def test_find_cheapest_continuous_window_excludes_currently_started_interval() -> None:
@@ -461,7 +461,7 @@ def test_find_next_inexpensive_1h_window_returns_earliest_qualifying_window() ->
     assert result.end == datetime(2026, 8, 13, 12, 0, tzinfo=UTC)
     assert result.duration_minutes == 60
     assert result.interval_count == 1
-    assert result.average_effective_price == Decimal("0.50")
+    assert result.average_scheduling_price == Decimal("0.50")
     assert result.threshold == Decimal("0.55")
 
 
@@ -502,7 +502,7 @@ def test_find_next_inexpensive_1h_window_qualifies_on_exact_threshold() -> None:
     )
 
     assert result is not None
-    assert result.average_effective_price == Decimal("0.50")
+    assert result.average_scheduling_price == Decimal("0.50")
 
 
 def test_find_next_inexpensive_1h_window_uses_effective_price_for_comparison() -> None:
@@ -527,7 +527,7 @@ def test_find_next_inexpensive_1h_window_uses_effective_price_for_comparison() -
 
     assert result is not None
     assert result.start == datetime(2026, 8, 13, 11, 0, tzinfo=UTC)
-    assert result.average_effective_price == Decimal("0.45")
+    assert result.average_scheduling_price == Decimal("0.45")
     assert result.average_market_price == Decimal("0.30")
 
 
@@ -733,7 +733,7 @@ def test_find_next_inexpensive_1h_window_skips_overlapping_start_finds_later_val
     assert result is not None
     assert result.start == datetime(2026, 8, 13, 12, 0, tzinfo=UTC)
     assert result.end == datetime(2026, 8, 13, 13, 0, tzinfo=UTC)
-    assert result.average_effective_price == Decimal("0.40")
+    assert result.average_scheduling_price == Decimal("0.40")
 
 
 def test_find_next_inexpensive_1h_window_gap_before_valid_window_returns_later_result() -> (
