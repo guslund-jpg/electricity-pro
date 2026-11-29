@@ -8,8 +8,10 @@ No additional changes beyond the candidate below.
 
 ## [1.8.0b4] - Unreleased
 
-Unpublished candidate prepared from `c49d7cd`. HA verification, merge and
-publication remain pending; v1.8.0b3 is the published beta and v1.7.2 stays stable.
+Unpublished candidate prepared from `c49d7cd`, installed for approved HA
+verification, including lifecycle and four-example YAML checks. Merge and
+publication require green GitHub checks; v1.8.0b3 is the
+published beta and v1.7.2 stays stable.
 See the [candidate record](docs/validation/v1.8.md#v180b4-candidate--29-november-2026).
 
 ### Changed

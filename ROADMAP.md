@@ -35,10 +35,13 @@ runtime files and all six dashboard YAML examples match `c49d7cd`. The four
 Enhanced/Clean examples require a separate YAML update to receive #483;
 Standard is unchanged from b3. See the
 [b4 candidate evidence and pending checks](docs/validation/v1.8.md#v180b4-candidate--29-november-2026).
-The HA test instance remains unchanged while before-data is collected. B4
-installation, lifecycle checks, dashboard rollout, merge and publication are
-pending. The planned **30 November–1 December** live month boundary must record
-the actual installed build.
+Before-data and fresh off-instance recovery copies are saved. The approved
+candidate `5aeebd8` passed configuration, upgrade, reload and restart checks on
+Core **2026.11.3**. The separately updated four Enhanced/Clean examples passed
+agent rendering, local-time, Now-marker and natural source-refresh checks.
+Standard and settings are retained. Merge and publication are approved after
+green GitHub checks. The planned
+**30 November–1 December** live month boundary must record the installed build.
 
 The [b3 upgrade/reload/restart and scoped visual checks](docs/validation/v1.8.md#v180b3-candidate--29-november-2026)
 retain their original build and coverage. They do not verify b4. Unvisited
@@ -133,8 +136,8 @@ Before stable **v1.8.0**:
 
 - Collect beta observations of normal import/cost accumulation, forecasts,
   dashboards, history and daily rollover; resolve release-blocking regressions.
-- Complete approved b4 lifecycle checks and the separate four-example YAML
-  rollout; observe the live month boundary with build-specific before/after data.
+- Observe the live month boundary with build-specific before/after data; retain
+  the completed b4 lifecycle and separate four-example YAML checks above.
 - Recheck Core support/test-harness availability and run the final candidate's
   automated checks and approved lifecycle verification.
 - Review open export/hardware evidence in #241/#335, including live nonzero and

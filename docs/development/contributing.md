@@ -103,10 +103,12 @@ Run both full suites on the versioned b4 candidate. Full integration-suite
 coverage on current stable Core 2026.11.3 remains unverified; stable-HA
 configuration validation is separate evidence.
 
-The maintainer approved preparation only and is saving before-data. No HA
-access, backups, installation, lifecycle checks or YAML rollout accompany this
-PR. Merge and publication are explicitly withheld. Record package fingerprints,
-automated outcomes and pending HA gates in the
+After saving before-data, the maintainer approved fresh recovery copies,
+installation, separate YAML rollout, merge and pre-release publication after
+green checks. Candidate `5aeebd8` passed lifecycle and scoped four-example
+dashboard checks on Core **2026.11.3**; these manual checks do not replace the
+missing full suite on that Core version. Record
+package fingerprints, automated outcomes and remaining HA gates in the
 [b4 record](../validation/v1.8.md#v180b4-candidate--29-november-2026).
 
 ### v1.8.0b3 review — 29 November 2026
