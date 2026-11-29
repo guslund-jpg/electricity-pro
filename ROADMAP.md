@@ -12,16 +12,16 @@ change as testing and source availability improve.
 
 ## v1.8.0 — Beta testing
 
-[v1.8.0b3](https://github.com/guslund-jpg/electricity-pro/releases/tag/v1.8.0b3)
+[v1.8.0b4](https://github.com/guslund-jpg/electricity-pro/releases/tag/v1.8.0b4)
 is the published GitHub **pre-release**, released on **29 November 2026** from
-`bf63efe`. It includes the completed b2 review work and the earlier dashboard
-revisions/Enhanced Clean. **v1.7.2 remains the latest stable release.**
+`119ecc8`. It includes the review fixes, shared Effective Price and updated
+Enhanced/Clean forecast presentation. **v1.7.2 remains the latest stable release.**
 The first beta, [v1.8.0b1](https://github.com/guslund-jpg/electricity-pro/releases/tag/v1.8.0b1),
 was published on **21 November 2026**, from `b74f02c`, after green `main` checks.
 Retain Home Assistant Core **2026.9.0** and Python 3.14 as the minimum after the
 [release review](docs/releases/1.8.0.md).
 
-**v1.8.0b4 is an unpublished candidate**, prepared from `c49d7cd`. It combines
+**v1.8.0b4**, prepared from `c49d7cd`, combines
 the retained Next inexpensive window activation choices (#472), removal of
 unused internal wrappers/aliases (#480), the shared current Effective Price
 result (#481), and forecast gaps/60-hour windows in Swedish/English Enhanced
@@ -39,8 +39,8 @@ Before-data and fresh off-instance recovery copies are saved. The approved
 candidate `5aeebd8` passed configuration, upgrade, reload and restart checks on
 Core **2026.11.3**. The separately updated four Enhanced/Clean examples passed
 agent rendering, local-time, Now-marker and natural source-refresh checks.
-Standard and settings are retained. Merge and publication are approved after
-green GitHub checks. The planned
+Standard and settings are retained. PR #484 is squash-merged; publication followed
+six green checks on `119ecc8`. The planned
 **30 November–1 December** live month boundary must record the installed build.
 
 The [b3 upgrade/reload/restart and scoped visual checks](docs/validation/v1.8.md#v180b3-candidate--29-november-2026)
