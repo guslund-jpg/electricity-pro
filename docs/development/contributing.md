@@ -91,6 +91,26 @@ Core 2026.9 provides Probatio, so validation imports it directly rather than
 using the older Voluptuous name or an action-schema compatibility adapter.
 See the [Home Assistant validation-engine announcement](https://contributors.home-assistant.io/blog/2026/09/30/probatio-validation-engine/).
 
+### v1.8.0b4 review — 29 November 2026
+
+Retain **Core 2026.9.0** and Python 3.14 for the candidate prepared from
+`c49d7cd`. Readback still identifies stable Core
+[2026.11.3](https://github.com/home-assistant/core/releases/tag/2026.11.3) and
+[harness 0.13.375](https://github.com/MatthewFlamm/pytest-homeassistant-custom-component/releases/tag/0.13.375).
+The installed harness requirement is exactly **homeassistant==2026.10.4**;
+the isolated minimum baseline remains harness **0.13.363** / Core **2026.9.0**.
+Run both full suites on the versioned b4 candidate. Full integration-suite
+coverage on current stable Core 2026.11.3 remains unverified; stable-HA
+configuration validation is separate evidence.
+
+After saving before-data, the maintainer approved fresh recovery copies,
+installation, separate YAML rollout, merge and pre-release publication after
+green checks. Candidate `5aeebd8` passed lifecycle and scoped four-example
+dashboard checks on Core **2026.11.3**; these manual checks do not replace the
+missing full suite on that Core version. Record
+package fingerprints, automated outcomes and remaining HA gates in the
+[b4 record](../validation/v1.8.md#v180b4-candidate--29-november-2026).
+
 ### v1.8.0b3 review — 29 November 2026
 
 Retain **Core 2026.9.0** and Python 3.14. The post-b2 refactors preserve saved
@@ -112,7 +132,9 @@ After before-data was saved, the maintainer separately approved the local
 candidate verification. Upgrade/reload/restart checks have completed; detailed
 HA readings and recovery records remain private. These checks are separate
 from full-suite coverage. Scoped frontend checks are recorded below; unvisited
-branches, merge and publication remain pending.
+branches remain unverified. B3 was subsequently merged and published after
+separate approvals; its [publication record](../validation/v1.8.md#beta-publication--29-november-2026)
+retains the exact tag and green checks.
 Candidate results and remaining gates belong in the
 [v1.8 record](../validation/v1.8.md#v180b3-candidate--29-november-2026).
 

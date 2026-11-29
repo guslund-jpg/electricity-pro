@@ -12,28 +12,41 @@ change as testing and source availability improve.
 
 ## v1.8.0 — Beta testing
 
-[v1.8.0b2](https://github.com/guslund-jpg/electricity-pro/releases/tag/v1.8.0b2)
-is the second GitHub **pre-release**, including the dashboard revisions and
-Enhanced Clean described below. **v1.7.2 remains the latest stable release.**
+[v1.8.0b3](https://github.com/guslund-jpg/electricity-pro/releases/tag/v1.8.0b3)
+is the published GitHub **pre-release**, released on **29 November 2026** from
+`bf63efe`. It includes the completed b2 review work and the earlier dashboard
+revisions/Enhanced Clean. **v1.7.2 remains the latest stable release.**
 The first beta, [v1.8.0b1](https://github.com/guslund-jpg/electricity-pro/releases/tag/v1.8.0b1),
 was published on **21 November 2026**, from `b74f02c`, after green `main` checks.
 Retain Home Assistant Core **2026.9.0** and Python 3.14 as the minimum after the
 [release review](docs/releases/1.8.0.md).
 
-**v1.8.0b3 is an unpublished candidate**, prepared from `bde2626` to combine
-the post-b2 code-review changes from #455–#469 and development-only Ruff 0.17.6
-from #425. All eleven review items #444–#454 are completed and closed in
-[#443](https://github.com/guslund-jpg/electricity-pro/issues/443).
-The candidate retains accounting/storage contracts, saved settings and entity
-identities while simplifying implementation, completing Swedish guided texts
-and translating known action errors. All six dashboard YAML files match b2.
-See [candidate evidence and pending HA checks](docs/validation/v1.8.md#v180b3-candidate--29-november-2026).
-The separately approved local candidate upgrade/reload/restart verification
-has completed. Detailed HA readings and recovery records remain private.
-Scoped agent browser checks of available Swedish options/VAT screens and all
-four English Clean views are [recorded](docs/validation/v1.8.md#candidate-visual-review--29-november-2026).
-Unvisited branches/additional live cases and the planned month boundary remain
-pending. Merge and beta publication need separate approval.
+**v1.8.0b4 is an unpublished candidate**, prepared from `c49d7cd`. It combines
+the retained Next inexpensive window activation choices (#472), removal of
+unused internal wrappers/aliases (#480), the shared current Effective Price
+result (#481), and forecast gaps/60-hour windows in Swedish/English Enhanced
+and Enhanced Clean (#483). ADR-0011 is Accepted through #482. All eleven
+original review issues and the three bounded b3 follow-ups are closed in
+[#443](https://github.com/guslund-jpg/electricity-pro/issues/443), which remains
+open for release verification.
+
+The preparation changes only the manifest version and release documentation;
+runtime files and all six dashboard YAML examples match `c49d7cd`. The four
+Enhanced/Clean examples require a separate YAML update to receive #483;
+Standard is unchanged from b3. See the
+[b4 candidate evidence and pending checks](docs/validation/v1.8.md#v180b4-candidate--29-november-2026).
+Before-data and fresh off-instance recovery copies are saved. The approved
+candidate `5aeebd8` passed configuration, upgrade, reload and restart checks on
+Core **2026.11.3**. The separately updated four Enhanced/Clean examples passed
+agent rendering, local-time, Now-marker and natural source-refresh checks.
+Standard and settings are retained. Merge and publication are approved after
+green GitHub checks. The planned
+**30 November–1 December** live month boundary must record the installed build.
+
+The [b3 upgrade/reload/restart and scoped visual checks](docs/validation/v1.8.md#v180b3-candidate--29-november-2026)
+retain their original build and coverage. They do not verify b4. Unvisited
+frontend branches, real export/hardware evidence and the newer-stable-Core
+full-suite gap remain open.
 
 The beta series includes the following stable-release scope:
 
@@ -123,6 +136,8 @@ Before stable **v1.8.0**:
 
 - Collect beta observations of normal import/cost accumulation, forecasts,
   dashboards, history and daily rollover; resolve release-blocking regressions.
+- Observe the live month boundary with build-specific before/after data; retain
+  the completed b4 lifecycle and separate four-example YAML checks above.
 - Recheck Core support/test-harness availability and run the final candidate's
   automated checks and approved lifecycle verification.
 - Review open export/hardware evidence in #241/#335, including live nonzero and
