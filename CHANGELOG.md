@@ -4,7 +4,12 @@
 
 ## [Unreleased]
 
-No additional changes beyond v1.8.0b4.
+### Fixed
+
+- Correct monthly stacked-column heights in Swedish/English Enhanced and
+  Enhanced Clean when entire cost components lack data. Preserve aligned
+  monthly gaps and known zero/negative amounts, while hiding empty legend
+  entries independently. Existing dashboards need updated YAML.
 
 <!-- markdownlint-disable-next-line MD033 -->
 <a name="180b4---unreleased"></a>

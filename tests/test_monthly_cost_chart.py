@@ -206,7 +206,7 @@ process.stdout.write(JSON.stringify(output));
         [None, None, None, 7],
         [14.004, None, None, None],
         [0.004, 0.006, None, None],
-        [],
+        [None, None, None, None],
     ]
     expected_dates = [
         int(
@@ -216,7 +216,87 @@ process.stdout.write(JSON.stringify(output));
         for row in chart_rows
     ]
     assert all(
-        [timestamp for timestamp, _ in series] == expected_dates
-        for series in points
-        if series
+        [timestamp for timestamp, _ in series] == expected_dates for series in points
     )
+
+
+def test_monthly_chart_stacking_keeps_empty_middle_series_and_filters_legend(
+    chart_cards,
+):
+    """Guard the empty-series input that made later columns overlap earlier ones."""
+    _, chart, _ = chart_cards
+    events = chart["apex_config"]["chart"]["events"]
+    assert events["mounted"] == events["updated"]
+    node = shutil.which("node")
+    if node is None:
+        pytest.skip("Node.js is required to execute the ApexCharts callbacks")
+    result = subprocess.run(
+        [
+            node,
+            "-e",
+            """
+const { series, events } = JSON.parse(require('node:fs').readFileSync(0, 'utf8'));
+const months = ['2026-09', '2026-10', '2026-11'].map(month => ({month, components: {}}));
+months[2].components = {market_energy: '100', supplier_markup: '10', energy_tax: '20', variable_grid_fee: '5'};
+const entity = {attributes: {months}};
+const document = {querySelector: () => ({hass: {states: {[series[0].entity]: entity}}})};
+// Reverse DOM order: component identity must come from the legend's series index.
+const items = series.map((_, index) => ({
+  getAttribute: name => name === 'rel' ? String(index + 1) : null,
+  style: {display: 'flex'},
+}));
+const chart = {el: {querySelectorAll: () => [...items].reverse()}};
+const handlers = Object.fromEntries(Object.entries(events).map(([name, text]) =>
+  [name, new Function('document', `return (${text.replace(/^EVAL:/, '')})`)(document)]));
+const points = series.map(item => new Function('entity', item.data_generator)(entity));
+handlers.mounted(chart);
+const output = {points, mounted: items.map(item => item.style.display)};
+// ApexCharts can empty a manually hidden series. Its legend must remain clickable.
+chart.w = {config: {series: series.map(() => ({data: []}))}};
+handlers.updated(chart);
+output.collapsed = items.map(item => item.style.display);
+// A component first appearing with a known zero must become visible after an update.
+months[2].components.supplier_price = '0';
+handlers.updated(chart);
+output.zero = items.map(item => item.style.display);
+// A negative amount still counts as data; a removed component must disappear again.
+months[2].components.bundled_price = '-2';
+delete months[2].components.market_energy;
+handlers.updated(chart);
+output.changed = items.map(item => item.style.display);
+months.forEach(row => row.components = {});
+handlers.updated(chart);
+output.empty = items.map(item => item.style.display);
+document.querySelector = () => null;
+handlers.updated(chart);
+process.stdout.write(JSON.stringify(output));
+""",
+        ],
+        input=json.dumps({"series": chart["series"], "events": events}),
+        text=True,
+        capture_output=True,
+        check=True,
+        timeout=10,
+    )
+    output = json.loads(result.stdout)
+    points = output["points"]
+    assert len(points) == 6 and all(len(series) == 3 for series in points)
+    assert all(
+        [timestamp for timestamp, _ in series]
+        == [timestamp for timestamp, _ in points[0]]
+        for series in points
+    )
+    assert [[value for _, value in series] for series in points] == [
+        [None, None, 100],
+        [None, None, 10],
+        [None, None, None],
+        [None, None, None],
+        [None, None, 20],
+        [None, None, 5],
+    ]
+    assert sum(series[-1][1] or 0 for series in points) == 135
+    assert output["mounted"] == ["flex", "flex", "none", "none", "flex", "flex"]
+    assert output["collapsed"] == output["mounted"]
+    assert output["zero"] == ["flex", "flex", "flex", "none", "flex", "flex"]
+    assert output["changed"] == ["none", "flex", "flex", "flex", "flex", "flex"]
+    assert output["empty"] == ["none"] * 6

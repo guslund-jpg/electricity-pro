@@ -761,6 +761,37 @@ views:
                 show:
                   legend_value: false
               apex_config:
+                chart:
+                  events:
+                    # Keep legend filtering separate from aligned monthly data.
+                    mounted: |
+                      EVAL:function(chart) {
+                        const keys = [
+                          "market_energy", "supplier_markup", "supplier_price",
+                          "bundled_price", "energy_tax", "variable_grid_fee",
+                        ];
+                        const months = document.querySelector("home-assistant")?.hass?.states
+                          ?.["sensor.electricity_pro_monthly_variable_cost_history"]?.attributes.months ?? [];
+                        chart.el.querySelectorAll(".apexcharts-legend-series").forEach(item => {
+                          const key = keys[Number(item.getAttribute("rel")) - 1];
+                          const hasAmount = months.some(row => row.components?.[key] != null);
+                          item.style.display = hasAmount ? "flex" : "none";
+                        });
+                      }
+                    updated: |
+                      EVAL:function(chart) {
+                        const keys = [
+                          "market_energy", "supplier_markup", "supplier_price",
+                          "bundled_price", "energy_tax", "variable_grid_fee",
+                        ];
+                        const months = document.querySelector("home-assistant")?.hass?.states
+                          ?.["sensor.electricity_pro_monthly_variable_cost_history"]?.attributes.months ?? [];
+                        chart.el.querySelectorAll(".apexcharts-legend-series").forEach(item => {
+                          const key = keys[Number(item.getAttribute("rel")) - 1];
+                          const hasAmount = months.some(row => row.components?.[key] != null);
+                          item.style.display = hasAmount ? "flex" : "none";
+                        });
+                      }
                 legend:
                   showForNullSeries: false
                 xaxis:
@@ -788,7 +819,7 @@ views:
                       const history = document.querySelector("home-assistant")?.hass?.states
                         ?.["sensor.electricity_pro_monthly_variable_cost_history"];
                       const row = history?.attributes.months?.find(item => item.month === month);
-                      // ApexCharts can pad an empty stacked series with zeros.
+                      // A manually hidden series can have empty chart data.
                       const values = series.map((amounts, index) =>
                         w.config.series[index].data.length ? amounts[dataPointIndex] : null
                       );
@@ -826,7 +857,7 @@ views:
                       Date.parse(month + "-15T12:00:00Z"),
                       components.market_energy == null ? null : Number(components.market_energy),
                     ]);
-                    return data.some(([, amount]) => amount != null) ? data : [];
+                    return data;
                 - entity: sensor.electricity_pro_monthly_variable_cost_history
                   name: Elhandelspåslag
                   color: '#26a69a'
@@ -835,7 +866,7 @@ views:
                       Date.parse(month + "-15T12:00:00Z"),
                       components.supplier_markup == null ? null : Number(components.supplier_markup),
                     ]);
-                    return data.some(([, amount]) => amount != null) ? data : [];
+                    return data;
                 - entity: sensor.electricity_pro_monthly_variable_cost_history
                   name: Samlat elhandelspris
                   color: '#7e57c2'
@@ -844,7 +875,7 @@ views:
                       Date.parse(month + "-15T12:00:00Z"),
                       components.supplier_price == null ? null : Number(components.supplier_price),
                     ]);
-                    return data.some(([, amount]) => amount != null) ? data : [];
+                    return data;
                 - entity: sensor.electricity_pro_monthly_variable_cost_history
                   name: Samlat rörligt pris
                   color: '#78909c'
@@ -853,7 +884,7 @@ views:
                       Date.parse(month + "-15T12:00:00Z"),
                       components.bundled_price == null ? null : Number(components.bundled_price),
                     ]);
-                    return data.some(([, amount]) => amount != null) ? data : [];
+                    return data;
                 - entity: sensor.electricity_pro_monthly_variable_cost_history
                   name: Energiskatt
                   color: '#ef5350'
@@ -862,7 +893,7 @@ views:
                       Date.parse(month + "-15T12:00:00Z"),
                       components.energy_tax == null ? null : Number(components.energy_tax),
                     ]);
-                    return data.some(([, amount]) => amount != null) ? data : [];
+                    return data;
                 - entity: sensor.electricity_pro_monthly_variable_cost_history
                   name: Rörlig elnätsavgift
                   color: '#ffb300'
@@ -871,7 +902,7 @@ views:
                       Date.parse(month + "-15T12:00:00Z"),
                       components.variable_grid_fee == null ? null : Number(components.variable_grid_fee),
                     ]);
-                    return data.some(([, amount]) => amount != null) ? data : [];
+                    return data;
   - title: Eldetaljer
     path: details
     icon: mdi:transmission-tower
