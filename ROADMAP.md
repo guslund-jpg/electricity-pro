@@ -56,6 +56,15 @@ and Standard are unchanged. Keep #165 open with demand-charge work paused; the
 month boundary remains pending.
 [Live and local verification record](docs/validation/v1.8.md#monthly-chart-stacking-and-legend--30-november-2026)
 
+[PR #486](https://github.com/guslund-jpg/electricity-pro/pull/486), merged as
+`495b5a8` after six refreshed green checks, updates only the CI Markdown lint
+action. [PR #487](https://github.com/guslund-jpg/electricity-pro/pull/487) remains
+open: PyYAML >=6.0.4 conflicts with the pinned development Core **2026.10.4**
+requirement for **PyYAML==6.0.3**. Retain the compatible dependency range and
+current test-environment pins; revisit #487 with the planned harness/Core review.
+Integration files and HA minimum **2026.9.0** are unchanged.
+[Dependency decisions and evidence](docs/validation/v1.8.md#dependabot-review--30-november-2026)
+
 The [b3 upgrade/reload/restart and scoped visual checks](docs/validation/v1.8.md#v180b3-candidate--29-november-2026)
 retain their original build and coverage. They do not verify b4. Unvisited
 frontend branches, real export/hardware evidence and the newer-stable-Core
@@ -153,7 +162,8 @@ Before stable **v1.8.0**:
   the completed b4 lifecycle and separate four-example YAML checks above,
   including the later #488 chart fix and its dashboard-only configuration delta.
 - Recheck Core support/test-harness availability and run the final candidate's
-  automated checks and approved lifecycle verification.
+  automated checks and approved lifecycle verification. Revisit #487's PyYAML
+  conflict when compatible harness/Core pins are available.
 - Review open export/hardware evidence in #241/#335, including live nonzero and
   signed compensation, partial coverage and month rollover. Record any accepted
   deferrals explicitly and retain experimental labels; publication is not a pass.
