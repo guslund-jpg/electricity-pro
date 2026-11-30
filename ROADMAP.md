@@ -30,9 +30,9 @@ original review issues and the three bounded b3 follow-ups are closed in
 [#443](https://github.com/guslund-jpg/electricity-pro/issues/443), which remains
 open for release verification.
 
-The preparation changes only the manifest version and release documentation;
-runtime files and all six dashboard YAML examples match `c49d7cd`. The four
-Enhanced/Clean examples require a separate YAML update to receive #483;
+The b4 preparation changed only the manifest version and release documentation;
+its runtime files and all six packaged dashboard YAML examples match `c49d7cd`.
+The four Enhanced/Clean examples require a separate YAML update to receive #483;
 Standard is unchanged from b3. See the
 [b4 candidate evidence and pending checks](docs/validation/v1.8.md#v180b4-candidate--29-november-2026).
 Before-data and fresh off-instance recovery copies are saved. The approved
@@ -42,6 +42,19 @@ agent rendering, local-time, Now-marker and natural source-refresh checks.
 Standard and settings are retained. PR #484 is squash-merged; publication followed
 six green checks on `119ecc8`. The planned
 **30 November–1 December** live month boundary must record the installed build.
+
+[PR #488](https://github.com/guslund-jpg/electricity-pro/pull/488), merged as
+`112a86e`, fixes monthly stacked-column heights while retaining the filtered
+legend in Swedish/English Enhanced and Enhanced Clean. All four passed scoped
+agent checks with live November values on **30 November / Core 2026.11.3**:
+the components stack correctly, tooltip amounts reconcile with the Enhanced
+table, and the two combined-price entries remain hidden without data.
+The test instance retains the **v1.8.0b4 integration** with this separately
+updated YAML; the fix is not in the published b4 examples. Existing dashboards
+need updated YAML with local customizations retained. Integration code/settings
+and Standard are unchanged. Keep #165 open with demand-charge work paused; the
+month boundary remains pending.
+[Live and local verification record](docs/validation/v1.8.md#monthly-chart-stacking-and-legend--30-november-2026)
 
 The [b3 upgrade/reload/restart and scoped visual checks](docs/validation/v1.8.md#v180b3-candidate--29-november-2026)
 retain their original build and coverage. They do not verify b4. Unvisited
@@ -137,7 +150,8 @@ Before stable **v1.8.0**:
 - Collect beta observations of normal import/cost accumulation, forecasts,
   dashboards, history and daily rollover; resolve release-blocking regressions.
 - Observe the live month boundary with build-specific before/after data; retain
-  the completed b4 lifecycle and separate four-example YAML checks above.
+  the completed b4 lifecycle and separate four-example YAML checks above,
+  including the later #488 chart fix and its dashboard-only configuration delta.
 - Recheck Core support/test-harness availability and run the final candidate's
   automated checks and approved lifecycle verification.
 - Review open export/hardware evidence in #241/#335, including live nonzero and
