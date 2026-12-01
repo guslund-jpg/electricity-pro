@@ -2,7 +2,7 @@
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from statistics import median
 
@@ -46,7 +46,7 @@ def estimate_markup(
             price = Decimal(str(row["price"]))
             if start is None or start.tzinfo is None or not price.is_finite():
                 raise ValueError("Invalid Tibber interval")
-            rows.append((start.astimezone(timezone.utc), price))
+            rows.append((start.astimezone(UTC), price))
         rows.sort()
         if len({start for start, _ in rows}) != len(rows):
             raise ValueError("Duplicate Tibber intervals")
@@ -59,8 +59,8 @@ def estimate_markup(
         intervals = validate_forecast_series(market)
         by_boundary = {
             (
-                item.start.astimezone(timezone.utc),
-                item.end.astimezone(timezone.utc),
+                item.start.astimezone(UTC),
+                item.end.astimezone(UTC),
             ): item
             for item in intervals
         }
