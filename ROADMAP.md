@@ -10,28 +10,37 @@ identifies the stable version. Work on `main` is not
 automatically released or hardware-validated. Release scope and priorities may
 change as testing and source availability improve.
 
-## v1.8.0 — Beta testing
+<!-- markdownlint-disable-next-line MD033 -->
+<a name="v180--beta-testing"></a>
 
+## v1.8.0 — Stable release scope
+
+Stable **v1.8.0** retains the runtime and all six dashboard files of published
 [v1.8.0b5](https://github.com/guslund-jpg/electricity-pro/releases/tag/v1.8.0b5)
-is the published GitHub **pre-release**, released on **1 December 2026** from
-`ecd1ef5` after six green main checks. **v1.7.2 remains the latest stable release.**
-B5 adds #488 stacking, #491/#492 Recorder, #493 forecast-test and #495 rounding
-fixes to b4. All six dashboard examples retain their existing files since #488;
-users need a separate Enhanced/Clean YAML update for the stacking fix.
+(`ecd1ef5`), with a manifest-only version change. The stable publication is
+explicitly approved after final package checks and green release CI. The
+[latest release](https://github.com/guslund-jpg/electricity-pro/releases/latest)
+and [v1.8.0 tag](https://github.com/guslund-jpg/electricity-pro/releases/tag/v1.8.0)
+identify the published artifact; source preparation alone is not publication.
 
-The original b5 candidate (`35a7f22`) passed upgrade/reload/restart on Core
-2026.11.3. The final display fix has **2,828 passing tests on each retained
-Core baseline**, but its live deployment awaits server access. The maintainer
-accepted automated actual-Recorder daily/monthly boundary evidence instead of
-another live b5 rollover. Real export, solar/battery and invoice checks remain
-open and experimental; the newer-Core full-suite gap and existing test
-environments are explicitly retained. Existing incorrect statistics are not
-repaired. [B5 outcomes and limits](docs/validation/v1.8.md#v180b5-candidate--1-december-2026)
+The final b5 package passed installation, configuration checks and live
+rounding verification on **Core 2026.11.3 at 13:37 CET on 1 December**. All 59
+integration hashes matched the published package. Four monthly updates
+reconciled, including the case missed by the old Decimal guard. Original b5
+upgrade/reload/restart and earlier dashboard checks retain their own scopes.
+Daily/monthly Recorder boundaries use accepted automated evidence.
+[Stable outcomes and limits](docs/validation/v1.8.md#stable-v180--1-december-2026)
 
-Before stable v1.8.0, review b5 reports, verify the final display fix live when
-possible and resolve remaining software/frontend findings. Stable publication
-requires its own final approval. Keep #443, #241 and #335 open; #312 and
-demand-charge work remain paused. Retain HA minimum **2026.9.0** and Python 3.14.
+Retain HA minimum **2026.9.0**, Python 3.14 and the current Core/harness/PyYAML
+baselines, with the newer-Core full-suite gap explicit. Real export, solar,
+battery and invoice evidence stays open and experimental in #241/#335. Existing
+incorrect Recorder history is not repaired. #312, #165 demand-charge work and
+PR #487 remains deferred; #476–#478 are after-stable backlog work.
+
+The remaining release execution is package/CI verification, squash merge,
+publication as latest stable and closure of #443. The maintainer has authorized
+these steps. No HA installation, settings or dashboard change is part of this
+release preparation.
 
 **v1.8.0b4**, prepared from `c49d7cd`, combines
 the retained Next inexpensive window activation choices (#472), removal of
@@ -173,23 +182,17 @@ maintainer layout approval. Additional live cases remain follow-ups. Choose and
 copy its
 YAML through the [dashboard guide](examples/dashboards/README.md#enhanced-clean-dashboard).
 
-Before stable **v1.8.0**:
+Stable **v1.8.0** decisions:
 
-- Collect beta observations of normal import/cost accumulation, forecasts,
-  dashboards, history and daily rollover; resolve release-blocking regressions.
-- Retain the completed b4 month-boundary comparison and accepted automated
-  Recorder evidence for #491/#492; identify the new candidate's lifecycle
-  outcomes separately from b4 and the #488 dashboard-only rollout.
-- Run the final candidate's automated checks on the retained Core/harness
-  baselines and its approved HA lifecycle verification when reachable. Keep
-  the accepted newer-Core full-suite gap explicit and #487 deferred.
-- Preserve the accepted real export/hardware/invoice deferrals in #241/#335,
-  experimental labels and recorded software coverage; publication is not a pass.
-- Finalize stable release notes and validation outcomes, then obtain separate
-  approval for the stable release. #312 and demand-charge work remain paused.
+- Code-review follow-ups and blocking b4/b5 defects are resolved; use the tested
+  b5 runtime for stable, with the final version-only package checked separately.
+- Retain each build's actual observations and accepted automated Recorder
+  evidence. Hardware/settlement deferrals remain experimental and open.
+- Final stable publication and closure of #443 are authorized, conditional on
+  successful package and release checks. #312 and demand-charge work stay paused.
 
-Use the [beta checklist and stable-release gates](docs/validation/v1.8.md#before-stable-v180)
-to distinguish required release decisions from open hardware follow-up.
+See the [stable release evidence](docs/validation/v1.8.md#stable-v180--1-december-2026)
+and [completed release decisions](docs/validation/v1.8.md#before-stable-v180).
 
 ## After v1.7.0 — Maintenance direction
 

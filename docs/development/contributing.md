@@ -91,6 +91,22 @@ Core 2026.9 provides Probatio, so validation imports it directly rather than
 using the older Voluptuous name or an action-schema compatibility adapter.
 See the [Home Assistant validation-engine announcement](https://contributors.home-assistant.io/blog/2026/09/30/probatio-validation-engine/).
 
+### v1.8.0 stable review — 1 December 2026
+
+Retain **HA Core 2026.9.0**, Python 3.14, harness **0.13.363 / Core 2026.9.0**
+and **0.13.375 / Core 2026.10.4**, plus the compatible PyYAML range. The stable
+package changes only the manifest version from the tested b5 runtime. The
+maintainer explicitly accepted the newer-Core full-suite gap and automated
+actual-Recorder daily/monthly boundary evidence. Real export/solar/battery/
+invoice follow-ups remain experimental/open. Keep #487 deferred.
+
+Final published b5 (`ecd1ef5`) passed installation/configuration and scoped live
+rounding checks on Core 2026.11.3 at 13:37 CET on 1 December. This extends, not
+rewrites, the original candidate's lifecycle evidence. Run both full suites and
+normal CI on the versioned stable candidate; publication requires six green
+release-commit checks. No Core upgrade or HA deployment is part of this task.
+[Stable evidence](../validation/v1.8.md#stable-v180--1-december-2026)
+
 ### v1.8.0b5 review — 1 December 2026
 
 Retain **HA Core 2026.9.0** and Python 3.14. The Recorder fixes in #491/#492
@@ -109,8 +125,8 @@ another live b5 rollover. Real export/solar/battery/invoice checks stay experime
 The final b5 code passed both full suites (**2,828 tests each**) and six main
 checks before publication from `ecd1ef5`. The original b5 candidate `35a7f22`
 passed upgrade/reload/restart on Core 2026.11.3 after verified recovery copies.
-The final display fix awaits live deployment because access was lost before
-installation. Keep those builds and scopes distinct. See the
+The final display fix subsequently passed live deployment at 13:37 CET on
+1 December after access returned. Keep those builds and scopes distinct. See the
 [verification record](../validation/v1.8.md#v180b5-candidate--1-december-2026).
 
 ### v1.8.0b4 review — 29 November 2026
