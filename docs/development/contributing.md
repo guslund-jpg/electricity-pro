@@ -369,13 +369,17 @@ unused imports can register fixtures; preserve intentional side effects.
 See [Ruff's rule-selection guidance](https://docs.astral.sh/ruff/linter/#rule-selection).
 These checks complement, not replace, pytest.
 
-### Strict type-checking pilot
+<a id="strict-type-checking-pilot"></a>
+
+### Strict type-checking
 
 The **Repository quality** job and local pre-commit hook also run
 `python -m mypy --config-file mypy.ini`. The checker is pinned in
 `requirements-dev.txt`; use Python 3.14 and run from the repository root.
-Do not append file paths to the normal command: the reviewed scope is listed
-once in `mypy.ini`.
+Do not append file paths to the normal command: `mypy.ini` selects the entire
+`custom_components/electricity_pro` package. New modules are discovered
+automatically, without updating a file list. Tests and scripts are outside this
+type-checking scope.
 
 The current strict scope is:
 
@@ -396,11 +400,17 @@ The current strict scope is:
 | `flow_compatibility.py` | Normalized power observations and the supported diagnostic result statuses |
 | `energy_flows.py` | Directional lifetime counters and their persisted state |
 | `export_observation.py` | Accepted export intervals, saved fixed-price selection and transient pricing results |
+| `export_compensation.py` | Signed fixed-price valuation of measured export intervals |
+| `export_price_config.py` | Validated export declarations and saved price-period boundaries |
 | `export_ledger.py` | Scoped export bookings, replay markers and current/closed calendar-period checkpoints |
 | `export_statistics.py` | Checkpointed export sensor values, partial coverage and ordered calendar publication |
 | `export_tracker.py` | Export runtime ownership, compatible checkpoints and ordered acknowledgement callbacks |
 | `flow_sources.py` | Explicit source bindings, normalized readings and freshness checks |
 | `cost_ledger.py` | Observed cost allocation, currency resets and validated persisted totals |
+| `cost_display.py` | Signed display-rounding reconciliation against the gross total |
+| `monthly_cost_archive.py` | Validated monthly cost snapshots, late bookings and durable archive state |
+| `recorder_periods.py` | Shared local-period metadata for Recorder resets |
+| `variable_cost_statistics.py` | Ordered variable-cost publication periods and validated checkpoints |
 | `nordpool.py` | Native action response validation, interval normalization and delivery dates |
 | `forecast.py` | Forecast interval validation, delivery-date cache/publication, complete-day averages and serialization |
 | `calculations.py` | Supplier/effective pricing, VAT conversion and cost arithmetic |
@@ -563,8 +573,8 @@ The remaining explicit `Any` boundaries are deliberate limits of this scope:
 
 These exceptions do not establish that every persisted value is validated. A
 complete typed persistence schema would be separate work. Strict checking covers
-the 43 explicitly listed integration modules, not the tests or whole integration;
-it is not a claim of complete typing or additional manual Home Assistant testing.
+the entire integration package; explicit `Any` boundaries still require runtime
+validation. Passing mypy is not a claim of additional manual Home Assistant testing.
 
 ### Python formatting
 
