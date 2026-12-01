@@ -61,39 +61,32 @@ source requirements and price-component definitions.
 ## Release scope
 
 Use the [latest published release](https://github.com/guslund-jpg/electricity-pro/releases/latest)
-for ordinary installations; **v1.7.2** remains the latest stable release.
-[v1.8.0b5](https://github.com/guslund-jpg/electricity-pro/releases/tag/v1.8.0b5)
-was published on **1 December 2026** from `ecd1ef5` as an opt-in pre-release.
-It includes monthly cost components/charts, four-view dashboards, Enhanced Clean
-in both languages, the native Standard forecast table and experimental
-fixed-price export compensation, plus the post-b4 chart/Recorder/rounding fixes.
-See the [beta scope and upgrade notes](docs/releases/1.8.0.md).
+for ordinary installations. **v1.8.0** combines monthly cost components/charts,
+four-view dashboards, optional Enhanced Clean, the native Standard forecast
+table and experimental fixed-price export compensation. Read the
+[release and upgrade notes](docs/releases/1.8.0.md) for scope and known limits.
 
-The preceding b5 candidate passed upgrade/reload/restart on Core 2026.11.3.
-The final rounding fix passed both full automated suites; its live deployment
-remains pending after the test server became unreachable. Automated Recorder
-period-boundary evidence is accepted; real export, solar/battery and invoice
-checks remain open experimental follow-ups. Existing incorrect Recorder
-statistics are not repaired. Existing Enhanced/Clean dashboards need the updated
-YAML for the stacking fix. See the
-[b5 verification record](docs/validation/v1.8.md#v180b5-candidate--1-december-2026).
+The runtime matches the verified **v1.8.0b5** (`ecd1ef5`) except for the manifest
+version. B5 passed installation, configuration checks and live rounding
+verification on Core 2026.11.3; its preceding candidate also passed reload and
+restart comparisons. Daily/monthly Recorder boundaries have accepted automated
+evidence. Existing incorrect Recorder statistics are not repaired. See the
+[release evidence](docs/validation/v1.8.md#stable-v180--1-december-2026).
 
-The stable version's [v1.7.2 notes](docs/releases/1.7.2.md) remain
-available. **Home Assistant Core 2026.9.0 or newer is required.**
+**Home Assistant Core 2026.9.0 or newer is required.** A source version on `main`
+can precede publication; GitHub releases and their tags identify what is
+available through HACS. Earlier [v1.7.2 notes](docs/releases/1.7.2.md) remain available.
 
-A source version on `main` can precede publication. GitHub releases and their
-tags identify what has actually been published; the source version alone does
-not make an update available through HACS.
+Existing dashboards need separately copied YAML, with local entity IDs and
+scales retained. Standard uses built-in HA cards; Enhanced and Enhanced Clean
+require Mushroom and ApexCharts Card. An integration upgrade does not rewrite
+your dashboards.
 
 Optional production/export/household sources and compatibility diagnostics remain
-**experimental / not hardware-verified**. Synthetic validation does not establish
-real solar or battery compatibility. Fixed-price export compensation is a partial
-estimate, kept separate from import costs and not reconciled against supplier
-bills. Battery control, calculated site balance and demand-charge estimates are
-outside this beta.
-
-Documentation on `main` may move ahead of the stable release. Use tagged releases
-for ordinary installations and a separate test installation for development code.
+**experimental / not hardware-verified**. Fixed-price export compensation is a
+partial estimate, separate from import costs and not reconciled against supplier
+bills. Real export, solar/battery and invoice checks remain open. Battery control,
+calculated site balance and demand-charge estimates are outside this release.
 
 ## Features
 

@@ -276,7 +276,7 @@ Standard uses native Tile cards; Enhanced and Clean use Mushroom cards.
 SVG previews do not show the new optional cards. On 21 November 2026 the
 maintainer checked known-zero daily/monthly amounts, coverage notes and More info
 with history in all four variants on Core 2026.11.2. Nonzero/signed and missing-data
-UI states remain automated evidence. See the [beta validation record](../../docs/validation/v1.8.md).
+UI states remain automated evidence. See the [v1.8.0 validation record](../../docs/validation/v1.8.md).
 
 ## Card requirements
 
@@ -402,8 +402,7 @@ Copy the updated YAML into existing dashboards to apply these changes.
 
 ## Enhanced Clean dashboard
 
-Enhanced Clean is an additional option for comparing a quieter interface during
-the v1.8.0 beta. Standard and Enhanced remain available with their context notes.
+Enhanced Clean is an additional option for a quieter interface in v1.8.0. Standard and Enhanced remain available with their context notes.
 Create a separate dashboard from the Clean YAML in the
 [language table](#language-versions) to compare the two Enhanced variants.
 

@@ -4,6 +4,35 @@
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-01
+
+Stable release of the v1.8 beta series. Integration behaviour and all six
+dashboard examples match published **v1.8.0b5** (`ecd1ef5`); only the integration
+manifest version changes. See the [release and upgrade notes](docs/releases/1.8.0.md).
+
+### Added and changed
+
+- Itemized monthly variable/fixed costs, separate known VAT, reconciled rounding
+  rows, a durable monthly archive and stacked Enhanced monthly charts.
+- Four-view Swedish/English Standard and Enhanced dashboards, plus optional
+  Enhanced Clean. Standard uses built-in HA cards, including a local-time
+  forecast table and six-/24-hour power history. Existing dashboards need
+  separately copied YAML; integration updates do not replace them.
+- Experimental fixed-price export compensation with validated price periods,
+  persistent interval booking and separate daily/monthly sensors and coverage.
+- Reviewed state ownership, configuration paths, Swedish/error translations,
+  sensor registration and quality checks from the completed code reviews.
+
+### Fixed and retained
+
+- Recorder period resets, late closing-month component bookings, monthly chart
+  stacking and intermittent rounding rows, as verified during b4/b5 hardening.
+- Preserve settings, entity identities, Good Time automations, saved formats and
+  existing history. Incorrect historical Recorder sums are not repaired.
+- Retain HA minimum **2026.9.0**, both current test baselines and the accepted
+  newer-Core full-suite gap. Real export/solar/battery/invoice checks remain open
+  experimental follow-ups. Demand-charge work and #312 remain paused.
+
 <!-- markdownlint-disable-next-line MD033 -->
 <a name="180b5---unreleased"></a>
 
@@ -14,7 +43,8 @@ from `ecd1ef5` after six green main checks. **v1.7.2 remains the latest stable
 release.** Automated Recorder daily/monthly boundary evidence is accepted;
 real export/solar/battery/invoice follow-ups stay experimental and open.
 The preceding b5 candidate passed HA lifecycle checks; the final display fix
-has automated coverage and awaits live deployment after server access returns.
+has automated coverage and passed live deployment on Core 2026.11.3 at
+13:37 CET on 1 December.
 See the [b5 verification record](docs/validation/v1.8.md#v180b5-candidate--1-december-2026).
 
 ### Changed
