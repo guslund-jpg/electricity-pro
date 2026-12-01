@@ -62,24 +62,21 @@ source requirements and price-component definitions.
 
 Use the [latest published release](https://github.com/guslund-jpg/electricity-pro/releases/latest)
 for ordinary installations; **v1.7.2** remains the latest stable release.
-[v1.8.0b4](https://github.com/guslund-jpg/electricity-pro/releases/tag/v1.8.0b4)
-was published on 29 November 2026 as an opt-in pre-release, with monthly cost
-components and charts, four-view dashboards, optional Enhanced Clean in both
-languages, a native Standard forecast table and optional fixed-price export
-compensation estimates.
+[v1.8.0b5](https://github.com/guslund-jpg/electricity-pro/releases/tag/v1.8.0b5)
+was published on **1 December 2026** from `ecd1ef5` as an opt-in pre-release.
+It includes monthly cost components/charts, four-view dashboards, Enhanced Clean
+in both languages, the native Standard forecast table and experimental
+fixed-price export compensation, plus the post-b4 chart/Recorder/rounding fixes.
 See the [beta scope and upgrade notes](docs/releases/1.8.0.md).
-**v1.8.0b4**, prepared from `c49d7cd` and published from `119ecc8`, combines the
-post-b3 fixes and the Enhanced/Enhanced Clean forecast gaps and 60-hour window.
-Its [candidate record](docs/validation/v1.8.md#v180b4-candidate--29-november-2026)
-records completed HA lifecycle verification, the separate YAML rollout and
-pre-release publication after green GitHub checks.
 
-**Next candidate: v1.8.0b5, not yet published.** It includes the monthly chart
-stacking fix and the Recorder period-reset/late-booking fixes, with unchanged
-HA minimum and experimental hardware limits. Existing incorrect Recorder
-statistics are not repaired. The new candidate's HA lifecycle checks remain
-pending while the test server is unreachable. See the
-[b5 preparation record](docs/validation/v1.8.md#v180b5-candidate--1-december-2026).
+The preceding b5 candidate passed upgrade/reload/restart on Core 2026.11.3.
+The final rounding fix passed both full automated suites; its live deployment
+remains pending after the test server became unreachable. Automated Recorder
+period-boundary evidence is accepted; real export, solar/battery and invoice
+checks remain open experimental follow-ups. Existing incorrect Recorder
+statistics are not repaired. Existing Enhanced/Clean dashboards need the updated
+YAML for the stacking fix. See the
+[b5 verification record](docs/validation/v1.8.md#v180b5-candidate--1-december-2026).
 
 The stable version's [v1.7.2 notes](docs/releases/1.7.2.md) remain
 available. **Home Assistant Core 2026.9.0 or newer is required.**

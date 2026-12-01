@@ -12,27 +12,26 @@ change as testing and source availability improve.
 
 ## v1.8.0 — Beta testing
 
-**Next candidate: v1.8.0b5, not yet published.** It packages #488, #491/#492
-and the forecast-test stabilization in #493. Its integration files match
-`a8dba9f` except for the manifest version; all six dashboard examples retain
-the same YAML. Offline candidate checks and the unavailable HA lifecycle
-steps are recorded in the [b5 preparation record](docs/validation/v1.8.md#v180b5-candidate--1-december-2026).
+[v1.8.0b5](https://github.com/guslund-jpg/electricity-pro/releases/tag/v1.8.0b5)
+is the published GitHub **pre-release**, released on **1 December 2026** from
+`ecd1ef5` after six green main checks. **v1.7.2 remains the latest stable release.**
+B5 adds #488 stacking, #491/#492 Recorder, #493 forecast-test and #495 rounding
+fixes to b4. All six dashboard examples retain their existing files since #488;
+users need a separate Enhanced/Clean YAML update for the stacking fix.
 
-On **1 December**, the maintainer accepted automated Recorder month-boundary
-evidence after #491/#492, retained both current test environments and accepted
-the newer-Core full-suite gap. Real export, solar/battery and invoice checks
-remain open experimental follow-ups. Prepare the next beta offline while the
-test server is unreachable; its new before-data, backups and HA lifecycle
-checks remain pending. [Decisions and limits](docs/validation/v1.8.md#accepted-v18-validation-decisions--1-december-2026)
+The original b5 candidate (`35a7f22`) passed upgrade/reload/restart on Core
+2026.11.3. The final display fix has **2,828 passing tests on each retained
+Core baseline**, but its live deployment awaits server access. The maintainer
+accepted automated actual-Recorder daily/monthly boundary evidence instead of
+another live b5 rollover. Real export, solar/battery and invoice checks remain
+open and experimental; the newer-Core full-suite gap and existing test
+environments are explicitly retained. Existing incorrect statistics are not
+repaired. [B5 outcomes and limits](docs/validation/v1.8.md#v180b5-candidate--1-december-2026)
 
-[v1.8.0b4](https://github.com/guslund-jpg/electricity-pro/releases/tag/v1.8.0b4)
-is the published GitHub **pre-release**, released on **29 November 2026** from
-`119ecc8`. It includes the review fixes, shared Effective Price and updated
-Enhanced/Clean forecast presentation. **v1.7.2 remains the latest stable release.**
-The first beta, [v1.8.0b1](https://github.com/guslund-jpg/electricity-pro/releases/tag/v1.8.0b1),
-was published on **21 November 2026**, from `b74f02c`, after green `main` checks.
-Retain Home Assistant Core **2026.9.0** and Python 3.14 as the minimum after the
-[release review](docs/releases/1.8.0.md).
+Before stable v1.8.0, review b5 reports, verify the final display fix live when
+possible and resolve remaining software/frontend findings. Stable publication
+requires its own final approval. Keep #443, #241 and #335 open; #312 and
+demand-charge work remain paused. Retain HA minimum **2026.9.0** and Python 3.14.
 
 **v1.8.0b4**, prepared from `c49d7cd`, combines
 the retained Next inexpensive window activation choices (#472), removal of
@@ -58,7 +57,7 @@ six green checks on `119ecc8`. The planned
 evidence on b4. It exposed Recorder period-reset and late closing-booking
 issues. The reset metadata and dated closing-booking fixes have local
 Recorder coverage, accepted as month-boundary evidence on 1 December. A later
-candidate's upgrade/reload/restart checks remain pending. Existing incorrect
+candidate's recorded lifecycle evidence and final-package limits are linked above. Existing incorrect
 statistics will not be repaired.
 [Findings and scope](docs/validation/v1.8.md#recorder-month-boundary-findings--1-december-2026)
 
@@ -68,8 +67,8 @@ legend in Swedish/English Enhanced and Enhanced Clean. All four passed scoped
 agent checks with live November values on **30 November / Core 2026.11.3**:
 the components stack correctly, tooltip amounts reconcile with the Enhanced
 table, and the two combined-price entries remain hidden without data.
-The test instance retains the **v1.8.0b4 integration** with this separately
-updated YAML; the fix is not in the published b4 examples. Existing dashboards
+That dashboard-only verification retained the **v1.8.0b4 integration**
+with separately updated YAML; the fix is not in the published b4 examples. Existing dashboards
 need updated YAML with local customizations retained. Integration code/settings
 and Standard are unchanged. Keep #165 open with demand-charge work paused;
 the later month-boundary findings and automated-evidence decision are linked
