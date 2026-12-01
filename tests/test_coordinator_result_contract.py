@@ -2,7 +2,7 @@
 
 from contextlib import ExitStack
 from dataclasses import FrozenInstanceError, fields, is_dataclass, replace
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from enum import Enum
 import json
@@ -376,6 +376,9 @@ def test_result_schema_retains_snapshot_types():
     updates = get_type_hints(_DataUpdates)
     results = get_type_hints(IntegrationResults)
     expected = {
+        "energy_month_start": date | None,
+        "cost_day_start": date | None,
+        "cost_month_start": date | None,
         "current_energy": Decimal | None,
         "current_effective_price": Decimal | None,
         "current_energy_unit": str | None,
@@ -411,7 +414,7 @@ def test_result_schema_retains_snapshot_types():
         "household_priced_energy_month": Decimal | None,
         "household_missing_fees": tuple[str, ...],
     }
-    assert len(updates) == len(results) == 34
+    assert len(updates) == len(results) == 37
     assert results == expected
     assert updates.keys() == expected.keys()
     assert sum(updates[name] != results[name] for name in updates) == 10

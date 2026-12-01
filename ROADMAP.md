@@ -41,7 +41,11 @@ Core **2026.11.3**. The separately updated four Enhanced/Clean examples passed
 agent rendering, local-time, Now-marker and natural source-refresh checks.
 Standard and settings are retained. PR #484 is squash-merged; publication followed
 six green checks on `119ecc8`. The planned
-**30 November–1 December** live month boundary must record the installed build.
+**30 November–1 December** live month boundary now has read-only before/after
+evidence on b4. It exposed Recorder period-reset and late closing-booking
+issues; the release gate remains open until the fixes are verified on a later
+candidate. Existing incorrect statistics will not be repaired.
+[Findings and scope](docs/validation/v1.8.md#recorder-month-boundary-findings--1-december-2026)
 
 [PR #488](https://github.com/guslund-jpg/electricity-pro/pull/488), merged as
 `112a86e`, fixes monthly stacked-column heights while retaining the filtered

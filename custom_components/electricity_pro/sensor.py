@@ -1263,6 +1263,24 @@ class ElectricityProSensor(ElectricityProNamedSensor):
         return self.entity_description.native_unit_of_measurement
 
     @property
+    def last_reset(self) -> datetime | None:
+        """Pair a value with its own calendar cycle, retaining signed amounts."""
+        results = self.coordinator.data.results
+        period_start = None
+        match self.entity_description.key:
+            case "energy_this_month":
+                period_start = results.energy_month_start
+            case "cost_today" | "total_cost_today":
+                period_start = results.cost_day_start
+            case (
+                "cost_this_month"
+                | "total_cost_this_month"
+                | "total_supplier_cost_this_month"
+            ):
+                period_start = results.cost_month_start
+        return self.coordinator.recorder_period_baseline.reset_at(period_start)
+
+    @property
     def available(self) -> bool:
         """Return whether the sensor is available."""
         return super().available and self.entity_description.available_fn(

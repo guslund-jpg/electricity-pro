@@ -119,6 +119,7 @@ from .data import (
     ProviderSnapshot,
 )
 from .provider import ElectricityProEntityProvider
+from .recorder_periods import RecorderPeriodBaseline
 from .settings import resolve_settings
 from .statistics_engine import (
     CalendarPeriod,
@@ -147,6 +148,7 @@ from .workday import async_get_non_working_dates
 _LOGGER = logging.getLogger(__name__)
 _VARIABLE_COST_STATISTICS = "variable_cost_statistics"
 _MONTHLY_VARIABLE_COST_ARCHIVE = "monthly_variable_cost_archive"
+_RECORDER_PERIOD_BASELINE = "recorder_period_baseline"
 
 
 class _StatisticsStore(Store[dict[str, Any]]):
@@ -178,6 +180,9 @@ class _DataUpdates(TypedDict, total=False):
     peak_power_time_today: datetime | None
     energy_this_month: Decimal | None
     energy_this_month_unit: str | None
+    energy_month_start: date | None
+    cost_day_start: date | None
+    cost_month_start: date | None
     household_cost_today: Decimal | None
     household_cost_this_month: Decimal | None
     household_cost_unit: str | None
@@ -296,6 +301,9 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
         ] = {}
         self.flow_compatibility: _FlowCompatibilityAttributes = {"status": "disabled"}
         self._local_timezone = dt_util.get_default_time_zone()
+        self.recorder_period_baseline = RecorderPeriodBaseline(
+            dt_util.now().astimezone(self._local_timezone).date(), self._local_timezone
+        )
         self._export_tracker = ExportTracker(self._local_timezone, dt_util.utcnow)
         self.export_statistics_signal = f"{DOMAIN}_{entry.entry_id}_export_statistics"
         self._provider = ElectricityProEntityProvider(
@@ -979,6 +987,14 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
         """Register existing sections in their original load and dump order."""
         return (
             StatisticsComponent(
+                (_RECORDER_PERIOD_BASELINE,),
+                self._restore_recorder_period_baseline,
+                lambda: {
+                    _RECORDER_PERIOD_BASELINE: self.recorder_period_baseline.as_dict()
+                },
+                "Ignoring invalid Recorder period baseline",
+            ),
+            StatisticsComponent(
                 ("export_ledger", "export_statistics"),
                 self._restore_export_checkpoint,
                 self._export_tracker.as_dict,
@@ -1110,6 +1126,13 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
                 },
                 "Ignoring invalid persisted adaptive price history",
             ),
+        )
+
+    def _restore_recorder_period_baseline(self, stored: Checkpoint) -> None:
+        self.recorder_period_baseline = RecorderPeriodBaseline.from_dict(
+            stored[_RECORDER_PERIOD_BASELINE],
+            self._local_timezone,
+            dt_util.now().astimezone(self._local_timezone).date(),
         )
 
     def _restore_export_checkpoint(self, stored: Checkpoint) -> None:
@@ -1287,7 +1310,10 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
         )
 
         now = dt_util.now().astimezone(self._local_timezone)
-        updates: _DataUpdates = {}
+        updates: _DataUpdates = {
+            "cost_day_start": now.date(),
+            "cost_month_start": now.date().replace(day=1),
+        }
         should_save = self._read_flows(now)
 
         if self._provider.energy_source_is_lifetime_total:
@@ -1362,6 +1388,7 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
                 now,
             )
             updates["energy_this_month_unit"] = UnitOfEnergy.KILO_WATT_HOUR
+            updates["energy_month_start"] = now.date().replace(day=1)
             should_save = True
 
         cost = inputs.readings.external_cost_today

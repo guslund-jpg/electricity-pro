@@ -6,6 +6,10 @@
 
 ### Fixed
 
+- Preserve Recorder's running sums when monthly import energy and daily/monthly
+  cost estimates reset. Keep signed costs and existing entity identities, and
+  checkpoint the reset-contract start so upgrades/restarts do not recount the
+  current balance. Existing statistics are left unchanged.
 - Correct monthly stacked-column heights in Swedish/English Enhanced and
   Enhanced Clean when entire cost components lack data. Preserve aligned
   monthly gaps and known zero/negative amounts, while hiding empty legend

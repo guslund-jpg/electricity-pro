@@ -23,6 +23,7 @@ from tests.test_monthly_energy_recovery import make_entry
 @pytest.mark.parametrize(
     "key,invalid",
     [
+        ("recorder_period_baseline", None),
         ("local_costs", {}),
         ("local_costs", None),
         ("monthly_variable_cost_archive", None),
