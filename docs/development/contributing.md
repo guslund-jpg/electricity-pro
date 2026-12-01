@@ -350,13 +350,26 @@ The explicit baseline is:
 - `F`: Pyflakes checks, including unused imports/locals and undefined names;
 - `C901`: function complexity above **20**, configured once through
   `[lint.mccabe] max-complexity = 20` in `ruff.toml`; and
-- `B905`: every `zip()` call must specify its `strict` length contract.
+- `B`: the stable flake8-bugbear family, including `B905`'s explicit `zip()`
+  length contracts.
 
 The ceiling applies to all three source directories, including test fixtures
 and helper functions. The normal local command, pre-commit and Repository quality
 CI use the same configuration; no extra CI-only rule selection or threshold is
 needed. A function at 20 passes; one at 21 fails the lint check. Lowering the
 ceiling further is a separate reviewed change.
+
+The B family checks common programming pitfalls, such as a mutable default list
+that accidentally retains values between calls (`B006`), functions that capture
+a loop variable's final value (`B023`), and jumps from `finally` blocks that can
+silence exceptions (`B012`). These checks help prevent mistakes; they do not prove
+that a flagged construct is unintended or that passing code is correct.
+See Ruff's [B006](https://docs.astral.sh/ruff/rules/mutable-argument-default/) and
+[B023](https://docs.astral.sh/ruff/rules/function-uses-loop-variable/) explanations.
+
+The same B rules apply to integration code, tests and scripts. Ordinary test
+assertions remain allowed; no blanket test exceptions are needed. Use the pinned
+Ruff version with preview disabled, and review additional rule families separately.
 
 After the coordinator/persistence and CostLedger refactors (#455–#457), production
 code already met this ceiling. Before enabling C901, the remaining test helpers
