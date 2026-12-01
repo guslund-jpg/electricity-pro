@@ -101,7 +101,7 @@ the forecast-test stabilization in #493 changes no production code.
 The maintainer explicitly retained the existing environments: harness
 **0.13.363 / Core 2026.9.0** and **0.13.375 / Core 2026.10.4**, with the newer-Core
 full-suite gap accepted for this release. Keep the compatible PyYAML range and
-#487's dependency-conflict deferral; no harness or dependency upgrade is made.
+PR #487's dependency-conflict deferral; no harness or dependency upgrade is made.
 Automated Recorder month-boundary evidence is accepted instead of another live
 month rollover. Real export/solar/battery/invoice checks stay experimental/open.
 
