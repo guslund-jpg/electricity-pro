@@ -351,8 +351,9 @@ The explicit baseline is:
 - `C901`: function complexity above **20**, configured once through
   `[lint.mccabe] max-complexity = 20` in `ruff.toml`;
 - `B`: the stable flake8-bugbear family, including `B905`'s explicit `zip()`
-  length contracts; and
-- `UP017`: use the standard library's `datetime.UTC` alias for `datetime.timezone.utc`.
+  length contracts;
+- `UP017`: use the standard library's `datetime.UTC` alias for `datetime.timezone.utc`; and
+- `UP035`: replace deprecated standard-library imports for the configured Python target.
 
 The ceiling applies to all three source directories, including test fixtures
 and helper functions. The normal local command, pre-commit and Repository quality
@@ -377,6 +378,11 @@ to the same timezone object, preserving instants and offset conversions. Keep
 other uses of `timezone`, such as the `timezone(timedelta(hours=2))` constructor
 used to test matching timestamps with different offsets. See
 [Ruff's UP017 explanation](https://docs.astral.sh/ruff/rules/datetime-timezone-utc/).
+
+UP035 uses the same scope. Import `Callable` from `collections.abc`, preserving
+the existing callback signatures and `GridFeeAt` alias. Keep unrelated imports,
+such as `Literal`, in `typing`. See
+[Ruff's UP035 explanation](https://docs.astral.sh/ruff/rules/deprecated-import/).
 Review other UP rules separately.
 
 After the coordinator/persistence and CostLedger refactors (#455–#457), production
