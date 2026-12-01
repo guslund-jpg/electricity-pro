@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Isolate manually driven forecast-clock tests from periodic callbacks and add
+  a separate real Home Assistant timer test for quiet late-publication retries
+  and cached success. Production scheduling and pricing are unchanged.
+
 ### Fixed
 
 - Include late previous-month cost slices in component Recorder statistics from

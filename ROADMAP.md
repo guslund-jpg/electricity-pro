@@ -12,6 +12,13 @@ change as testing and source availability improve.
 
 ## v1.8.0 — Beta testing
 
+On **1 December**, the maintainer accepted automated Recorder month-boundary
+evidence after #491/#492, retained both current test environments and accepted
+the newer-Core full-suite gap. Real export, solar/battery and invoice checks
+remain open experimental follow-ups. Prepare the next beta offline while the
+test server is unreachable; its new before-data, backups and HA lifecycle
+checks remain pending. [Decisions and limits](docs/validation/v1.8.md#accepted-v18-validation-decisions--1-december-2026)
+
 [v1.8.0b4](https://github.com/guslund-jpg/electricity-pro/releases/tag/v1.8.0b4)
 is the published GitHub **pre-release**, released on **29 November 2026** from
 `119ecc8`. It includes the review fixes, shared Effective Price and updated
@@ -44,8 +51,9 @@ six green checks on `119ecc8`. The planned
 **30 November–1 December** live month boundary now has read-only before/after
 evidence on b4. It exposed Recorder period-reset and late closing-booking
 issues. The reset metadata and dated closing-booking fixes have local
-Recorder coverage; the release gate remains open until a later candidate is
-verified. Existing incorrect statistics will not be repaired.
+Recorder coverage, accepted as month-boundary evidence on 1 December. A later
+candidate's upgrade/reload/restart checks remain pending. Existing incorrect
+statistics will not be repaired.
 [Findings and scope](docs/validation/v1.8.md#recorder-month-boundary-findings--1-december-2026)
 
 [PR #488](https://github.com/guslund-jpg/electricity-pro/pull/488), merged as
@@ -57,8 +65,9 @@ table, and the two combined-price entries remain hidden without data.
 The test instance retains the **v1.8.0b4 integration** with this separately
 updated YAML; the fix is not in the published b4 examples. Existing dashboards
 need updated YAML with local customizations retained. Integration code/settings
-and Standard are unchanged. Keep #165 open with demand-charge work paused; the
-month boundary remains pending.
+and Standard are unchanged. Keep #165 open with demand-charge work paused;
+the later month-boundary findings and automated-evidence decision are linked
+above.
 [Live and local verification record](docs/validation/v1.8.md#monthly-chart-stacking-and-legend--30-november-2026)
 
 [PR #486](https://github.com/guslund-jpg/electricity-pro/pull/486), merged as
@@ -163,15 +172,14 @@ Before stable **v1.8.0**:
 
 - Collect beta observations of normal import/cost accumulation, forecasts,
   dashboards, history and daily rollover; resolve release-blocking regressions.
-- Observe the live month boundary with build-specific before/after data; retain
-  the completed b4 lifecycle and separate four-example YAML checks above,
-  including the later #488 chart fix and its dashboard-only configuration delta.
-- Recheck Core support/test-harness availability and run the final candidate's
-  automated checks and approved lifecycle verification. Revisit #487's PyYAML
-  conflict when compatible harness/Core pins are available.
-- Review open export/hardware evidence in #241/#335, including live nonzero and
-  signed compensation, partial coverage and month rollover. Record any accepted
-  deferrals explicitly and retain experimental labels; publication is not a pass.
+- Retain the completed b4 month-boundary comparison and accepted automated
+  Recorder evidence for #491/#492; identify the new candidate's lifecycle
+  outcomes separately from b4 and the #488 dashboard-only rollout.
+- Run the final candidate's automated checks on the retained Core/harness
+  baselines and its approved HA lifecycle verification when reachable. Keep
+  the accepted newer-Core full-suite gap explicit and #487 deferred.
+- Preserve the accepted real export/hardware/invoice deferrals in #241/#335,
+  experimental labels and recorded software coverage; publication is not a pass.
 - Finalize stable release notes and validation outcomes, then obtain separate
   approval for the stable release. #312 and demand-charge work remain paused.
 
