@@ -349,9 +349,10 @@ The explicit baseline is:
 - `E9`: runtime/syntax-related errors;
 - `F`: Pyflakes checks, including unused imports/locals and undefined names;
 - `C901`: function complexity above **20**, configured once through
-  `[lint.mccabe] max-complexity = 20` in `ruff.toml`; and
+  `[lint.mccabe] max-complexity = 20` in `ruff.toml`;
 - `B`: the stable flake8-bugbear family, including `B905`'s explicit `zip()`
-  length contracts.
+  length contracts; and
+- `UP017`: use the standard library's `datetime.UTC` alias for `datetime.timezone.utc`.
 
 The ceiling applies to all three source directories, including test fixtures
 and helper functions. The normal local command, pre-commit and Repository quality
@@ -370,6 +371,13 @@ See Ruff's [B006](https://docs.astral.sh/ruff/rules/mutable-argument-default/) a
 The same B rules apply to integration code, tests and scripts. Ordinary test
 assertions remain allowed; no blanket test exceptions are needed. Use the pinned
 Ruff version with preview disabled, and review additional rule families separately.
+
+UP017 applies to the same three source directories. `UTC` and `timezone.utc` refer
+to the same timezone object, preserving instants and offset conversions. Keep
+other uses of `timezone`, such as the `timezone(timedelta(hours=2))` constructor
+used to test matching timestamps with different offsets. See
+[Ruff's UP017 explanation](https://docs.astral.sh/ruff/rules/datetime-timezone-utc/).
+Review other UP rules separately.
 
 After the coordinator/persistence and CostLedger refactors (#455–#457), production
 code already met this ceiling. Before enabling C901, the remaining test helpers

@@ -1,6 +1,6 @@
 """Safeguards for the optional, confirmed Tibber forecast addition."""
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 from decimal import Decimal
 from unittest.mock import AsyncMock, patch
 
@@ -26,7 +26,7 @@ from custom_components.electricity_pro.markup_estimate import (
     estimate_markup,
 )
 
-NOW = datetime(2026, 9, 25, 12, tzinfo=timezone.utc)
+NOW = datetime(2026, 9, 25, 12, tzinfo=UTC)
 
 
 @pytest.mark.parametrize("options", [False, True])
