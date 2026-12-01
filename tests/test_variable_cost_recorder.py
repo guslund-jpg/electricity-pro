@@ -27,7 +27,7 @@ from custom_components.electricity_pro.const import DOMAIN
 from custom_components.electricity_pro.coordinator import ElectricityProCoordinator
 from custom_components.electricity_pro.cost_ledger import (
     CostLedger,
-    VariableCostSummary,
+    VariableCostBooking,
 )
 from custom_components.electricity_pro.pricing import (
     EffectivePriceBreakdown,
@@ -130,10 +130,14 @@ def test_checkpoint_keeps_pending_months_in_publication_order():
     before = (DECEMBER - timedelta(minutes=1)).astimezone(timezone)
     after = DECEMBER.astimezone(timezone)
     for instant, amount in ((before, Decimal(2)), (after, Decimal(4))):
-        booked = VariableCostSummary(
-            instant, amount / 2, amount, ((component, amount),)
+        booked = VariableCostBooking(
+            instant,
+            instant + timedelta(seconds=1),
+            "SEK",
+            amount / 2,
+            ((component, amount),),
         )
-        history.update(instant, "SEK", rate, None, booked)
+        history.update(instant, "SEK", rate, (booked,))
 
     restored = VariableCostHistory()
     restored.restore(history.as_list())
@@ -239,17 +243,23 @@ async def test_variable_cost_sum_through_month_boundary_and_core_restart(
         assert november_cycle["last_reset"] == NOVEMBER.timestamp()
         coordinator._async_daily_rollover(dt_util.now())
         await coordinator._async_save_statistics()
-        assert Decimal(hass.states.get(ENTITY).state) == 0
+        # The last open meter interval still includes November. Do not publish
+        # December until its previous-month fraction can be closed in order.
+        assert Decimal(hass.states.get(ENTITY).state) == 3
+        assert hass.states.get(ENTITY).attributes["last_reset"] == NOVEMBER.isoformat()
 
         freezer.move_to(DECEMBER + timedelta(minutes=1))
         set_energy(hass, 104)
         await hass.async_block_till_done()
         await coordinator._async_save_statistics()
+        await hass.async_block_till_done()
+        # Acknowledge both the amended closing snapshot and the new cycle.
+        await coordinator._async_save_statistics()
         freezer.move_to(DECEMBER + timedelta(minutes=5))
         await compile_period(hass, DECEMBER)
         first_december = await recorded(hass, DECEMBER)
         # One minute of the four-minute interval lies in the new month.
-        assert (first_december["state"], first_december["sum"]) == (-0.25, 2.75)
+        assert (first_december["state"], first_december["sum"]) == (-0.25, 2)
         assert first_december["last_reset"] == DECEMBER.timestamp()
 
     freezer.move_to(DECEMBER + timedelta(minutes=54))
@@ -292,7 +302,8 @@ async def test_variable_cost_sum_through_month_boundary_and_core_restart(
         freezer.move_to(DECEMBER + timedelta(hours=1))
         await compile_period(hass, DECEMBER + timedelta(minutes=55))
         last = await recorded(hass, DECEMBER, "hour")
-        assert (last["state"], last["sum"]) == (-2.25, 0.75)
+        assert (last["state"], last["sum"]) == (-2.25, 0)
+        assert last["sum"] == float(november_after.total + december_after.total)
         assert last["last_reset"] == DECEMBER.timestamp()
         assert (
             await recorded(hass, DECEMBER - timedelta(hours=1), "hour")

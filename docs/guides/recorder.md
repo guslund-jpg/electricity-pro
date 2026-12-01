@@ -137,6 +137,13 @@ baseline; a missing, invalid or differently zoned baseline starts conservatively
 from the current local date. Existing saved sections and Recorder history remain
 intact. Previously incorrect statistics are not recalculated or repaired.
 
-Late interval booking across a month boundary is a separate concern: the final
-previous-month cost must also reach the component statistics. Reset metadata
-alone does not supply that missing booking.
+The monthly archive and component statistics consume the same dated, signed
+cost bookings from each observed interval. If an open meter interval spans
+midnight, component statistics retain the closing cycle until the interval is
+booked or exceeds the existing 15-minute pricing limit. The final previous-month
+amount is checkpointed and published before the next reset. Failed writes keep
+both snapshots pending; reload/restart replays them in order without rebuilding
+old bookings. Longer or unavailable-source gaps remain unpriced. A current-month
+component sensor can therefore lag midnight while the closing interval is pending.
+Recorder timestamps still follow publication time; the logical month is carried
+by `last_reset`. The calendar archive remains the source for monthly charts.
