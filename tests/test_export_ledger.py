@@ -3,7 +3,7 @@
 from copy import deepcopy
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
-from decimal import Decimal
+from decimal import Decimal, Overflow, localcontext
 import json
 from unittest.mock import patch
 from zoneinfo import ZoneInfo
@@ -86,6 +86,83 @@ def test_unpriced_interval_is_consumed_and_cannot_be_repriced_later():
     restored = ExportLedger.from_dict(ledger.as_dict())
     assert not restored.record(interval(), 0)
     assert restored.today == ledger.today
+
+
+@pytest.mark.parametrize(
+    ("changes", "generation"),
+    [
+        ({"end": END.replace(tzinfo=None)}, 0),
+        ({}, True),
+        ({"amount": Decimal("NaN")}, 0),
+        ({"amount": None}, 0),
+        ({"priced_kwh": Decimal(4)}, 0),
+        ({"components": ()}, 0),
+        ({"exported_kwh": Decimal(-1)}, 0),
+    ],
+    ids=[
+        "naive",
+        "generation",
+        "nonfinite",
+        "unpriced",
+        "coverage",
+        "scope",
+        "negative",
+    ],
+)
+def test_rejected_booking_preserves_balances_and_does_not_consume_interval(
+    changes, generation
+):
+    ledger = ledger_at()
+    assert ledger.record(interval(rate="-0.20"), 0)
+    saved = ledger.as_dict()
+    candidate = interval(CHANGE, END, "3")
+
+    assert not ledger.record(replace(candidate, **changes), generation)
+    assert ledger.as_dict() == saved
+    assert ledger.record(candidate, 0)
+    assert ledger.today.observed_kwh == 5
+    assert ledger.today.amounts[0].amount == Decimal("1.10")
+    checkpoint = json.loads(json.dumps(ledger.as_dict()))
+    restored = ExportLedger.from_dict(checkpoint)
+    assert not restored.record(candidate, 0)
+    assert restored.as_dict() == checkpoint
+
+
+@pytest.mark.parametrize("priced", [True, False], ids=["amount", "observed-energy"])
+@pytest.mark.parametrize("trap_overflow", [True, False], ids=["trapped", "nonfinite"])
+def test_monthly_overflow_cannot_partially_commit_day_or_replay_marker(
+    priced, trap_overflow
+):
+    ledger = ledger_at()
+    assert ledger.record(
+        interval(energy="2" if priced else "900", rate="450" if priced else None), 0
+    )
+    tomorrow = START + timedelta(days=1)
+    assert ledger.advance(tomorrow)
+    saved = ledger.as_dict()
+    candidate = interval(
+        tomorrow,
+        tomorrow + timedelta(minutes=5),
+        energy="2" if priced else "200",
+        rate="100" if priced else None,
+    )
+    with localcontext() as context:
+        context.Emax = 2
+        context.traps[Overflow] = trap_overflow
+        assert not ledger.record(candidate, 0)
+    assert ledger.as_dict() == saved
+
+    assert ledger.record(candidate, 0)
+    if priced:
+        assert ledger.today.amounts[0].amount == 200
+        assert ledger.this_month.amounts[0].amount == 1100
+    else:
+        assert ledger.today.observed_kwh == 200
+        assert ledger.this_month.observed_kwh == 1100
+    checkpoint = json.loads(json.dumps(ledger.as_dict()))
+    restored = ExportLedger.from_dict(checkpoint)
+    assert not restored.record(candidate, 0)
+    assert restored.as_dict() == checkpoint
 
 
 @pytest.mark.parametrize(
@@ -410,6 +487,85 @@ async def test_invalid_ledger_is_preserved_and_booking_pauses_without_blocking_f
     assert coordinator.flow_values["grid_export_today"][0] == 2
     assert coordinator._statistics_data()["export_ledger"] == checkpoint
     assert "Pausing export booking" in caplog.text
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "duplicate-contract",
+        "excess-coverage",
+        "negative-coverage",
+        "nonfinite-amount",
+        "invalid-generation",
+        "invalid-vat",
+        "naive-marker",
+        "duplicate-marker",
+        "unmatched-marker",
+        "calendar-mismatch",
+    ],
+)
+async def test_corrupt_populated_checkpoint_is_retained_and_booking_stays_paused(
+    hass, freezer, caplog, fault
+):
+    await hass.config.async_set_time_zone("Europe/Stockholm")
+    freezer.move_to(START)
+    ledger = ledger_at()
+    assert ledger.record(interval(rate="-0.20"), 0)
+    valid = json.loads(json.dumps(ledger.as_dict()))
+    corrupt = deepcopy(valid)
+    row = corrupt["today"]["amounts"][0]
+    marker = corrupt["processed"][0]
+    if fault == "duplicate-contract":
+        row["priced_kwh"] = "1"
+        row["amount"] = "-0.20"
+        corrupt["today"]["amounts"].append(deepcopy(row))
+    elif fault == "excess-coverage":
+        row["priced_kwh"] = "3"
+    elif fault == "negative-coverage":
+        corrupt["today"]["observed_kwh"] = "-1"
+    elif fault == "nonfinite-amount":
+        row["amount"] = "Infinity"
+    elif fault == "invalid-generation":
+        row["generation"] = True
+        marker["generation"] = True
+    elif fault == "invalid-vat":
+        row["vat_treatment"] = "unknown"
+    elif fault == "naive-marker":
+        marker["end"] = CHANGE.replace(tzinfo=None).isoformat()
+    elif fault == "duplicate-marker":
+        corrupt["processed"].append(deepcopy(marker))
+    elif fault == "unmatched-marker":
+        marker["generation"] = 1
+    else:
+        corrupt["this_month"]["period"] = "2000-01"
+    before = deepcopy(corrupt)
+    with pytest.raises(ValueError):
+        ExportLedger.from_dict(corrupt)
+    assert corrupt == before
+
+    entry = config_entry([price_period()])
+    coordinator = ElectricityProCoordinator(hass, entry)
+    with patch.object(
+        coordinator._store, "async_load", return_value={"export_ledger": corrupt}
+    ):
+        await coordinator._async_restore_statistics()
+    assert coordinator.export_statistics_paused
+    report(hass, freezer, coordinator, START, "100")
+    report(hass, freezer, coordinator, END, "102")
+    assert coordinator.export_compensation.amount == 1
+    assert coordinator.flow_values["grid_export_today"][0] == 2
+    saved = coordinator._statistics_data()
+    assert saved["export_ledger"] == before
+    assert "Pausing export booking" in caplog.text
+    restarted = ElectricityProCoordinator(hass, entry)
+    with patch.object(restarted._store, "async_load", return_value=saved):
+        await restarted._async_restore_statistics()
+    assert restarted.export_statistics_paused
+    assert restarted._statistics_data()["export_ledger"] == before
+    assert ledger.as_dict() == valid
+    restored = ExportLedger.from_dict(valid)
+    assert not restored.record(interval(rate="-0.20"), 0)
+    assert restored.as_dict() == valid
 
 
 async def test_older_snapshot_and_different_timezone(hass, freezer):
