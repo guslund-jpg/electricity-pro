@@ -102,7 +102,7 @@ class _VariableCostPeriod:
     @classmethod
     def from_dict(
         cls, value: object, period: str | None, priced_energy: Decimal
-    ) -> "_VariableCostPeriod":
+    ) -> _VariableCostPeriod:
         result = cls()
         if value is None:
             return result
@@ -474,7 +474,7 @@ class CostLedger:
         return data
 
     @classmethod
-    def from_dict(cls, data: Mapping[str, object]) -> "CostLedger":
+    def from_dict(cls, data: Mapping[str, object]) -> CostLedger:
         """Validate totals before restoring; signed costs support negative prices."""
         ledger = cls()
         raw_high_water = data.get("lifetime_high_water")

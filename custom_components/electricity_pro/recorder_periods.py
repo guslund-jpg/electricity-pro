@@ -27,7 +27,7 @@ class RecorderPeriodBaseline:
     @classmethod
     def from_dict(
         cls, value: object, timezone: tzinfo, today: date
-    ) -> "RecorderPeriodBaseline":
+    ) -> RecorderPeriodBaseline:
         data = stored_record(value)
         started_on = date.fromisoformat(stored_string(data["started_on"]))
         if stored_string(data["timezone"]) != str(timezone) or started_on > today:

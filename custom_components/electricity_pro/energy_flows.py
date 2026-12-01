@@ -99,7 +99,7 @@ class FlowCounter:
         }
 
     @classmethod
-    def from_dict(cls, data: Mapping[str, object]) -> "FlowCounter":
+    def from_dict(cls, data: Mapping[str, object]) -> FlowCounter:
         """Reject malformed persistence instead of reviving invalid counters."""
         result = cls()
         day = stored_string(data["day"]) if data["day"] is not None else None

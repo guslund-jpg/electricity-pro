@@ -352,8 +352,9 @@ The explicit baseline is:
   `[lint.mccabe] max-complexity = 20` in `ruff.toml`;
 - `B`: the stable flake8-bugbear family, including `B905`'s explicit `zip()`
   length contracts;
-- `UP017`: use the standard library's `datetime.UTC` alias for `datetime.timezone.utc`; and
-- `UP035`: replace deprecated standard-library imports for the configured Python target.
+- `UP017`: use the standard library's `datetime.UTC` alias for `datetime.timezone.utc`;
+- `UP035`: replace deprecated standard-library imports for the configured Python target; and
+- `UP037`: remove unnecessary quotes from type annotations for the Python 3.14 target.
 
 The ceiling applies to all three source directories, including test fixtures
 and helper functions. The normal local command, pre-commit and Repository quality
@@ -383,6 +384,14 @@ UP035 uses the same scope. Import `Callable` from `collections.abc`, preserving
 the existing callback signatures and `GridFeeAt` alias. Keep unrelated imports,
 such as `Literal`, in `typing`. See
 [Ruff's UP035 explanation](https://docs.astral.sh/ruff/rules/deprecated-import/).
+
+UP037 relies on the existing Python 3.14 floor, where deferred annotation
+evaluation permits factory return types to refer to their own class without
+quotes. Python 3.13 would require quotes or postponed evaluation for these forward
+references. Keep the existing evaluation mode and factory logic. Verify imports
+and `typing.get_type_hints` resolution; raw return annotations become class objects
+instead of strings, while saved dictionary formats remain unchanged. See
+[Python 3.14's annotation changes](https://docs.python.org/3.14/whatsnew/3.14.html).
 Review other UP rules separately.
 
 After the coordinator/persistence and CostLedger refactors (#455–#457), production
