@@ -4,11 +4,18 @@
 
 ## [Unreleased]
 
-## [1.8.0b5] - Unreleased
+<!-- markdownlint-disable-next-line MD033 -->
+<a name="180b5---unreleased"></a>
 
-Candidate prepared on 1 December 2026; not yet published. Published beta
-remains v1.8.0b4 and latest stable remains v1.7.2. The test server is currently
-unreachable, so new HA before-data, backups and lifecycle checks remain pending.
+## [1.8.0b5] - 2026-12-01
+
+Published as a GitHub [pre-release](https://github.com/guslund-jpg/electricity-pro/releases/tag/v1.8.0b5)
+from `ecd1ef5` after six green main checks. **v1.7.2 remains the latest stable
+release.** Automated Recorder daily/monthly boundary evidence is accepted;
+real export/solar/battery/invoice follow-ups stay experimental and open.
+The preceding b5 candidate passed HA lifecycle checks; the final display fix
+has automated coverage and awaits live deployment after server access returns.
+See the [b5 verification record](docs/validation/v1.8.md#v180b5-candidate--1-december-2026).
 
 ### Changed
 

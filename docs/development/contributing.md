@@ -95,21 +95,23 @@ See the [Home Assistant validation-engine announcement](https://contributors.hom
 
 Retain **HA Core 2026.9.0** and Python 3.14. The Recorder fixes in #491/#492
 use supported calendar/Recorder contracts without a newer Core API. The b5
-candidate changes only the manifest version relative to runtime `a8dba9f`;
-the forecast-test stabilization in #493 changes no production code.
+original candidate changed only the manifest relative to runtime `a8dba9f`;
+the final #495 display guard also changes `sensor.py`. Neither changes the
+Core contract; #493 changes tests only.
 
 The maintainer explicitly retained the existing environments: harness
 **0.13.363 / Core 2026.9.0** and **0.13.375 / Core 2026.10.4**, with the newer-Core
 full-suite gap accepted for this release. Keep the compatible PyYAML range and
 PR #487's dependency-conflict deferral; no harness or dependency upgrade is made.
-Automated Recorder month-boundary evidence is accepted instead of another live
-month rollover. Real export/solar/battery/invoice checks stay experimental/open.
+Automated Recorder daily/monthly boundary evidence is accepted instead of
+another live b5 rollover. Real export/solar/battery/invoice checks stay experimental/open.
 
-Run both full suites and normal CI on the exact b5 candidate, preserving
-version/build provenance. Earlier Core 2026.11.3 live checks belong to their
-recorded builds. The test server is currently unreachable; new before-data,
-backups and b5 upgrade/reload/restart checks remain pending. See the
-[candidate record](../validation/v1.8.md#v180b5-candidate--1-december-2026).
+The final b5 code passed both full suites (**2,828 tests each**) and six main
+checks before publication from `ecd1ef5`. The original b5 candidate `35a7f22`
+passed upgrade/reload/restart on Core 2026.11.3 after verified recovery copies.
+The final display fix awaits live deployment because access was lost before
+installation. Keep those builds and scopes distinct. See the
+[verification record](../validation/v1.8.md#v180b5-candidate--1-december-2026).
 
 ### v1.8.0b4 review — 29 November 2026
 
