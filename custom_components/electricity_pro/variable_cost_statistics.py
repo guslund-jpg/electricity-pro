@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
 
-from .cost_ledger import VariableCostSummary
+from .cost_ledger import VariableCostBooking
 from .history_storage import stored_decimal, stored_list, stored_record, stored_string
 from .pricing import EffectivePriceBreakdown, VariableCostComponent
 
@@ -79,40 +79,54 @@ class VariableCostHistory:
         now: datetime,
         currency: str | None,
         price: EffectivePriceBreakdown | None,
-        before: VariableCostSummary | None,
-        after: VariableCostSummary | None,
+        bookings: tuple[VariableCostBooking, ...],
+        *,
+        pending_since: datetime | None = None,
     ) -> None:
         """Include only newly booked costs, with a zero for each known rate."""
         current = self._pending[-1] if self._pending else None
-        if currency is None or (current is None and price is None):
+        if currency is None or (current is None and price is None and not bookings):
             return
         if current is not None and currency != current.currency:
             return
-        last_reset = now.replace(
-            day=1, hour=0, minute=0, second=0, microsecond=0, fold=0
-        ).astimezone(UTC)
+        last_reset = _month_start(now)
         if current is not None and last_reset < current.last_reset:
             return
+
+        for booking in bookings:
+            period = _month_start(booking.start)
+            if booking.currency != currency or (
+                self._pending and period < self._pending[-1].last_reset
+            ):
+                continue
+            current = self._period(period, currency)
+            amounts = dict(current.amounts)
+            for key, amount in booking.amounts:
+                amounts[key] = amounts.get(key, Decimal(0)) + amount
+            self._pending[-1] = VariableCostStatistics(
+                period, currency, tuple(amounts.items())
+            )
+
+        if pending_since is not None and _month_start(pending_since) < last_reset:
+            return
+        current = self._period(last_reset, currency)
+        amounts = dict(current.amounts)
+        if price is not None:
+            for key, _ in price.components:
+                amounts.setdefault(key, Decimal(0))
+        self._pending[-1] = VariableCostStatistics(
+            last_reset, currency, tuple(amounts.items())
+        )
+
+    def _period(self, last_reset: datetime, currency: str) -> VariableCostStatistics:
+        current = self._pending[-1] if self._pending else None
         if current is None or last_reset != current.last_reset:
             # A closing month must reach Recorder before the next reset.
             if current is not None and current == self.saved:
                 self._pending.pop()
             current = VariableCostStatistics(last_reset, currency)
             self._pending.append(current)
-
-        amounts = dict(current.amounts)
-        if price is not None:
-            for key, _ in price.components:
-                amounts.setdefault(key, Decimal(0))
-        if after is not None:
-            previous = dict(before.components) if before is not None else {}
-            for key, amount in after.components:
-                delta = amount - previous.get(key, Decimal(0))
-                if delta or key not in previous:
-                    amounts[key] = amounts.get(key, Decimal(0)) + delta
-        self._pending[-1] = VariableCostStatistics(
-            last_reset, currency, tuple(amounts.items())
-        )
+        return current
 
     def confirm(self, saved: VariableCostStatistics) -> bool:
         """Retire a closing month only after its latest amounts were written."""
@@ -121,3 +135,9 @@ class VariableCostHistory:
             self._pending.popleft()
             return True
         return False
+
+
+def _month_start(now: datetime) -> datetime:
+    return now.replace(
+        day=1, hour=0, minute=0, second=0, microsecond=0, fold=0
+    ).astimezone(UTC)

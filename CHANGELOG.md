@@ -6,6 +6,11 @@
 
 ### Fixed
 
+- Include late previous-month cost slices in component Recorder statistics from
+  the same dated bookings as the monthly archive. Close and checkpoint the old
+  cycle before publishing the new reset, preserving signed/zero amounts,
+  duplicate protection and pending snapshots across restart. Existing historical
+  statistics are not rewritten.
 - Preserve Recorder's running sums when monthly import energy and daily/monthly
   cost estimates reset. Keep signed costs and existing entity identities, and
   checkpoint the reset-contract start so upgrades/restarts do not recount the

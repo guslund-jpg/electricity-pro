@@ -1425,11 +1425,7 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
         history = self._variable_cost_history
         currency = _currency_from_price_unit(inputs.readings.current_price_unit)
         before = ledger.as_dict()
-        previous_components = (
-            ledger.monthly_variable_cost if history is not None else None
-        )
-        previous_cost_period = (ledger.month, ledger.unit)
-        ledger.update(
+        bookings = ledger.update(
             now,
             source_energy_kwh,
             supplier,
@@ -1448,10 +1444,8 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
                 breakdown
                 if currency is not None and source_energy_kwh is not None
                 else None,
-                previous_components
-                if previous_cost_period == (ledger.month, ledger.unit)
-                else None,
-                monthly_components,
+                bookings,
+                pending_since=ledger.pending_interval_start(now),
             )
             should_save |= history.dirty
         fixed_fees = accrued_fixed_fees(

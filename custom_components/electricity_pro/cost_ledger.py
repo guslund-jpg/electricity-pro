@@ -12,6 +12,18 @@ from .pricing import EffectivePriceBreakdown, VariableCostComponent
 type _PriceSample = tuple[
     Decimal | None, Decimal | None, EffectivePriceBreakdown | None
 ]
+_MAX_INTERVAL_SECONDS = 900
+
+
+@dataclass(frozen=True, slots=True)
+class VariableCostBooking:
+    """One already allocated interval, shared by archive and Recorder history."""
+
+    start: datetime
+    stop: datetime
+    currency: str
+    energy: Decimal
+    amounts: tuple[tuple[VariableCostComponent, Decimal], ...]
 
 
 @dataclass(frozen=True, slots=True)
@@ -162,6 +174,13 @@ class CostLedger:
             tuple(period.itemized_vat.items()),
         )
 
+    def pending_interval_start(self, now: datetime) -> datetime | None:
+        """A still-priceable open interval must close before a statistics reset."""
+        if self._at is None or self._discard_next_delta:
+            return None
+        seconds = now.timestamp() - self._at.timestamp()
+        return self._at if 0 <= seconds <= _MAX_INTERVAL_SECONDS else None
+
     def _reset(self) -> None:
         """Clear totals and observation state when starting a new currency."""
         self.day: str | None = None
@@ -194,7 +213,7 @@ class CostLedger:
         lifetime: bool,
         breakdown: EffectivePriceBreakdown | None = None,
         monthly_archive: MonthlyVariableCostArchive | None = None,
-    ) -> None:
+    ) -> tuple[VariableCostBooking, ...]:
         """Apply readings; gaps over 15 minutes and meter resets are unpriced."""
         self._advance_period(now, unit)
         if unit is None:
@@ -204,7 +223,10 @@ class CostLedger:
         prices = (supplier, effective, breakdown)
         meter = self._accepted_meter(meter, lifetime=lifetime)
         if meter is not None:
-            self._update_observation(now, meter, prices, lifetime, monthly_archive)
+            return self._update_observation(
+                now, meter, prices, lifetime, monthly_archive
+            )
+        return ()
 
     def _advance_period(self, now: datetime, unit: str | None) -> None:
         """Advance currency/calendar totals even when the reading is unusable."""
@@ -251,39 +273,41 @@ class CostLedger:
         prices: _PriceSample,
         lifetime: bool,
         monthly_archive: MonthlyVariableCostArchive | None,
-    ) -> None:
+    ) -> tuple[VariableCostBooking, ...]:
         """Keep baseline, gap and daily-reset decisions in their existing order."""
         if self._at is None or self._meter is None:
             self._baseline(now, meter, prices)
-            return
+            return ()
         seconds = Decimal(str(now.timestamp() - self._at.timestamp()))
-        if seconds < 0 or seconds > 900:
+        if seconds < 0 or seconds > _MAX_INTERVAL_SECONDS:
             self._discard_next_delta = meter == self._meter
             self._baseline(now, meter, prices)
-            return
+            return ()
         if self._discard_next_delta and meter != self._meter:
             self._discard_next_delta = False
             self._baseline(now, meter, prices)
-            return
+            return ()
         if not lifetime and now.date() != self._at.date() and meter >= self._meter:
             # The provider may still expose yesterday's total after midnight.
             # Do not treat that stale daily total as today's consumption.
             if self._segments[-1][1] != prices:
                 self._append_price(now, meter, prices)
-            return
+            return ()
         if meter < self._meter:
             if not lifetime and now.date() != self._at.date():
                 seconds = self._start_daily_period(now)
             else:
                 self._baseline(now, meter, prices)
-                return
+                return ()
         if meter != self._meter and seconds > 0:
-            self._allocate_delta(
+            bookings = self._allocate_delta(
                 now, meter - self._meter, seconds, prices, monthly_archive
             )
             self._baseline(now, meter, prices)
+            return bookings
         elif not self._segments or self._segments[-1][1] != prices:
             self._append_price(now, meter, prices)
+        return ()
 
     def _start_daily_period(self, now: datetime) -> Decimal:
         """A daily counter reset covers only readings since local midnight."""
@@ -320,8 +344,9 @@ class CostLedger:
         seconds: Decimal,
         prices: _PriceSample,
         monthly_archive: MonthlyVariableCostArchive | None,
-    ) -> None:
+    ) -> tuple[VariableCostBooking, ...]:
         """Split a delta by observed prices and local midnight using elapsed time."""
+        bookings = []
         points = [*self._segments, (now, prices)]
         for (start, sample), (end, _) in zip(points, points[1:], strict=False):
             while start.timestamp() < end.timestamp():
@@ -334,8 +359,13 @@ class CostLedger:
                 energy = (
                     delta * Decimal(str(stop.timestamp() - start.timestamp())) / seconds
                 )
-                self._record_slice(start, stop, energy, sample, monthly_archive)
+                booking = self._record_slice(
+                    start, stop, energy, sample, monthly_archive
+                )
+                if booking is not None:
+                    bookings.append(booking)
                 start = stop
+        return tuple(bookings)
 
     def _record_slice(
         self,
@@ -344,8 +374,9 @@ class CostLedger:
         energy: Decimal,
         prices: _PriceSample,
         monthly_archive: MonthlyVariableCostArchive | None,
-    ) -> None:
+    ) -> VariableCostBooking | None:
         """Book matched supplier/effective amounts, archive rows and components."""
+        booking = None
         sp, ep, parts = prices
         day = start.date().isoformat()
         same_month = day[:7] == self.month
@@ -364,15 +395,18 @@ class CostLedger:
                 if parts is not None
                 else ()
             )
-            if (
-                amounts
-                and monthly_archive is not None
-                and self.unit is not None
-                and energy > 0
-            ):
+            if amounts and self.unit is not None and energy > 0:
                 # A reading just after midnight can close a priced
                 # slice in the previous month as well as the new one.
-                monthly_archive.record(start, stop, self.unit, energy, amounts)
+                booking = VariableCostBooking(start, stop, self.unit, energy, amounts)
+                if monthly_archive is not None:
+                    monthly_archive.record(
+                        booking.start,
+                        booking.stop,
+                        booking.currency,
+                        booking.energy,
+                        booking.amounts,
+                    )
             if same_month:
                 self.monthly_effective += cost
                 self.monthly_energy += energy
@@ -389,6 +423,7 @@ class CostLedger:
                 self.daily_energy += energy
                 if amounts:
                     self._daily_components.add(start, energy, cost, amounts)
+        return booking
 
     def _baseline(
         self,

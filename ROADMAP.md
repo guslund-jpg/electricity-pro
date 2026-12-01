@@ -43,8 +43,9 @@ Standard and settings are retained. PR #484 is squash-merged; publication follow
 six green checks on `119ecc8`. The planned
 **30 November–1 December** live month boundary now has read-only before/after
 evidence on b4. It exposed Recorder period-reset and late closing-booking
-issues; the release gate remains open until the fixes are verified on a later
-candidate. Existing incorrect statistics will not be repaired.
+issues. The reset metadata and dated closing-booking fixes have local
+Recorder coverage; the release gate remains open until a later candidate is
+verified. Existing incorrect statistics will not be repaired.
 [Findings and scope](docs/validation/v1.8.md#recorder-month-boundary-findings--1-december-2026)
 
 [PR #488](https://github.com/guslund-jpg/electricity-pro/pull/488), merged as
