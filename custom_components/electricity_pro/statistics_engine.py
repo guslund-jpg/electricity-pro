@@ -222,9 +222,10 @@ class DailyConsumptionFromTotal:
         rejected = self._snapshot is not None and (
             measurement is None or measurement < self._snapshot.last_value
         )
-        if self._snapshot is not None:
-            if measurement is None or measurement < self._snapshot.last_value:
-                measurement = self._snapshot.last_value
+        if self._snapshot is not None and (
+            measurement is None or measurement < self._snapshot.last_value
+        ):
+            measurement = self._snapshot.last_value
         if measurement is None:
             self._snapshot = None
             self._source_reset_detected = False

@@ -89,11 +89,11 @@ def operational_cards(config):
         if (
             value["type"] == "custom:apexcharts-card"
             and value.get("graph_span") == "24h"
-        ):
-            if any(
+            and any(
                 row.get("entity") == PREFIX + "current_power" for row in value["series"]
-            ):
-                value["header"].pop("title", None)
+            )
+        ):
+            value["header"].pop("title", None)
         result.append(json.dumps([view, value, guards], sort_keys=True))
     return Counter(result)
 

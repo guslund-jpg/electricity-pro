@@ -354,7 +354,8 @@ The explicit baseline is:
   length contracts;
 - `UP017`: use the standard library's `datetime.UTC` alias for `datetime.timezone.utc`;
 - `UP035`: replace deprecated standard-library imports for the configured Python target;
-- `UP037`: remove unnecessary quotes from type annotations for the Python 3.14 target; and
+- `UP037`: remove unnecessary quotes from type annotations for the Python 3.14 target;
+- `SIM102`: combine unnecessarily nested conditions while preserving short-circuit order; and
 - `SIM117`: combine unnecessarily nested consecutive context managers.
 
 The ceiling applies to all three source directories, including test fixtures
@@ -394,6 +395,13 @@ and `typing.get_type_hints` resolution; raw return annotations become class obje
 instead of strings, while saved dictionary formats remain unchanged. See
 [Python 3.14's annotation changes](https://docs.python.org/3.14/whatsnew/3.14.html).
 Review other UP rules separately.
+
+SIM102 uses the same full local, pre-commit and CI scope. Review condition merges
+manually: preserve left-to-right short-circuit evaluation, parentheses and error
+precedence. Keep missing-value checks before attribute reads, and retain meter
+validation and reset-flag calculations. The pinned Ruff version marks these
+autofixes unsafe with preview disabled. See
+[Ruff's SIM102 explanation](https://docs.astral.sh/ruff/rules/collapsible-if/).
 
 SIM117 uses the same full local, pre-commit and CI scope. Combine consecutive
 context managers in a parenthesized `with` block, preserving their left-to-right
