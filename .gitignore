@@ -6,6 +6,7 @@ __pycache__/
 .mypy_cache/
 .coverage
 htmlcov/
+test-results/
 
 # Validation tools
 .yamllint-cache

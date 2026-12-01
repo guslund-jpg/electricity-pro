@@ -78,7 +78,33 @@ jobs:
           python -m pip show homeassistant pytest-homeassistant-custom-component
 
       - name: Run full Python test suite
-        run: python -m pytest -q --tb=short --junitxml=test-results/pytest.xml
+        run: >-
+          python -m coverage run -m pytest -q --tb=short
+          --junitxml=test-results/pytest.xml
+
+      - name: Generate coverage reports
+        if: always()
+        run: |
+          python -m coverage report
+          python -m coverage html
+          python -m coverage xml
+          python -m coverage json
+
+      - name: Require at least 95 percent line coverage
+        if: always()
+        run: python scripts/check_coverage.py test-results/coverage/coverage.json
+
+      - name: Upload coverage reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: python-coverage
+          path: |
+            test-results/coverage/html/
+            test-results/coverage/coverage.xml
+            test-results/coverage/coverage.json
+          if-no-files-found: warn
+          retention-days: 14
 
       - name: Upload test results
         if: always()

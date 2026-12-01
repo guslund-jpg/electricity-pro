@@ -31,6 +31,40 @@ version matches `hacs.json` and uploads `minimum-core-test-results` for 14 days.
 Both jobs record their Python, Core and test-harness versions. A full development
 suite and a full minimum-Core suite remain separate evidence.
 
+### Coverage
+
+The development job measures the existing full-suite run with pinned coverage.py;
+it does not run the suite a second time. `.coveragerc` measures every Python module
+in `custom_components/electricity_pro`, including modules never imported by tests.
+It adds no project-specific exclusions or omissions to coverage.py's defaults.
+The minimum-Core full-suite job remains independent and uninstrumented.
+
+CI requires **at least 95% line coverage**, calculated from exact covered-line and
+statement counts. It reports branch coverage separately as an informational
+baseline, with no branch threshold. Coverage.py's HTML and terminal headline
+percentages combine lines and branches; they are not the line-only CI gate.
+High coverage does not prove that assertions, lifecycle behaviour or hardware are
+correct. Retain outcome-based regression tests and manual verification.
+
+To reproduce the CI measurement and gate locally:
+
+```bash
+python -m coverage run -m pytest -q --tb=short --junitxml=test-results/pytest.xml
+python -m coverage report
+python -m coverage html
+python -m coverage xml
+python -m coverage json
+python scripts/check_coverage.py test-results/coverage/coverage.json
+```
+
+Download the `python-coverage` artifact and open `html/index.html` to inspect missed
+lines and branches. The artifact also includes XML and JSON reports and is retained
+for 14 days, including on test or coverage-gate failure when reports are available.
+Local outputs stay under ignored `test-results/`; the existing JUnit artifacts are
+unchanged. Missing, invalid or empty coverage reports fail the gate.
+
+### Other checks
+
 Keep **Python test suite** required in the target branch's GitHub protection
 settings alongside any existing required checks. The workflow supplies the check;
 branch protection controls whether it blocks merging.
