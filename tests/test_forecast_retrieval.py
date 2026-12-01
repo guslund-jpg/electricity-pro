@@ -3,12 +3,15 @@
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 import logging
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, Mock, patch
 from zoneinfo import ZoneInfo
 
 import pytest
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
-from pytest_homeassistant_custom_component.common import MockConfigEntry
+from pytest_homeassistant_custom_component.common import (
+    MockConfigEntry,
+    async_fire_time_changed,
+)
 
 from custom_components.electricity_pro.const import DOMAIN
 from custom_components.electricity_pro.coordinator import ElectricityProCoordinator
@@ -21,6 +24,16 @@ from custom_components.electricity_pro.nordpool import (
 MARKET = ZoneInfo(NORDPOOL_TIME_ZONE)
 RETRIEVE = "custom_components.electricity_pro.coordinator.async_get_nordpool_forecast_intervals_for_date"
 LOGGER = "custom_components.electricity_pro.coordinator"
+
+
+@pytest.fixture
+def manual_coordinator_timers():
+    """Manual-tick tests own the clock; do not also run periodic callbacks."""
+    with patch(
+        "custom_components.electricity_pro.coordinator.async_track_time_interval",
+        return_value=Mock(),
+    ) as timers:
+        yield timers
 
 
 def market_day(day):
@@ -55,7 +68,9 @@ def coordinator(hass):
 @pytest.mark.parametrize(
     "day", [date(2026, 1, 15), date(2026, 7, 15), date(2026, 3, 29), date(2026, 10, 25)]
 )
-async def test_startup_and_tick_share_market_gate(hass, freezer, zone, day):
+async def test_startup_and_tick_share_market_gate(
+    hass, freezer, zone, day, manual_coordinator_timers
+):
     await hass.config.async_set_time_zone(zone)
     before = datetime.combine(day, time(12, 59), MARKET)
     freezer.move_to(before)
@@ -123,7 +138,7 @@ async def test_dst_delivery_days_retain_actual_utc_intervals(hass, freezer, day,
 
 
 async def test_late_publication_retries_quietly_then_stops_on_success(
-    hass, freezer, caplog
+    hass, freezer, caplog, manual_coordinator_timers
 ):
     await hass.config.async_set_time_zone("UTC")
     caplog.set_level(logging.DEBUG, logger=LOGGER)
@@ -138,9 +153,15 @@ async def test_late_publication_retries_quietly_then_stops_on_success(
     with patch(RETRIEVE, fetch):
         subject = coordinator(hass)
         await subject.async_start()
+
+        async def tick(stamp):
+            instant = datetime.fromisoformat(stamp)
+            freezer.move_to(instant)
+            await hass.async_block_till_done()
+            await subject._async_forecast_tick(instant)
+
         for stamp in ("2026-07-15T11:15:00+00:00", "2026-07-15T18:00:00+00:00"):
-            freezer.move_to(stamp)
-            await subject._async_forecast_tick(datetime.fromisoformat(stamp))
+            await tick(stamp)
         assert [call.kwargs["target_date"] for call in fetch.await_args_list] == [
             day,
             tomorrow,
@@ -156,16 +177,67 @@ async def test_late_publication_retries_quietly_then_stops_on_success(
         assert "future delivery date" in caplog.text
         fetch.side_effect = None
         fetch.return_value = market_day(tomorrow)
-        freezer.move_to("2026-07-15T18:15:00+00:00")
-        await subject._async_forecast_tick(datetime(2026, 7, 15, 18, 15, tzinfo=UTC))
+        await tick("2026-07-15T18:15:00+00:00")
         fetch.reset_mock()
-        await subject._async_forecast_tick(datetime(2026, 7, 15, 18, 30, tzinfo=UTC))
+        await tick("2026-07-15T18:30:00+00:00")
         fetch.assert_not_awaited()
         # Market midnight in UTC still needs the previous date for the local day.
-        await subject._async_forecast_tick(datetime(2026, 7, 15, 22, 15, tzinfo=UTC))
+        await tick("2026-07-15T22:15:00+00:00")
         assert subject.forecast_intervals == market_day(day) + market_day(tomorrow)
-        await subject._async_forecast_tick(datetime(2026, 7, 16, 0, 15, tzinfo=UTC))
+        await tick("2026-07-16T00:15:00+00:00")
         assert subject.forecast_intervals == market_day(tomorrow)
+
+
+async def test_registered_forecast_timer_retries_then_uses_cached_success(
+    hass, freezer, caplog
+):
+    """Exercise the real HA timer without also invoking the callback manually."""
+    await hass.config.async_set_time_zone("UTC")
+    day = date(2026, 7, 15)
+    tomorrow = day + timedelta(days=1)
+    freezer.move_to("2026-07-15T11:00:00+00:00")
+    caplog.set_level(logging.DEBUG, logger=LOGGER)
+    fetch = AsyncMock(
+        side_effect=lambda *args, **kw: (
+            market_day(day) if kw["target_date"] == day else []
+        )
+    )
+    with patch(RETRIEVE, fetch):
+        subject = coordinator(hass)
+        await subject.async_start()
+        assert [c.kwargs["target_date"] for c in fetch.await_args_list] == [
+            day,
+            tomorrow,
+        ]
+        fetch.reset_mock()
+        for minute in (15, 30):
+            instant = datetime(2026, 7, 15, 11, minute, tzinfo=UTC)
+            freezer.move_to(instant)
+            async_fire_time_changed(hass, instant)
+            await hass.async_block_till_done()
+            assert [c.kwargs["target_date"] for c in fetch.await_args_list] == [
+                tomorrow
+            ]
+            fetch.reset_mock()
+        fetch.side_effect = None
+        fetch.return_value = market_day(tomorrow)
+        instant = datetime(2026, 7, 15, 11, 45, tzinfo=UTC)
+        freezer.move_to(instant)
+        async_fire_time_changed(hass, instant)
+        await hass.async_block_till_done()
+        assert [c.kwargs["target_date"] for c in fetch.await_args_list] == [tomorrow]
+        assert subject.forecast_intervals == market_day(day) + market_day(tomorrow)
+        fetch.reset_mock()
+        instant += timedelta(minutes=15)
+        freezer.move_to(instant)
+        async_fire_time_changed(hass, instant)
+        await hass.async_block_till_done()
+        fetch.assert_not_awaited()
+        assert not [
+            r
+            for r in caplog.records
+            if r.name == LOGGER and r.levelno >= logging.WARNING
+        ]
 
 
 async def test_empty_date_becomes_warning_when_delivery_day_arrives(
