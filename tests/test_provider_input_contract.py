@@ -69,6 +69,9 @@ def expected_flat_values():
     """Keep expected source values and unselected results independent of helpers."""
     return {
         "current_effective_price": None,
+        "energy_month_start": None,
+        "cost_day_start": None,
+        "cost_month_start": None,
         "current_power": D("1250.0000"),
         "current_power_bidirectional": False,
         "current_price": D("-0.123400"),
@@ -441,7 +444,7 @@ def test_canonical_inputs_and_initial_results_match_recorded_values(provider_cas
 def test_canonical_model_inventory():
     assert len(fields(SourceReadings)) == 18
     assert len(fields(CalculationContext)) == 7
-    assert len(fields(IntegrationResults)) == 34
+    assert len(fields(IntegrationResults)) == 37
     assert get_type_hints(ProviderSnapshot) == {
         "readings": SourceReadings,
         "context": CalculationContext,

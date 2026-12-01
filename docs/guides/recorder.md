@@ -119,3 +119,24 @@ Reload and restart resume the saved amount and reset timestamp. The first
 post-restart meter reading establishes a baseline, so a gap can remain in the
 cost history. A change of currency pauses the existing series to avoid combining
 unlike amounts. The series resumes if the original currency is restored.
+
+## Import energy and period cost resets
+
+Monthly import energy, daily/monthly supplier costs, total monthly supplier cost
+and daily/monthly household cost estimates retain their entity IDs and `total`
+state class. Their `last_reset` identifies the local calendar period of the
+published value. Signed costs can still decrease within a period. A midnight
+reset starts a new statistics cycle instead of subtracting the previous total.
+
+An optional `recorder_period_baseline` section in Electricity Pro's existing
+statistics checkpoint records when this contract was introduced, including the
+local timezone. The current day/month keeps its existing statistics semantics;
+reset metadata starts with the next corresponding calendar period. This avoids
+counting the current balance again when upgrading. Reload/restart retains that
+baseline; a missing, invalid or differently zoned baseline starts conservatively
+from the current local date. Existing saved sections and Recorder history remain
+intact. Previously incorrect statistics are not recalculated or repaired.
+
+Late interval booking across a month boundary is a separate concern: the final
+previous-month cost must also reach the component statistics. Reset metadata
+alone does not supply that missing booking.

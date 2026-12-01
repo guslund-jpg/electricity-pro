@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from decimal import Decimal
 
 from .cost_ledger import VariableCostSummary
@@ -65,6 +65,9 @@ class IntegrationResults:
     accumulated_cost_today: Decimal | None
     accumulated_cost_today_unit: str | None
     current_effective_price: Decimal | None = None
+    energy_month_start: date | None = None
+    cost_day_start: date | None = None
+    cost_month_start: date | None = None
     peak_power_today: Decimal | None = None
     peak_power_time_today: datetime | None = None
     energy_this_month: Decimal | None = None
