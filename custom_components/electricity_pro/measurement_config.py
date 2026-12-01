@@ -116,15 +116,17 @@ class MeasurementFlow(ConfigEntryBaseFlow):
             elif (
                 entity_id != self._measurement_reference.get(key)
                 and (state := self.hass.states.get(entity_id)) is not None
+                and (
+                    state.attributes.get("device_class") not in (None, device_class)
+                    or (
+                        units
+                        and state.attributes.get("unit_of_measurement") not in units
+                    )
+                )
             ):
-                if state.attributes.get("device_class") not in (None, device_class) or (
-                    units and state.attributes.get("unit_of_measurement") not in units
-                ):
-                    errors[
-                        key
-                        if key in (CONF_POWER_ENTITY, CONF_ENERGY_ENTITY)
-                        else "base"
-                    ] = "invalid_measurement_source"
+                errors[
+                    key if key in (CONF_POWER_ENTITY, CONF_ENERGY_ENTITY) else "base"
+                ] = "invalid_measurement_source"
         return errors
 
     async def async_step_measurements(
