@@ -322,6 +322,96 @@ async def test_real_failures_warn_without_erasing_valid_cache(hass, caplog, erro
     assert tomorrow not in subject._forecast_failures
 
 
+async def test_missing_market_timezone_preserves_cache_and_can_recover(
+    hass, freezer, caplog
+):
+    """A failed timezone lookup must not discard a valid cached delivery date."""
+    await hass.config.async_set_time_zone("UTC")
+    now = datetime(2026, 7, 15, 11, tzinfo=UTC)
+    freezer.move_to(now)
+    day, tomorrow = now.date(), now.date() + timedelta(days=1)
+    subject = coordinator(hass)
+    prices = market_day(day)
+    with patch(RETRIEVE, AsyncMock(return_value=prices)):
+        assert await subject._async_refresh_forecast_intervals(day, market_today=day)
+    published = subject.forecast_intervals
+    response = subject.market_price_forecast_response
+    window = subject.cheapest_1h_window
+    with (
+        patch(
+            "custom_components.electricity_pro.coordinator.dt_util.async_get_time_zone",
+            AsyncMock(return_value=None),
+        ),
+        patch(RETRIEVE, AsyncMock()) as retrieve,
+    ):
+        await subject._async_forecast_tick(now)
+        retrieve.assert_not_awaited()
+    assert subject.forecast_intervals is published
+    assert subject.market_price_forecast_response == response
+    assert subject.cheapest_1h_window is window
+    errors = [
+        r for r in caplog.records if r.name == LOGGER and r.levelno == logging.ERROR
+    ]
+    assert len(errors) == 1
+    assert (
+        f"Unable to load Nord Pool market timezone {NORDPOOL_TIME_ZONE}"
+        in errors[0].message
+    )
+
+    with patch(RETRIEVE, AsyncMock(return_value=market_day(tomorrow))) as retrieve:
+        await subject._async_forecast_tick(now)
+    assert [c.kwargs["target_date"] for c in retrieve.await_args_list] == [tomorrow]
+    assert subject.forecast_intervals == prices + market_day(tomorrow)
+
+
+@pytest.mark.parametrize(
+    "config_entry_id", [None, "", 42], ids=["cleared", "empty", "type"]
+)
+async def test_invalid_forecast_entry_preserves_cache_warns_once_and_can_recover(
+    hass, freezer, caplog, config_entry_id
+):
+    """Invalid or cleared options must not fall back to the saved source."""
+    await hass.config.async_set_time_zone("UTC")
+    freezer.move_to("2026-07-15T11:00:00+00:00")
+    day = date(2026, 7, 15)
+    tomorrow = day + timedelta(days=1)
+    subject = coordinator(hass)
+    prices = market_day(day)
+    with patch(RETRIEVE, AsyncMock(return_value=prices)):
+        assert await subject._async_refresh_forecast_intervals(day, market_today=day)
+    published = subject.forecast_intervals
+    response = subject.market_price_forecast_response
+    hass.config_entries.async_update_entry(
+        subject._entry, options={"forecast_nordpool_config_entry": config_entry_id}
+    )
+    with patch(RETRIEVE, AsyncMock()) as retrieve:
+        for _ in range(2):
+            assert not await subject._async_refresh_forecast_intervals(
+                tomorrow, market_today=day
+            )
+        retrieve.assert_not_awaited()
+    assert subject.forecast_intervals is published
+    assert subject.market_price_forecast_response == response
+    warnings = [
+        r for r in caplog.records if r.name == LOGGER and r.levelno == logging.WARNING
+    ]
+    assert len(warnings) == 1
+    assert "Forecast Nord Pool config entry is required" in warnings[0].message
+
+    hass.config_entries.async_update_entry(
+        subject._entry, options={"forecast_nordpool_config_entry": "restored-id"}
+    )
+    with patch(RETRIEVE, AsyncMock(return_value=market_day(tomorrow))) as retrieve:
+        assert await subject._async_refresh_forecast_intervals(
+            tomorrow, market_today=day
+        )
+    retrieve.assert_awaited_once_with(
+        hass, config_entry_id="restored-id", target_date=tomorrow, area=None
+    )
+    assert subject.forecast_intervals == prices + market_day(tomorrow)
+    assert tomorrow not in subject._forecast_failures
+
+
 async def test_empty_and_conflicting_refreshes_preserve_cached_series(hass):
     subject = coordinator(hass)
     day = date(2026, 7, 15)
