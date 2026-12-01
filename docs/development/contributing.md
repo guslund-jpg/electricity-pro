@@ -369,6 +369,8 @@ unused imports can register fixtures; preserve intentional side effects.
 See [Ruff's rule-selection guidance](https://docs.astral.sh/ruff/linter/#rule-selection).
 These checks complement, not replace, pytest.
 
+<!-- Preserve incoming links to the former pilot heading. -->
+<!-- markdownlint-disable-next-line MD033 -->
 <a id="strict-type-checking-pilot"></a>
 
 ### Strict type-checking
