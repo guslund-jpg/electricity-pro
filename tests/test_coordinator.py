@@ -738,6 +738,87 @@ async def test_daily_peak_midnight_rollover_publishes_unavailable(hass) -> None:
     assert "peak_power_today" not in coordinator._statistics_data()  # noqa: SLF001
 
 
+async def test_workday_tick_updates_live_and_forecast_fees_and_clears_old_dates(
+    hass, freezer
+):
+    """Refresh local holiday dates, publish new fees and clear a removed source."""
+    await hass.config.async_set_time_zone("Europe/Helsinki")
+    now = datetime(2026, 12, 24, 22, tzinfo=UTC)
+    freezer.move_to(now)
+    hass.states.async_set("sensor.test_power", "1000", {"unit_of_measurement": "W"})
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={
+            CONF_POWER_ENTITY: "sensor.test_power",
+            CONF_FORECAST_NORDPOOL_CONFIG_ENTRY: "nordpool-id",
+            CONF_GRID_FEE_PER_KWH: 0.125,
+            CONF_GRID_FEE_HIGH_PER_KWH: 0.25,
+            CONF_GRID_FEE_HIGH_START: "00:00",
+            CONF_GRID_FEE_HIGH_END: "23:59",
+            CONF_GRID_FEE_WORKDAY_ENTITY: "binary_sensor.workday",
+            "price_vat_rate": 0,
+        },
+    )
+    entry.add_to_hass(hass)
+    subject = ElectricityProCoordinator(hass, entry)
+    prices = [
+        ForecastInterval(
+            start=now,
+            end=now + timedelta(hours=1),
+            market_price=Decimal("0.5"),
+            currency="SEK",
+            area="SE3",
+        )
+    ]
+    with patch(
+        "custom_components.electricity_pro.coordinator.async_get_nordpool_forecast_intervals_for_date",
+        AsyncMock(return_value=prices),
+    ):
+        assert await subject._async_refresh_forecast_intervals(
+            date(2026, 12, 24), market_today=date(2026, 12, 24)
+        )
+    subject.async_set_updated_data(subject._read())
+    before = subject.data
+    published = subject.forecast_intervals
+    assert before.context.grid_fee_per_kwh == Decimal("0.25")
+    assert subject.cheapest_1h_window.average_scheduling_price == Decimal("0.75")
+
+    with (
+        patch(
+            "custom_components.electricity_pro.coordinator.async_get_non_working_dates",
+            AsyncMock(return_value=frozenset({date(2026, 12, 25)})),
+        ) as workday,
+        patch(
+            "custom_components.electricity_pro.coordinator.async_get_nordpool_forecast_intervals_for_date",
+            AsyncMock(),
+        ) as retrieve,
+    ):
+        await subject._async_workday_tick(now)
+        workday.assert_awaited_once_with(
+            hass,
+            entity_id="binary_sensor.workday",
+            start=date(2026, 12, 24),
+            end=date(2027, 1, 26),
+        )
+        assert subject.data is not before
+        assert subject.data.context.grid_fee_per_kwh == Decimal("0.125")
+        assert subject.cheapest_1h_window.average_scheduling_price == Decimal("0.625")
+
+        workday.reset_mock()
+        holiday_data = subject.data
+        hass.config_entries.async_update_entry(
+            entry, options={CONF_GRID_FEE_WORKDAY_ENTITY: None}
+        )
+        await subject._async_workday_tick(now)
+        workday.assert_not_awaited()
+        retrieve.assert_not_awaited()
+    assert subject.data is not holiday_data
+    assert subject.data.context.grid_fee_per_kwh == Decimal("0.25")
+    assert subject.cheapest_1h_window.average_scheduling_price == Decimal("0.75")
+    assert subject.forecast_intervals is published
+    assert subject.forecast_intervals == prices
+
+
 async def test_unavailable_workday_source_uses_ordinary_weekday_schedule(
     hass,
     monkeypatch: pytest.MonkeyPatch,
