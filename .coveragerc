@@ -1,0 +1,19 @@
+[run]
+source = custom_components/electricity_pro
+branch = True
+data_file = test-results/coverage/.coverage
+relative_files = True
+
+[report]
+precision = 2
+show_missing = True
+# No project-specific exclusions or omitted modules; retain coverage.py defaults.
+
+[html]
+directory = test-results/coverage/html
+
+[json]
+output = test-results/coverage/coverage.json
+
+[xml]
+output = test-results/coverage/coverage.xml
