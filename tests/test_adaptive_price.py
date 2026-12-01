@@ -1,7 +1,10 @@
 """Tests for pure adaptive good-price calculations."""
 
+from copy import deepcopy
+from dataclasses import replace
 from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
+import json
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -694,6 +697,120 @@ def test_history_rejects_corrupt_storage(mutation: dict[str, object]) -> None:
 
     with pytest.raises(ValueError):
         AdaptivePriceHistory.from_dict(UTC, data)
+
+
+def _populated_price_history():
+    """Keep a completed negative-price hour and a partially observed next hour."""
+    history = AdaptivePriceHistory(UTC)
+    start = _EVALUATION_TIME.replace(minute=0)
+    history.ensure_scope(_SCOPE, changed_at=start)
+    history.add_segment(
+        start=start,
+        end=start + timedelta(hours=1, minutes=30),
+        effective_price=Decimal("-0.75"),
+    )
+    return history, start
+
+
+@pytest.mark.parametrize(
+    "fault",
+    ["naive-scope-time", "incomplete-scope", "nonfinite-price", "reversed-time"],
+)
+def test_invalid_live_update_preserves_price_history_and_scope(fault):
+    history, start = _populated_price_history()
+    saved = deepcopy(history.as_dict())
+    later = start + timedelta(hours=1, minutes=30)
+    with pytest.raises(ValueError):
+        if fault == "naive-scope-time":
+            history.ensure_scope(
+                replace(_SCOPE, tariff_signature="tariff-v2"),
+                changed_at=later.replace(tzinfo=None),
+            )
+        elif fault == "incomplete-scope":
+            history.ensure_scope(
+                replace(_SCOPE, completeness=PriceCompleteness.PARTIAL),
+                changed_at=later,
+            )
+        else:
+            history.add_segment(
+                start=later,
+                end=later - timedelta(minutes=30)
+                if fault == "reversed-time"
+                else later + timedelta(minutes=30),
+                effective_price=Decimal("NaN")
+                if fault == "nonfinite-price"
+                else Decimal(1),
+            )
+    assert history.as_dict() == saved
+    assert history.scope == _SCOPE
+    assert history.add_segment(
+        start=later,
+        end=start + timedelta(hours=2),
+        effective_price=Decimal("1.25"),
+    )
+    assert [row.effective_price for row in history.observations] == [
+        Decimal("-0.75"),
+        Decimal("0.25"),
+    ]
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "history-days-type",
+        "missing-scope",
+        "currency-type",
+        "duplicate-observation",
+        "low-coverage",
+        "excess-open-coverage",
+        "overlapping-open-hour",
+        "duplicate-open-hour",
+        "restart-reason",
+    ],
+)
+def test_populated_history_rejects_corrupt_checkpoint_without_changing_valid_data(
+    fault,
+):
+    history, start = _populated_price_history()
+    valid = json.loads(json.dumps(history.as_dict()))
+    corrupt = deepcopy(valid)
+    if fault == "history-days-type":
+        corrupt["history_days"] = "28"
+    elif fault == "missing-scope":
+        corrupt["scope"] = None
+    elif fault == "currency-type":
+        corrupt["scope"]["currency"] = None
+    elif fault == "duplicate-observation":
+        corrupt["observations"].append(deepcopy(corrupt["observations"][0]))
+    elif fault == "low-coverage":
+        corrupt["observations"][0]["covered_seconds"] = "1800"
+    elif fault == "excess-open-coverage":
+        corrupt["open_hours"][0]["covered_seconds"] = "3601"
+    elif fault == "overlapping-open-hour":
+        for field in ("start", "end"):
+            corrupt["open_hours"][0][field] = corrupt["observations"][0][field]
+    elif fault == "duplicate-open-hour":
+        corrupt["open_hours"].append(deepcopy(corrupt["open_hours"][0]))
+    else:
+        corrupt["restart_reason"] = ""
+    before = deepcopy(corrupt)
+    with pytest.raises(ValueError, match="invalid adaptive price history"):
+        AdaptivePriceHistory.from_dict(UTC, corrupt)
+    assert corrupt == before
+    assert history.as_dict() == valid
+
+    restored = AdaptivePriceHistory.from_dict(UTC, valid)
+    assert restored.as_dict() == valid
+    assert restored.scope == _SCOPE
+    assert restored.add_segment(
+        start=start + timedelta(hours=1, minutes=30),
+        end=start + timedelta(hours=2),
+        effective_price=Decimal("1.25"),
+    )
+    assert [row.effective_price for row in restored.observations] == [
+        Decimal("-0.75"),
+        Decimal("0.25"),
+    ]
 
 
 def test_live_adaptive_observation_uses_supplied_restored_history() -> None:
