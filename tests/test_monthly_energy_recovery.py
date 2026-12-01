@@ -88,9 +88,11 @@ async def test_reset_unavailable_energy_preserves_total(hass):
     now = datetime(2026, 9, 14, 12, tzinfo=UTC)
     c._energy_this_month.update(Decimal(0), now)
     c._energy_this_month.update(Decimal(5), now)
-    with patch.object(c._store, "async_delay_save"):
-        with pytest.raises(ValueError, match="valid energy"):
-            await c.async_reset_monthly_energy()
+    with (
+        patch.object(c._store, "async_delay_save"),
+        pytest.raises(ValueError, match="valid energy"),
+    ):
+        await c.async_reset_monthly_energy()
     assert c._energy_this_month.value == Decimal(5)
 
 

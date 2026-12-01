@@ -353,8 +353,9 @@ The explicit baseline is:
 - `B`: the stable flake8-bugbear family, including `B905`'s explicit `zip()`
   length contracts;
 - `UP017`: use the standard library's `datetime.UTC` alias for `datetime.timezone.utc`;
-- `UP035`: replace deprecated standard-library imports for the configured Python target; and
-- `UP037`: remove unnecessary quotes from type annotations for the Python 3.14 target.
+- `UP035`: replace deprecated standard-library imports for the configured Python target;
+- `UP037`: remove unnecessary quotes from type annotations for the Python 3.14 target; and
+- `SIM117`: combine unnecessarily nested consecutive context managers.
 
 The ceiling applies to all three source directories, including test fixtures
 and helper functions. The normal local command, pre-commit and Repository quality
@@ -393,6 +394,14 @@ and `typing.get_type_hints` resolution; raw return annotations become class obje
 instead of strings, while saved dictionary formats remain unchanged. See
 [Python 3.14's annotation changes](https://docs.python.org/3.14/whatsnew/3.14.html).
 Review other UP rules separately.
+
+SIM117 uses the same full local, pre-commit and CI scope. Combine consecutive
+context managers in a parenthesized `with` block, preserving their left-to-right
+entry and reverse cleanup order. Preserve the existing order of mock patches and
+`pytest.raises`, along with the expected exception type, message match and
+assertions. See
+[Ruff's SIM117 explanation](https://docs.astral.sh/ruff/rules/multiple-with-statements/).
+Review other SIM rules separately.
 
 After the coordinator/persistence and CostLedger refactors (#455–#457), production
 code already met this ceiling. Before enabling C901, the remaining test helpers
