@@ -233,6 +233,7 @@ def _household_cost_attributes(
         attributes["variable_cost_breakdown"] = _monthly_variable_cost_attributes(data)
         total = results.household_cost_this_month
         variable = results.household_variable_month
+        fixed = results.household_fixed_month
         fees = {
             key: amount
             for key, amount in (
@@ -244,7 +245,10 @@ def _household_cost_attributes(
         if (
             total is not None
             and variable is not None
-            and total == variable + sum(fees.values(), Decimal(0))
+            and fixed is not None
+            # Use the combined accrual used by the total; separately prorated
+            # fees can differ at Decimal precision without changing a cent.
+            and total == variable + fixed
         ):
             attributes["monthly_cost_display"] = cost_display(
                 total, {"variable": variable, **fees}

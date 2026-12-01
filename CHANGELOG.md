@@ -20,6 +20,9 @@ unreachable, so new HA before-data, backups and lifecycle checks remain pending.
 
 ### Fixed
 
+- Keep the monthly estimate's rounding row when separately prorated fixed fees
+  differ from their combined accrual at Decimal precision. Reuse the aggregate
+  used by the gross total; accounting, raw amounts and stored data are unchanged.
 - Include late previous-month cost slices in component Recorder statistics from
   the same dated bookings as the monthly archive. Close and checkpoint the old
   cycle before publishing the new reset, preserving signed/zero amounts,

@@ -15,6 +15,7 @@ from pytest_homeassistant_custom_component.common import (
 from custom_components.electricity_pro.const import DOMAIN
 from custom_components.electricity_pro.coordinator import ElectricityProCoordinator
 from custom_components.electricity_pro.cost_ledger import VariableCostSummary
+from custom_components.electricity_pro.household_cost import accrued_fixed_fees
 from custom_components.electricity_pro.pricing import (
     PriceCompleteness,
     VariableCostComponent,
@@ -133,6 +134,81 @@ def test_monthly_estimate_rounds_known_fees_for_display(household_sensor):
             "rounding_adjustment": "-0.01",
         },
     }
+
+
+@pytest.mark.parametrize("household_sensor", ["total_cost_this_month"], indirect=True)
+@pytest.mark.parametrize(
+    ("day", "variable", "rounded_total", "adjustment"),
+    [
+        (1, "0", "6.58", None),
+        (1, "0.001", "6.59", "+0.01"),
+        (1, "-9.999", "-3.41", "+0.01"),
+        (17, "0", "224.18", "-0.01"),
+        (17, "-300.001", "-75.82", "-0.01"),
+    ],
+)
+def test_monthly_display_retains_rounding_with_separately_prorated_fees(
+    household_sensor, day, variable, rounded_total, adjustment
+):
+    """Combined and separate fee accrual can differ at Decimal precision."""
+    sensor = household_sensor
+    fees = accrued_fixed_fees(
+        datetime(2026, 11, day, 11, 37, 13, 123456, tzinfo=UTC),
+        Decimal("59"),
+        Decimal("349"),
+    )
+    amount = Decimal(variable)
+    total = amount + fees.month
+    assert total != amount + sum((fees.supplier_month, fees.grid_month), Decimal(0))
+    data = replace(
+        sensor.coordinator.data,
+        results=replace(
+            sensor.coordinator.data.results,
+            household_cost_this_month=total,
+            household_variable_month=amount,
+            household_fixed_month=fees.month,
+            household_fixed_supplier_month=fees.supplier_month,
+            household_fixed_grid_month=fees.grid_month,
+            household_missing_fees=(),
+        ),
+    )
+    sensor.coordinator.data = data
+
+    attributes = sensor.extra_state_attributes
+    display = attributes["monthly_cost_display"]
+    assert display["total"] == rounded_total
+    assert display["lines"].get("rounding_adjustment") == adjustment
+    assert sum(map(Decimal, display["lines"].values())) == Decimal(rounded_total)
+    assert sensor.native_value == total
+    assert attributes["variable_cost"] == variable
+    assert attributes["accrued_fixed_fees"] == str(fees.month)
+    assert sensor.coordinator.data is data
+
+
+@pytest.mark.parametrize("household_sensor", ["total_cost_this_month"], indirect=True)
+@pytest.mark.parametrize("unexplained", [Decimal("0.01"), Decimal("-0.01")])
+def test_monthly_display_does_not_label_unexplained_cost_as_rounding(
+    household_sensor, unexplained
+):
+    sensor = household_sensor
+    sensor.coordinator.data = replace(
+        sensor.coordinator.data,
+        results=replace(
+            sensor.coordinator.data.results,
+            household_cost_this_month=Decimal("123.456700") + unexplained,
+        ),
+    )
+    assert "monthly_cost_display" not in sensor.extra_state_attributes
+
+
+@pytest.mark.parametrize("household_sensor", ["total_cost_this_month"], indirect=True)
+def test_monthly_display_requires_known_fixed_fee_total(household_sensor):
+    sensor = household_sensor
+    sensor.coordinator.data = replace(
+        sensor.coordinator.data,
+        results=replace(sensor.coordinator.data.results, household_fixed_month=None),
+    )
+    assert "monthly_cost_display" not in sensor.extra_state_attributes
 
 
 @pytest.mark.parametrize("amount", [None, Decimal("0.000"), Decimal("-1.2300")])
