@@ -12,6 +12,12 @@ change as testing and source availability improve.
 
 ## v1.8.0 — Beta testing
 
+**Next candidate: v1.8.0b5, not yet published.** It packages #488, #491/#492
+and the forecast-test stabilization in #493. Its integration files match
+`a8dba9f` except for the manifest version; all six dashboard examples retain
+the same YAML. Offline candidate checks and the unavailable HA lifecycle
+steps are recorded in the [b5 preparation record](docs/validation/v1.8.md#v180b5-candidate--1-december-2026).
+
 On **1 December**, the maintainer accepted automated Recorder month-boundary
 evidence after #491/#492, retained both current test environments and accepted
 the newer-Core full-suite gap. Real export, solar/battery and invoice checks
