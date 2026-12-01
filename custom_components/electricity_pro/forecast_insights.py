@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
-from typing import Callable, Literal
+from typing import Literal
 
 from .forecast import ForecastInterval
 from .calculations import vat_inclusive_price

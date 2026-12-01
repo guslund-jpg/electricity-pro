@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import date, datetime, time
 from decimal import Decimal, InvalidOperation
-from typing import Callable
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
