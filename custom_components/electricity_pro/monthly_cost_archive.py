@@ -63,7 +63,7 @@ class MonthlyVariableCost:
         }
 
     @classmethod
-    def from_dict(cls, value: object) -> "MonthlyVariableCost":
+    def from_dict(cls, value: object) -> MonthlyVariableCost:
         data = stored_record(value)
         currency = stored_string(data["currency"])
         start = datetime.fromisoformat(stored_string(data["started_at"]))
@@ -152,7 +152,7 @@ class MonthlyVariableCostArchive:
         return {row.month.isoformat()[:7]: row.as_dict() for row in self.months}
 
     @classmethod
-    def from_dict(cls, value: object) -> "MonthlyVariableCostArchive":
+    def from_dict(cls, value: object) -> MonthlyVariableCostArchive:
         archive = cls()
         for key, raw in stored_record(value).items():
             try:

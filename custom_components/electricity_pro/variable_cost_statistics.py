@@ -26,7 +26,7 @@ class VariableCostStatistics:
         }
 
     @classmethod
-    def from_dict(cls, value: object) -> "VariableCostStatistics":
+    def from_dict(cls, value: object) -> VariableCostStatistics:
         data = stored_record(value)
         last_reset = datetime.fromisoformat(stored_string(data["last_reset"]))
         currency = stored_string(data["currency"])
