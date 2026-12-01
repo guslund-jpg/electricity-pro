@@ -73,6 +73,14 @@ post-b3 fixes and the Enhanced/Enhanced Clean forecast gaps and 60-hour window.
 Its [candidate record](docs/validation/v1.8.md#v180b4-candidate--29-november-2026)
 records completed HA lifecycle verification, the separate YAML rollout and
 pre-release publication after green GitHub checks.
+
+**Next candidate: v1.8.0b5, not yet published.** It includes the monthly chart
+stacking fix and the Recorder period-reset/late-booking fixes, with unchanged
+HA minimum and experimental hardware limits. Existing incorrect Recorder
+statistics are not repaired. The new candidate's HA lifecycle checks remain
+pending while the test server is unreachable. See the
+[b5 preparation record](docs/validation/v1.8.md#v180b5-candidate--1-december-2026).
+
 The stable version's [v1.7.2 notes](docs/releases/1.7.2.md) remain
 available. **Home Assistant Core 2026.9.0 or newer is required.**
 

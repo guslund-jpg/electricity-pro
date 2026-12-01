@@ -4,8 +4,16 @@
 
 ## [Unreleased]
 
+## [1.8.0b5] - Unreleased
+
+Candidate prepared on 1 December 2026; not yet published. Published beta
+remains v1.8.0b4 and latest stable remains v1.7.2. The test server is currently
+unreachable, so new HA before-data, backups and lifecycle checks remain pending.
+
 ### Changed
 
+- Update the development-only Markdown lint action to v25.1.0, retaining the
+  current Core/harness and PyYAML pins. (#486)
 - Isolate manually driven forecast-clock tests from periodic callbacks and add
   a separate real Home Assistant timer test for quiet late-publication retries
   and cached success. Production scheduling and pricing are unchanged.
