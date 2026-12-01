@@ -1,5 +1,6 @@
 """Market-clock scheduling, publication retries and non-destructive caching."""
 
+import asyncio
 from datetime import UTC, date, datetime, time, timedelta
 from decimal import Decimal
 import logging
@@ -188,8 +189,9 @@ async def test_late_publication_retries_quietly_then_stops_on_success(
         assert subject.forecast_intervals == market_day(tomorrow)
 
 
+@pytest.mark.parametrize("lookup_ready", [True, False], ids=["ready", "pending"])
 async def test_registered_forecast_timer_retries_then_uses_cached_success(
-    hass, freezer, caplog
+    hass, freezer, caplog, lookup_ready
 ):
     """Exercise the real HA timer without also invoking the callback manually."""
     await hass.config.async_set_time_zone("UTC")
@@ -202,7 +204,22 @@ async def test_registered_forecast_timer_retries_then_uses_cached_success(
             market_day(day) if kw["target_date"] == day else []
         )
     )
-    with patch(RETRIEVE, fetch):
+
+    async def lookup_timezone(zone):
+        assert zone == NORDPOOL_TIME_ZONE
+        if lookup_ready:
+            return MARKET
+        result = asyncio.get_running_loop().create_future()
+        hass.loop.call_soon(result.set_result, MARKET)
+        return await result
+
+    with (
+        patch(RETRIEVE, fetch),
+        patch(
+            "custom_components.electricity_pro.coordinator.dt_util.async_get_time_zone",
+            side_effect=lookup_timezone,
+        ),
+    ):
         subject = coordinator(hass)
         await subject.async_start()
         assert [c.kwargs["target_date"] for c in fetch.await_args_list] == [
@@ -214,7 +231,9 @@ async def test_registered_forecast_timer_retries_then_uses_cached_success(
             instant = datetime(2026, 7, 15, 11, minute, tzinfo=UTC)
             freezer.move_to(instant)
             async_fire_time_changed(hass, instant)
-            await hass.async_block_till_done()
+            # HA interval callbacks are background jobs; the timezone lookup
+            # can still be pending when the ordinary task queue is empty.
+            await hass.async_block_till_done(wait_background_tasks=True)
             assert [c.kwargs["target_date"] for c in fetch.await_args_list] == [
                 tomorrow
             ]
@@ -224,14 +243,14 @@ async def test_registered_forecast_timer_retries_then_uses_cached_success(
         instant = datetime(2026, 7, 15, 11, 45, tzinfo=UTC)
         freezer.move_to(instant)
         async_fire_time_changed(hass, instant)
-        await hass.async_block_till_done()
+        await hass.async_block_till_done(wait_background_tasks=True)
         assert [c.kwargs["target_date"] for c in fetch.await_args_list] == [tomorrow]
         assert subject.forecast_intervals == market_day(day) + market_day(tomorrow)
         fetch.reset_mock()
         instant += timedelta(minutes=15)
         freezer.move_to(instant)
         async_fire_time_changed(hass, instant)
-        await hass.async_block_till_done()
+        await hass.async_block_till_done(wait_background_tasks=True)
         fetch.assert_not_awaited()
         assert not [
             r
