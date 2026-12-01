@@ -36,7 +36,7 @@ repos:
         pass_filenames: false
 
       - id: electricity-pro-calculation-types
-        name: Electricity Pro calculation types (pilot)
+        name: Electricity Pro integration types
         entry: python -m mypy --config-file mypy.ini
         language: system
         pass_filenames: false
