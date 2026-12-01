@@ -459,9 +459,11 @@ async def test_duplicate_home_names_are_rejected(hass):
 )
 async def test_missing_action_prices_are_rejected(hass, response):
     args = await source(hass)
-    with patch(
-        "homeassistant.core.ServiceRegistry.async_call",
-        AsyncMock(return_value=response),
+    with (
+        patch(
+            "homeassistant.core.ServiceRegistry.async_call",
+            AsyncMock(return_value=response),
+        ),
+        pytest.raises(ValueError),
     ):
-        with pytest.raises(ValueError):
-            await async_estimate_markup(hass, **args)
+        await async_estimate_markup(hass, **args)
