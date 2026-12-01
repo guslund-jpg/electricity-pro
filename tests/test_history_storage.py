@@ -28,7 +28,7 @@ def test_history_rejects_malformed_collections(model, field, invalid):
     data = {"buckets": [], "covered_ranges": [], "bidirectional_dates": []}
     model.from_dict(UTC, data)
     data[field] = invalid
-    with pytest.raises(ValueError, match="invalid .*bucket history"):
+    with pytest.raises(ValueError, match=r"invalid .*bucket history"):
         model.from_dict(UTC, data)
 
 
