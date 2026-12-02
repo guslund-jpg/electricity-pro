@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta, tzinfo
 from decimal import Decimal, InvalidOperation
 from enum import StrEnum
+from itertools import pairwise
 from typing import TypedDict
 
 from .history_storage import (
@@ -382,11 +383,7 @@ def duration_weighted_percentile(
     if percentile >= points[-1][0]:
         return points[-1][1]
 
-    for (lower_rank, lower_power), (upper_rank, upper_power) in zip(
-        points,
-        points[1:],
-        strict=False,
-    ):
+    for (lower_rank, lower_power), (upper_rank, upper_power) in pairwise(points):
         if percentile <= upper_rank:
             fraction = (percentile - lower_rank) / (upper_rank - lower_rank)
             return lower_power + fraction * (upper_power - lower_power)

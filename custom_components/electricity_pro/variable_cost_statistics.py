@@ -4,6 +4,7 @@ from collections import deque
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import Decimal
+from itertools import pairwise
 
 from .cost_ledger import VariableCostBooking
 from .history_storage import stored_decimal, stored_list, stored_record, stored_string
@@ -57,7 +58,7 @@ class VariableCostHistory:
         if not periods or any(
             following.currency != earlier.currency
             or following.last_reset <= earlier.last_reset
-            for earlier, following in zip(periods, periods[1:], strict=False)
+            for earlier, following in pairwise(periods)
         ):
             raise ValueError("Invalid variable cost statistics periods")
         self.saved = periods[0]

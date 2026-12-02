@@ -4,6 +4,7 @@ from collections import deque
 from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, time, tzinfo
 from decimal import Decimal, DecimalException
+from itertools import pairwise
 from zoneinfo import ZoneInfo
 
 from .export_ledger import ExportPeriod
@@ -202,7 +203,7 @@ class ExportHistory:
             )
             or any(
                 later.last_reset <= earlier.last_reset
-                for earlier, later in zip(snapshots, snapshots[1:], strict=False)
+                for earlier, later in pairwise(snapshots)
             )
         ):
             raise ValueError("Invalid export publication periods")
