@@ -249,6 +249,9 @@ async def test_cost_energy_publication_and_reload_preserve_scopes_and_identity(
     hass.states.async_set("sensor.test_energy", "102", {"unit_of_measurement": "kWh"})
     await hass.async_block_till_done()
     assert hass.states.get(average_id) is initial_average
+    freezer.move_to(now + timedelta(minutes=1))
+    async_fire_time_changed(hass, dt_util.utcnow())
+    await hass.async_block_till_done()
     for key, expected in (
         ("cost_today", "20" if external else "4.36"),
         ("cost_this_month", "20" if external else "4.36"),
