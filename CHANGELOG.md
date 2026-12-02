@@ -4,12 +4,27 @@
 
 ## [Unreleased]
 
+## [1.8.1] - Unreleased
+
+Maintenance candidate; **v1.8.0 remains the latest published stable release**.
+See the [release and upgrade notes](docs/releases/1.8.1.md).
+
 ### Changed
 
 - Coalesce five energy/supplier-cost totals to minute publication while retaining
   full-frequency accounting, precision, live power/price/Good Time and ordered
   gap/reset/lifecycle publication. Total-based automations can react up to one
-  minute later and future history is less granular. (#523)
+  minute later and future history is less granular. (#523, #524)
+- Expand regression tests and require at least 95% integration line coverage;
+  type-check the complete integration and add focused Ruff checks. Stabilize
+  event-loop test observers without weakening their assertions. (#499–#501)
+- Simplify the README, roadmap and setup/dashboard guidance; clarify source and
+  spot-market independence, prerequisites and release guidance. Add a practical
+  security reporting policy and pin versioned CI actions. (#478, #502)
+
+Settings, entity identities, saved formats, dependency/Core pins and all six
+dashboard YAML examples are unchanged. Existing dashboards need no new YAML
+for this maintenance release. Historical data is not repaired or backfilled.
 
 ## [1.8.0] - 2026-12-01
 
