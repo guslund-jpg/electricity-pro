@@ -42,8 +42,13 @@ class TotalSnapshot:
             or self.last_reset != previous.last_reset
             or (
                 key in {"current_energy", "energy_this_month"}
-                and isinstance(self.value, Decimal)
-                and isinstance(previous.value, Decimal)
-                and self.value < previous.value
+                and (
+                    self.attributes != previous.attributes
+                    or (
+                        isinstance(self.value, Decimal)
+                        and isinstance(previous.value, Decimal)
+                        and self.value < previous.value
+                    )
+                )
             )
         )

@@ -69,8 +69,9 @@ Existing history and entity identities remain intact; future ordinary total
 history is less granular. Publication timestamps can move changes into a later
 five-minute/hourly statistics bucket; the accumulated totals remain preserved.
 
-The first known value and availability, unit, period or energy-reset transitions
-publish promptly. A pending closing value is published with its own metadata
+The first known value and availability, unit, period or energy-reset/coverage
+metadata transitions publish promptly, including a manual reset of an already
+zero monthly total. A pending closing value is published with its own metadata
 before the new value/reset. Reload flushes totals before removing the entities;
 orderly shutdown also flushes pending publication. Abrupt power loss retains
 the existing checkpoint recovery limits below. No new historical backfill or

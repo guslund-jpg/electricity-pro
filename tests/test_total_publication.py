@@ -175,6 +175,22 @@ async def test_daily_counter_reset_publishes_both_sides_of_the_reset(
         unsubscribe()
 
 
+@pytest.mark.parametrize("increment", [0, 1])
+async def test_manual_monthly_reset_publishes_metadata_even_when_already_zero(
+    hass, setup_electricity_pro, freezer, increment
+):
+    entry = await setup_totals(hass, setup_electricity_pro)
+    freezer.move_to(START + timedelta(seconds=10))
+    await source_energy(hass, str(1000 + increment))
+    reset_at = START + timedelta(seconds=20)
+    freezer.move_to(reset_at)
+    await entry.runtime_data.async_reset_monthly_energy()
+    await hass.async_block_till_done()
+    state = hass.states.get(TOTALS["energy_this_month"])
+    assert Decimal(state.state) == 0
+    assert datetime.fromisoformat(state.attributes["tracking_started_at"]) == reset_at
+
+
 async def test_first_known_zero_is_published_without_waiting_for_a_minute(
     hass, setup_electricity_pro
 ):
