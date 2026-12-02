@@ -10,6 +10,17 @@ identifies the stable version. Work on `main` is not
 automatically released or hardware-validated. Release scope and priorities may
 change as testing and source availability improve.
 
+## After v1.8.0 — Recorder publication
+
+[PR #524](https://github.com/guslund-jpg/electricity-pro/pull/524) is merged on
+`main` and live-verified on Core 2026.11.3; #523 is closed. The five totals
+produced 2,830 rows before and 50 after in equal ten-minute windows, with source
+activity differences and evidence limits recorded in the
+[verification note](docs/validation/recorder-publication.md). Settings, dashboards
+and checked history were preserved. Carry the minute-publication contract and
+its consumer delay into the next release; this development build is not a new
+published release. Physical disk I/O and UI-latency improvements are unmeasured.
+
 <!-- markdownlint-disable-next-line MD033 -->
 <a name="v180--beta-testing"></a>
 

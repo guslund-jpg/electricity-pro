@@ -83,6 +83,10 @@ commit batching is separate: `commit_interval: 30` changes when transactions
 commit, rather than the number of entity history rows. Neither setting predicts
 physical disk-write volume or proves a cause of UI latency.
 
+The [2 December 2026 live verification](../validation/recorder-publication.md)
+records the observed reduction in Recorder rows, functional checks and limits
+for the development build from PR #524.
+
 ## Electricity Pro statistics checkpoints
 
 Electricity Pro stores meter baselines, cost totals and recent observations in

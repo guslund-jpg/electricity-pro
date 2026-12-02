@@ -81,6 +81,7 @@ Remaining export and hardware checks are tracked in
 
 ### Historical evidence
 
+- [Recorder total publication: 2 December live comparison and limits](validation/recorder-publication.md)
 - [v1.8.0 stable release, beta observations and accepted evidence limits](validation/v1.8.md)
 - [ADR-0014 manual continuity and tariff verification](validation/adr-0014.md)
 - [Post-v1.7 consolidation: recorded results and accepted gaps](validation/post-v1.7.md)
