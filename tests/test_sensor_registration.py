@@ -12,8 +12,12 @@ from homeassistant.util import slugify
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.electricity_pro.const import DOMAIN
+from custom_components.electricity_pro.coordinator import ElectricityProCoordinator
 from custom_components.electricity_pro.forecast import ForecastInterval
-from custom_components.electricity_pro.sensor import async_setup_entry as setup_sensors
+from custom_components.electricity_pro.sensor import (
+    ElectricityProPriceDirectionSensor,
+    async_setup_entry as setup_sensors,
+)
 
 BASE = {
     "current_power",
@@ -395,6 +399,13 @@ async def test_sensor_registration_matrix(
         assert entity.device_class == (
             "timestamp" if timestamp else "enum" if direction else None
         )
+        assert entity.options == (
+            ["rising", "falling", "stable"] if direction else None
+        )
+        assert (
+            hass.states.get(registered[key].entity_id).attributes.get("options")
+            == entity.options
+        )
         assert entity.state_class == (
             "measurement"
             if key in {"current_market_price", "average_market_price_today"}
@@ -413,3 +424,25 @@ async def test_sensor_registration_matrix(
         assert entity.entity_registry_enabled_default is True
     assert await hass.config_entries.async_unload(entry.entry_id)
     await hass.async_block_till_done()
+
+
+async def test_price_direction_options_are_isolated_between_instances(hass):
+    """One entity's mutable enum options must not leak into other entities."""
+    entry = MockConfigEntry(domain=DOMAIN, data={"power_entity": "sensor.power"})
+    entry.add_to_hass(hass)
+    coordinator = ElectricityProCoordinator(hass, entry)
+    first = ElectricityProPriceDirectionSensor(coordinator, entry)
+    second = ElectricityProPriceDirectionSensor(coordinator, entry)
+    first_options = first.options
+    second_options = second.options
+    assert first_options == second_options == ["rising", "falling", "stable"]
+    assert isinstance(first_options, list)
+    assert isinstance(second_options, list)
+
+    first_options.append("unexpected")
+    try:
+        assert second_options == ["rising", "falling", "stable"]
+        third = ElectricityProPriceDirectionSensor(coordinator, entry)
+        assert third.options == ["rising", "falling", "stable"]
+    finally:
+        first_options.pop()
