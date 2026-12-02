@@ -10,6 +10,16 @@ in Home Assistant. Use compatible sensors you already have, start with the data
 available in your home, and add more detail when you need it. Solar panels and a
 battery are optional.
 
+**Independent of your meter and providers.** Electricity Pro is designed to work
+with different P1/HAN readers and dongles, electricity suppliers and grid
+providers. Use compatible Home Assistant sensors for measurements and prices,
+and enter the supplier and grid fees from your agreements.
+
+**A simpler start with Tibber.** If you use Tibber contract prices and a Pulse,
+the **Tibber fast track** discovers compatible sources automatically. Other
+setups use **Custom or mixed sources** to select measurement and price sources
+separately.
+
 [Get started](#installation) · [Choose a dashboard](#dashboard) ·
 [Explore the roadmap](ROADMAP.md) · [Latest release](https://github.com/guslund-jpg/electricity-pro/releases/latest)
 
