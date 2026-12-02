@@ -153,10 +153,13 @@ published on 2 December and [harness 0.13.375](https://github.com/MatthewFlamm/p
 still latest. Retaining the approved environments does not establish a full
 suite or live verification on that newer Core.
 
-Run both full suites against the extracted package, including actual Recorder
-statistics and isolated upgrade/lifecycle checks. The earlier #524 live run on
-Core 2026.11.3 retains its original scope. No HA deployment, merge or publication
-is authorized by candidate preparation. [Candidate evidence](../validation/v1.8.1.md)
+Both full extracted-package suites and the isolated upgrade/lifecycle checks
+passed. Subsequent approvals allowed [PR #534](https://github.com/guslund-jpg/electricity-pro/pull/534)
+to be squash-merged as `ef0c2d2` and [v1.8.1](https://github.com/guslund-jpg/electricity-pro/releases/tag/v1.8.1)
+to be published as latest stable on 2 December after six green main checks.
+Published-source hashes matched the candidate; no additional HA deployment was
+performed. The earlier #524 live run on Core 2026.11.3 retains its original scope.
+[Release and candidate evidence](../validation/v1.8.1.md)
 
 ### v1.8.0 stable review — 1 December 2026
 

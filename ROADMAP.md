@@ -42,6 +42,11 @@ cheapest-window planning and English/Swedish Standard, Enhanced and Enhanced Cle
 dashboards. Optional measured energy flows and fixed-price export estimates are
 available experimentally; real hardware and settlement evidence remains open.
 
+[v1.8.1](docs/releases/1.8.1.md) is the latest stable release. Minute publication
+reduces history for five energy/cost totals while preserving full-frequency
+accounting and live power/price/Good Time. Totals and their consumers can lag by
+one minute. [Publication contract](docs/guides/recorder.md#total-sensor-publication)
+
 [Get started](README.md#installation) or read the [release notes](docs/README.md#release-notes)
 for the scope of a particular version.
 
@@ -60,11 +65,6 @@ Make the current experience easier to understand, maintain and trust:
 - **A clearer way in.** Short product introductions, a practical setup path and
   documentation that leads to the right level of detail.
   [Documentation review #478](https://github.com/guslund-jpg/electricity-pro/issues/478)
-- **Efficient everyday operation.** Keep live readings responsive while reducing
-  unnecessary background history. Minute publication for five energy/cost totals
-  is live-verified and included in the unpublished
-  [v1.8.1 maintenance candidate](docs/releases/1.8.1.md). Totals and their consumers
-  can lag by one minute. [Publication contract](docs/guides/recorder.md#total-sensor-publication)
 - **Evidence from real homes.** Gather consented beta results for actual production,
   export and battery measurements. Existing automated and known-zero checks retain
   their limits. [Hardware validation #335](https://github.com/guslund-jpg/electricity-pro/issues/335)

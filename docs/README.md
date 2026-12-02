@@ -49,8 +49,6 @@ identifies released functionality. See the [roadmap](../ROADMAP.md) for directio
 
 ### Active verification
 
-- [v1.8.1 maintenance candidate](validation/v1.8.1.md): package and automated
-  checks; merge, publication and deployment remain separate steps.
 - [English/Swedish wording and guided-flow review](validation/translation-review-sv.md)
   and its [remaining frontend coverage](validation/translation-review-sv.md#efter-avvecklingen-av-äldre-installationsflöden--28-november-2026).
 - [Energy-flow test plan](validation/energy-flow-test-plan.md); real export and
@@ -60,6 +58,7 @@ identifies released functionality. See the [roadmap](../ROADMAP.md) for directio
 
 ### Historical evidence
 
+- [v1.8.1 package verification and stable publication](validation/v1.8.1.md)
 - [Recorder publication: live comparison and limits](validation/recorder-publication.md)
 - [v1.8.0 release and beta observations](validation/v1.8.md)
 - [ADR-0014 continuity and tariffs](validation/adr-0014.md)
@@ -73,7 +72,7 @@ every scenario or real hardware configuration was verified.
 ### Release notes
 
 Versioned scope and upgrade guidance:
-[v1.8.1 candidate](releases/1.8.1.md), [v1.8.0](releases/1.8.0.md),
+[v1.8.1](releases/1.8.1.md), [v1.8.0](releases/1.8.0.md),
 [v1.7.2](releases/1.7.2.md),
 [v1.7.1](releases/1.7.1.md), [v1.7.0](releases/1.7.0.md),
 [v1.6.0](releases/1.6.0.md), [v1.5.2](releases/1.5.2.md),

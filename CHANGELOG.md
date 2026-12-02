@@ -4,9 +4,13 @@
 
 ## [Unreleased]
 
-## [1.8.1] - Unreleased
+<!-- markdownlint-disable-next-line MD033 -->
+<a name="181---unreleased"></a>
 
-Maintenance candidate; **v1.8.0 remains the latest published stable release**.
+## [1.8.1] - 2026-12-02
+
+Latest stable maintenance release, [published from `ef0c2d2`](https://github.com/guslund-jpg/electricity-pro/releases/tag/v1.8.1)
+after all six merged-main checks passed.
 See the [release and upgrade notes](docs/releases/1.8.1.md).
 
 ### Changed
