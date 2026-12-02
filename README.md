@@ -1,6 +1,7 @@
 # Electricity Pro
 
-![Electricity Pro logo](docs/assets/electricity-pro-icon.svg)
+<!-- markdownlint-disable-next-line MD033 -->
+<img src="docs/assets/electricity-pro-icon.svg" alt="Electricity Pro logo" width="96" height="96">
 
 **Understand your electricity use, see what it costs, and find better times to use it.**
 
