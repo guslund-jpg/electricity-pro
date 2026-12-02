@@ -4,6 +4,8 @@ Thank you for your interest in contributing to Electricity Pro!
 
 We welcome bug reports, feature requests, documentation improvements, and pull requests.
 
+For suspected security vulnerabilities, follow the [security policy](SECURITY.md).
+
 Start with [local development and test instructions](docs/development/contributing.md).
 These describe the pinned test environment and distinguish Python behaviour
 tests from repository and Home Assistant configuration validation.

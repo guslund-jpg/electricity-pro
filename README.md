@@ -204,6 +204,7 @@ can move forward. Released changes belong in the [changelog](CHANGELOG.md).
 
 Ideas, bug reports and contributions are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md)
 for the development workflow and checks.
+For suspected security vulnerabilities, follow the [security policy](SECURITY.md).
 
 ## License
 
