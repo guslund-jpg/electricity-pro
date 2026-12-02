@@ -6,6 +6,7 @@ from decimal import Decimal
 
 import pytest
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, EVENT_STATE_CHANGED
+from homeassistant.core import callback
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import async_fire_time_changed_exact
 
@@ -158,6 +159,8 @@ async def test_daily_counter_reset_publishes_both_sides_of_the_reset(
     await setup_electricity_pro(energy_value="1000")
     states = []
 
+    # Observe publication order on the event loop, without executor reordering.
+    @callback
     def changed(event):
         if event.data["entity_id"] == TOTALS["current_energy"]:
             states.append(Decimal(event.data["new_state"].state))
