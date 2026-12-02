@@ -1863,7 +1863,6 @@ class ElectricityProPriceDirectionSensor(ElectricityProForecastInsightSensor):
     """Expose the two-hour trend under the existing price_direction identity."""
 
     _attr_device_class = SensorDeviceClass.ENUM
-    _attr_options = ["rising", "falling", "stable"]
 
     def __init__(
         self,
@@ -1871,6 +1870,7 @@ class ElectricityProPriceDirectionSensor(ElectricityProForecastInsightSensor):
         entry: ElectricityProConfigEntry,
     ) -> None:
         """Initialize a price-direction sensor."""
+        self._attr_options = ["rising", "falling", "stable"]
         super().__init__(
             coordinator,
             entry,
