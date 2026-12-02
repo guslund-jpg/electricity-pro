@@ -282,6 +282,8 @@ async def test_pending_value_is_flushed_before_source_unavailability(
     await setup_totals(hass, setup_electricity_pro)
     states = []
 
+    # Observe publication order on the event loop, without executor reordering.
+    @callback
     def changed(event):
         if event.data["entity_id"] == TOTALS["current_energy"]:
             states.append(event.data["new_state"].state)
