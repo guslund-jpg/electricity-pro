@@ -355,8 +355,9 @@ The explicit baseline is:
 - `UP017`: use the standard library's `datetime.UTC` alias for `datetime.timezone.utc`;
 - `UP035`: replace deprecated standard-library imports for the configured Python target;
 - `UP037`: remove unnecessary quotes from type annotations for the Python 3.14 target;
-- `SIM102`: combine unnecessarily nested conditions while preserving short-circuit order; and
-- `SIM117`: combine unnecessarily nested consecutive context managers.
+- `SIM102`: combine unnecessarily nested conditions while preserving short-circuit order;
+- `SIM117`: combine unnecessarily nested consecutive context managers; and
+- `RUF043`: make regex intent explicit in `pytest.raises(match=...)` patterns.
 
 The ceiling applies to all three source directories, including test fixtures
 and helper functions. The normal local command, pre-commit and Repository quality
@@ -410,6 +411,13 @@ entry and reverse cleanup order. Preserve the existing order of mock patches and
 assertions. See
 [Ruff's SIM117 explanation](https://docs.astral.sh/ruff/rules/multiple-with-statements/).
 Review other SIM rules separately.
+
+RUF043 uses the same full local, pre-commit and CI scope. For intentional regexes
+in `pytest.raises(match=...)`, use raw strings; for literal text containing regex
+metacharacters, escape them or use `re.escape()`. Preserve the intended matching
+behavior rather than escaping deliberate wildcards. See
+[Ruff's RUF043 explanation](https://docs.astral.sh/ruff/rules/pytest-raises-ambiguous-pattern/).
+Review other RUF rules separately.
 
 After the coordinator/persistence and CostLedger refactors (#455–#457), production
 code already met this ceiling. Before enabling C901, the remaining test helpers
