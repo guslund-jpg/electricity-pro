@@ -22,9 +22,10 @@ See the [release and upgrade notes](docs/releases/1.8.1.md).
   spot-market independence, prerequisites and release guidance. Add a practical
   security reporting policy and pin versioned CI actions. (#478, #502)
 
-Settings, entity identities, saved formats, dependency/Core pins and all six
-dashboard YAML examples are unchanged. Existing dashboards need no new YAML
-for this maintenance release. Historical data is not repaired or backfilled.
+Settings, entity identities, saved formats, HA minimum/test-Core pins and all
+six dashboard YAML examples are unchanged. Development requirements retain the
+reviewed Coverage 7.16.2 pin. Existing dashboards need no new YAML for this
+maintenance release. Historical data is not repaired or backfilled.
 
 ## [1.8.0] - 2026-12-01
 

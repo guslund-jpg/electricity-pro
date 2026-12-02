@@ -148,6 +148,11 @@ migration. Keep dependency pins unchanged: #508's Coverage update conflicts
 with the retained development harness. The newer-Core full-suite gap and real
 export/solar/battery/invoice follow-ups remain disclosed and accepted.
 
+The upstream review found [Core 2026.12.0](https://github.com/home-assistant/core/releases/tag/2026.12.0)
+published on 2 December and [harness 0.13.375](https://github.com/MatthewFlamm/pytest-homeassistant-custom-component/releases/tag/0.13.375)
+still latest. Retaining the approved environments does not establish a full
+suite or live verification on that newer Core.
+
 Run both full suites against the extracted package, including actual Recorder
 statistics and isolated upgrade/lifecycle checks. The earlier #524 live run on
 Core 2026.11.3 retains its original scope. No HA deployment, merge or publication
