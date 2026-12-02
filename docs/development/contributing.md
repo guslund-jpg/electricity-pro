@@ -87,6 +87,19 @@ the optional daily notice and humidity simulation with HA automations and helper
 Manual checks are in the
 [automation examples guide](../../examples/automations/README.md#test-before-connecting-a-device).
 
+### CI action references
+
+Version-tagged Actions use full commit SHAs with readable version comments on
+the same line. Verify each SHA in its upstream repository and retain the version
+comment when reviewing updates. The weekly GitHub Actions Dependabot configuration
+remains enabled for version updates. See [GitHub's supported update formats](https://docs.github.com/en/code-security/reference/supply-chain-security/supported-ecosystems-and-repositories#github-actions).
+
+HACS (`hacs/action@main`) and Hassfest (`home-assistant/actions/hassfest@master`)
+remain explicit rolling-branch exceptions. Their pinning and update policy needs
+separate review under [#502](https://github.com/guslund-jpg/electricity-pro/issues/502).
+Action pins do not lock runner images, downloaded tools or Python dependencies;
+the existing Core test baselines and dependency constraints remain unchanged.
+
 ## Home Assistant support and release review
 
 Electricity Pro v1.7.x, the v1.8.0 beta candidate and `main` require
