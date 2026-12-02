@@ -356,7 +356,8 @@ The explicit baseline is:
 - `UP035`: replace deprecated standard-library imports for the configured Python target;
 - `UP037`: remove unnecessary quotes from type annotations for the Python 3.14 target;
 - `SIM102`: combine unnecessarily nested conditions while preserving short-circuit order;
-- `SIM117`: combine unnecessarily nested consecutive context managers; and
+- `SIM117`: combine unnecessarily nested consecutive context managers;
+- `RUF005`: use unpacking when combining collection literals with known types; and
 - `RUF043`: make regex intent explicit in `pytest.raises(match=...)` patterns.
 
 The ceiling applies to all three source directories, including test fixtures
@@ -411,6 +412,12 @@ entry and reverse cleanup order. Preserve the existing order of mock patches and
 assertions. See
 [Ruff's SIM117 explanation](https://docs.astral.sh/ruff/rules/multiple-with-statements/).
 Review other SIM rules separately.
+
+RUF005 uses the same full local, pre-commit and CI scope. Review replacements
+manually: confirm the operands are built-in lists or tuples, and preserve the
+result type, element identity and order. Keep test assertions intact. Ruff marks
+autofixes unsafe because custom addition and iteration can differ. See
+[Ruff's RUF005 explanation](https://docs.astral.sh/ruff/rules/collection-literal-concatenation/).
 
 RUF043 uses the same full local, pre-commit and CI scope. For intentional regexes
 in `pytest.raises(match=...)`, use raw strings; for literal text containing regex

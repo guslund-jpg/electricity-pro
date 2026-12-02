@@ -93,9 +93,10 @@ async def test_startup_and_tick_share_market_gate(
         fetch.reset_mock()
         restarted = coordinator(hass)
         await restarted.async_start()
-        assert [
-            call.kwargs["target_date"] for call in fetch.await_args_list
-        ] == expected + [day + timedelta(days=1)]
+        assert [call.kwargs["target_date"] for call in fetch.await_args_list] == [
+            *expected,
+            day + timedelta(days=1),
+        ]
         assert first.forecast_intervals == restarted.forecast_intervals
 
 
