@@ -348,6 +348,8 @@ The explicit baseline is:
 - `E7`: statement and comparison mistakes;
 - `E9`: runtime/syntax-related errors;
 - `F`: Pyflakes checks, including unused imports/locals and undefined names;
+- `PLE`: the stable Pylint error category, including invalid special methods and
+  logging-format argument mismatches;
 - `C901`: function complexity above **20**, configured once through
   `[lint.mccabe] max-complexity = 20` in `ruff.toml`;
 - `B`: the stable flake8-bugbear family, including `B905`'s explicit `zip()`
@@ -372,6 +374,21 @@ and helper functions. The normal local command, pre-commit and Repository qualit
 CI use the same configuration; no extra CI-only rule selection or threshold is
 needed. A function at 20 passes; one at 21 fails the lint check. Lowering the
 ceiling further is a separate reviewed change.
+
+PLE uses the same full local, pre-commit and CI scope with preview disabled.
+It checks correctness errors, such as a constructor returning a value or a log
+message receiving too many arguments. Other Pylint categories remain separately
+reviewed selections. See Ruff's
+[constructor-return](https://docs.astral.sh/ruff/rules/return-in-init/) and
+[logging-argument](https://docs.astral.sh/ruff/rules/logging-too-many-args/) explanations.
+
+PLR0915 remains unselected. Statement count is a separate length heuristic from
+the control-flow complexity enforced by C901. Preserve cohesive schema field
+assembly and complete Recorder/restart test scenarios. Refactor by responsibility,
+including the [coordinator ownership work](https://github.com/guslund-jpg/electricity-pro/issues/476),
+then revisit PLR0915 in a separate reviewed change. Keep C901 at 20, without
+raising the statement limit or introducing blanket suppressions to meet it. See
+[Ruff's PLR0915 explanation](https://docs.astral.sh/ruff/rules/too-many-statements/).
 
 The B family checks common programming pitfalls, such as a mutable default list
 that accidentally retains values between calls (`B006`), functions that capture
