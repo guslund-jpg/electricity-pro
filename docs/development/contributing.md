@@ -102,7 +102,7 @@ the existing Core test baselines and dependency constraints remain unchanged.
 
 ## Home Assistant support and release review
 
-Electricity Pro v1.7.x, the v1.8.0 beta candidate and `main` require
+Electricity Pro v1.7.x, v1.8.0 and `main` require
 **Home Assistant 2026.9.0** and Python 3.14.
 Released v1.6.0 keeps its original 2025.9.0 minimum. Historical release notes
 and validation records describe those releases, not the current development floor.
