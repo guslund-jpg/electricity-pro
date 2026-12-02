@@ -357,6 +357,7 @@ The explicit baseline is:
 - `UP037`: remove unnecessary quotes from type annotations for the Python 3.14 target;
 - `SIM102`: combine unnecessarily nested conditions while preserving short-circuit order;
 - `SIM117`: combine unnecessarily nested consecutive context managers;
+- `RUF001`/`RUF002`/`RUF003`: check ambiguous Unicode in strings, docstrings and comments;
 - `RUF005`: use unpacking when combining collection literals with known types;
 - `RUF007`: use `itertools.pairwise()` for successive pairs of elements;
 - `RUF012`: avoid unintentionally shared mutable class defaults;
@@ -415,6 +416,14 @@ entry and reverse cleanup order. Preserve the existing order of mock patches and
 assertions. See
 [Ruff's SIM117 explanation](https://docs.astral.sh/ruff/rules/multiple-with-statements/).
 Review other SIM rules separately.
+
+RUF001/RUF002/RUF003 use the same full local, pre-commit and CI scope. The only
+allowed confusable character is EN DASH (`–`, U+2013), configured through
+`lint.allowed-confusables`. It is intentional in time ranges such as
+`13:00–13:15`, including DST clock labels. Preserve these display strings and
+explanatory text; other confusable characters remain subject to the checks.
+Review any further character exception separately. See
+[Ruff's allowed-confusables setting](https://docs.astral.sh/ruff/settings/#lint_allowed-confusables).
 
 RUF005 uses the same full local, pre-commit and CI scope. Review replacements
 manually: confirm the operands are built-in lists or tuples, and preserve the
