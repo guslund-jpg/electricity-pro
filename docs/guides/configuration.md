@@ -2,9 +2,29 @@
 
 Electricity Pro uses existing Home Assistant sensor entities as data sources.
 
-The shared screens below are included in
-[v1.7.2](../releases/1.7.2.md). Released v1.7.1 uses its earlier configuration
-layout; saved setting keys and values remain compatible.
+## Start with the essentials
+
+Follow the setup screens in this order; return to the detailed descriptions
+below when you need help with a field.
+
+1. **Measurements:** select grid power and, if available, imported energy.
+   Confirm whether the energy value resets daily or is a lifetime register.
+2. **Market prices:** select native Nord Pool if you want forecasts and cheapest
+   windows. You can continue without it.
+3. **Electricity supplier:** review the live price, its included components and
+   VAT. Add supplier fees from your agreement or bill where appropriate.
+4. **Grid charges:** add the grid fees and energy tax you know. Leave unknown
+   amounts blank; enter zero only for an actual zero charge.
+5. **Production and export / Usage insights:** configure only the optional
+   sources and advice relevant to your home.
+
+After setup, open **Configure → Overview** to review the selected sources and
+settings. You can edit one section at a time. Then
+[add a dashboard](../../examples/dashboards/README.md#quick-installation).
+
+Before choosing an unfamiliar sensor, use the
+[source checklist](#verify-a-source-before-selecting-it). Requirements for each
+feature are listed under [required and optional inputs](#required-and-optional-inputs).
 
 ## Measurements screen
 
