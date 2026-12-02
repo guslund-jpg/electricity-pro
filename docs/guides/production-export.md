@@ -30,9 +30,9 @@ displayed as zero. Unconfigured channels do not create new sensors.
 These are independent measurements, not a reconciled site balance. Export
 may include battery discharge; it is not labelled solar export. Existing
 Current Power, import energy, prices and costs keep their existing meanings.
-The current example dashboards include optional Production, Grid export and
-Household demand groups on Electrical Details, with power and partial daily/monthly
-energy tiles. Absent or
+The current example dashboards show optional production, grid-export and
+household-demand power on Electrical Details, with partial daily/monthly energy
+in Energy and costs. Absent or
 unknown entities are hidden, while zero and unavailable readings remain
 visible. Tap a tile for history and source/coverage attributes.
 Copy the updated example YAML to your dashboard to see these cards;
@@ -54,7 +54,7 @@ retaining remembered generation/storage-presence answers. It does not declare
 solar or battery equipment absent. Other configuration sections are preserved.
 
 This is a configuration change; the measurement and counter contracts below
-are unchanged. See [configuration](configuration.md#production-and-export-screen-on-the-development-branch).
+are unchanged. See [configuration](configuration.md#production-and-export-screen).
 
 ## Configure released v1.7.1
 
