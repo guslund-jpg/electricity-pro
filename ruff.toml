@@ -5,10 +5,11 @@ line-length = 88
 
 [lint]
 # Import placement / statement errors and Pyflakes (including unused imports,
-# undefined names and unused locals), function complexity, Bugbear pitfalls,
-# and selected security, standard-library, control-flow and test-pattern checks.
+# undefined names and unused locals), Pylint errors, function complexity,
+# Bugbear pitfalls and selected security, standard-library, control-flow
+# and test-pattern checks.
 # No integration/test-wide suppressions.
-select = ["E4", "E7", "E9", "F", "C901", "B", "UP017", "UP035", "UP037", "SIM102", "SIM117", "S102", "S307", "S506", "S602", "RUF001", "RUF002", "RUF003", "RUF005", "RUF007", "RUF012", "RUF043", "RUF100"]
+select = ["E4", "E7", "E9", "F", "PLE", "C901", "B", "UP017", "UP035", "UP037", "SIM102", "SIM117", "S102", "S307", "S506", "S602", "RUF001", "RUF002", "RUF003", "RUF005", "RUF007", "RUF012", "RUF043", "RUF100"]
 # EN DASH (U+2013) is intentional in time ranges and explanatory text.
 allowed-confusables = ["–"]
 
