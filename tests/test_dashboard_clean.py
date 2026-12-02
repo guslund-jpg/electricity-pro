@@ -62,7 +62,7 @@ def leaves(config, states=None):
         if card["type"] == "conditional":
             conditions = card["conditions"]
             if states is None or all(matches(condition) for condition in conditions):
-                yield from cards(card["card"], guards + (conditions,))
+                yield from cards(card["card"], (*guards, conditions))
         elif "cards" in card:
             for child in card["cards"]:
                 yield from cards(child, guards)
