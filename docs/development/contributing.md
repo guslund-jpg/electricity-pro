@@ -357,6 +357,9 @@ The explicit baseline is:
 - `UP037`: remove unnecessary quotes from type annotations for the Python 3.14 target;
 - `SIM102`: combine unnecessarily nested conditions while preserving short-circuit order;
 - `SIM117`: combine unnecessarily nested consecutive context managers;
+- `S102`/`S307`: flag Python `exec()` and `eval()` calls;
+- `S506`: flag unsafe YAML loading;
+- `S602`: flag subprocess calls with `shell=True`;
 - `RUF001`/`RUF002`/`RUF003`: check ambiguous Unicode in strings, docstrings and comments;
 - `RUF005`: use unpacking when combining collection literals with known types;
 - `RUF007`: use `itertools.pairwise()` for successive pairs of elements;
@@ -416,6 +419,16 @@ entry and reverse cleanup order. Preserve the existing order of mock patches and
 assertions. See
 [Ruff's SIM117 explanation](https://docs.astral.sh/ruff/rules/multiple-with-statements/).
 Review other SIM rules separately.
+
+S102/S307/S506/S602 use the same full local, pre-commit and CI scope. Keep YAML
+loading safe and subprocess arguments explicit. Ordinary assertions and the
+existing argument-list test subprocess helpers remain allowed; S101/S603/S701
+are unselected and require contextual review. Review other S and Pylint rules
+separately. See Ruff's explanations of
+[exec](https://docs.astral.sh/ruff/rules/exec-builtin/),
+[eval](https://docs.astral.sh/ruff/rules/suspicious-eval-usage/),
+[YAML loading](https://docs.astral.sh/ruff/rules/unsafe-yaml-load/) and
+[shell subprocesses](https://docs.astral.sh/ruff/rules/subprocess-popen-with-shell-equals-true/).
 
 RUF001/RUF002/RUF003 use the same full local, pre-commit and CI scope. The only
 allowed confusable character is EN DASH (`–`, U+2013), configured through
