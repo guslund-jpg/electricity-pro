@@ -10,17 +10,18 @@ in Home Assistant. Use compatible sensors you already have, start with the data
 available in your home, and add more detail when you need it. Solar panels and a
 battery are optional.
 
-**Independent of your meter and providers.** Electricity Pro is designed to work
-with different P1/HAN readers and dongles, electricity suppliers and grid
-providers. Use compatible Home Assistant sensors for measurements and prices,
-and enter the supplier and grid fees from your agreements.
+**Independent of your meter, providers and spot market.** A core purpose of
+Electricity Pro is to bring together data from different P1/HAN readers and
+dongles, electricity suppliers, grid providers and spot markets. Use compatible
+Home Assistant sensors for measurements and live prices, and enter supplier and
+grid fees from your agreements. Forecast features currently use native Nord Pool.
 
 **A simpler start with Tibber.** If you use Tibber contract prices and a Pulse,
 the **Tibber fast track** discovers compatible sources automatically. Other
 setups use **Custom or mixed sources** to select measurement and price sources
 separately.
 
-[Get started](#installation) · [Choose a dashboard](#dashboard) ·
+[Get started](#prerequisites) · [Choose a dashboard](#dashboard) ·
 [Explore the roadmap](ROADMAP.md) · [Latest release](https://github.com/guslund-jpg/electricity-pro/releases/latest)
 
 [![Enhanced dashboard showing live power, effective price, cost rate and daily and monthly readings](docs/assets/screenshots/enhanced-overview.png)](docs/assets/screenshots/enhanced-overview.png)
@@ -53,12 +54,24 @@ total estimates. Readings and visible cards depend on your installation.*
 
 The [sensor catalogue](docs/reference/sensors.md) explains individual values.
 
-## Installation
+## Prerequisites
 
 You need **Home Assistant Core 2026.9.0 or newer** and compatible Home Assistant
 source entities. A power source provides live readings; energy and price sources
 enable the corresponding totals, costs and insights. See the
 [source checklist](docs/guides/configuration.md#required-and-optional-inputs).
+
+- **Nord Pool — for forecasts and cheapest periods.** For the Nordic market,
+  configure Home Assistant's [native Nord Pool integration](https://www.home-assistant.io/integrations/nordpool/)
+  with your bidding area and currency. It is currently the supported forecast
+  source; live readings and costs can use other compatible price sensors without it.
+- **Workday — for holiday-aware high/low grid tariffs.** Configure Home
+  Assistant's [Workday integration](https://www.home-assistant.io/integrations/workday/)
+  for your country, exclude **Holidays**, then select its binary sensor in
+  Electricity Pro. It is not needed for a constant grid fee or a time-based
+  tariff without holiday exceptions. See the [grid-tariff guide](docs/guides/configuration.md#grid-tariff-fees).
+
+## Installation
 
 ### Marketplace and HACS installation (recommended)
 
