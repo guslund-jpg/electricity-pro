@@ -8,12 +8,14 @@ from zoneinfo import ZoneInfo
 import pytest
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_component import DATA_INSTANCES
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from pytest_homeassistant_custom_component.components.recorder.common import (
     statistics_during_period,
 )
 
 from custom_components.electricity_pro.recorder_periods import RecorderPeriodBaseline
+from custom_components.electricity_pro.total_publication import total_publication_signal
 from tests.test_variable_cost_recorder import (
     DECEMBER,
     compile_period,
@@ -73,7 +75,8 @@ async def setup_period_sensors(hass, price, energy):
 
 
 async def publish(hass, ids):
-    """Run the same write as the scheduled sensors, without requesting a poll."""
+    """Flush pending totals for these accounting scenarios, without polling."""
+    async_dispatcher_send(hass, total_publication_signal("variable-cost-recorder"))
     for entity_id in ids.values():
         hass.data[DATA_INSTANCES]["sensor"].get_entity(entity_id).async_write_ha_state()
     await hass.async_block_till_done()

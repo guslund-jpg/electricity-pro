@@ -118,6 +118,12 @@ fees. The consumption-weighted effective average excludes fixed fees and uses
 matching priced-energy coverage, not necessarily all Energy today.
 See [household cost estimates](../guides/costs-and-pricing.md#household-cost-estimates).
 
+Energy today, Energy this month, Cost today, Cost this month and Total supplier
+cost this month coalesce routine publication to once per minute, while internal
+accounting still processes every observation. First known values, gaps and
+unit/reset/period changes publish promptly. Automations on these totals can
+therefore react later. See [total publication and Recorder](../guides/recorder.md#total-sensor-publication).
+
 ### Current Power and signed flow
 
 `current_power` represents whole-home net grid exchange in watts. Positive

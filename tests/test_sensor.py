@@ -92,6 +92,12 @@ BASE_LOAD_ENTITY_ID = f"sensor.{DOMAIN}_estimated_base_load"
 AVERAGE_POWER_TODAY_ENTITY_ID = f"sensor.{DOMAIN}_average_power_today"
 
 
+async def publish_totals_after_minute(hass: HomeAssistant) -> None:
+    """Let the automatic total timer publish its latest observation."""
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(minutes=1))
+    await hass.async_block_till_done()
+
+
 async def test_average_market_price_today_is_complete_day_retrospective_statistic(
     hass: HomeAssistant,
     setup_electricity_pro: Callable[..., CoroutineType[Any, Any, MockConfigEntry]],
@@ -387,7 +393,7 @@ async def test_energy_today_updates_when_source_changes(
     hass: HomeAssistant,
     setup_electricity_pro: Callable[..., CoroutineType[Any, Any, MockConfigEntry]],
 ) -> None:
-    """Energy today should update when its source changes."""
+    """Energy today should publish source changes on its minute schedule."""
 
     await setup_electricity_pro(
         energy_value="12.5",
@@ -404,6 +410,8 @@ async def test_energy_today_updates_when_source_changes(
         },
     )
     await hass.async_block_till_done()
+
+    await publish_totals_after_minute(hass)
 
     state = hass.states.get(ENERGY_ENTITY_ID)
 
@@ -444,6 +452,8 @@ async def test_energy_today_derives_usage_from_lifetime_total(
             },
         )
         await hass.async_block_till_done()
+
+    await publish_totals_after_minute(hass)
 
     state = hass.states.get(ENERGY_ENTITY_ID)
     assert state is not None
@@ -540,6 +550,8 @@ async def test_energy_this_month_accumulates_source_changes(
     )
     await hass.async_block_till_done()
 
+    await publish_totals_after_minute(hass)
+
     state = hass.states.get(ENERGY_THIS_MONTH_ENTITY_ID)
 
     assert state is not None
@@ -563,6 +575,8 @@ async def test_energy_this_month_normalizes_wh_to_kwh(
         },
     )
     await hass.async_block_till_done()
+
+    await publish_totals_after_minute(hass)
 
     state = hass.states.get(ENERGY_THIS_MONTH_ENTITY_ID)
 
@@ -622,6 +636,8 @@ async def test_energy_this_month_resets_at_month_boundary(
             },
         )
         await hass.async_block_till_done()
+
+    await publish_totals_after_minute(hass)
 
     state = hass.states.get(ENERGY_THIS_MONTH_ENTITY_ID)
 
@@ -1342,7 +1358,7 @@ async def test_cost_today_updates_when_source_changes(
     hass: HomeAssistant,
     setup_electricity_pro: Callable[..., CoroutineType[Any, Any, MockConfigEntry]],
 ) -> None:
-    """Cost today should update when the source changes."""
+    """Cost today should publish source changes on its minute schedule."""
 
     await setup_electricity_pro(
         accumulated_cost_today_value="12.34",
@@ -1358,6 +1374,8 @@ async def test_cost_today_updates_when_source_changes(
         },
     )
     await hass.async_block_till_done()
+
+    await publish_totals_after_minute(hass)
 
     state = hass.states.get(COST_TODAY_ENTITY_ID)
 
@@ -1947,6 +1965,8 @@ async def test_cost_this_month_accumulates_and_handles_daily_reset(
             },
         )
         await hass.async_block_till_done()
+
+    await publish_totals_after_minute(hass)
 
     state = hass.states.get(COST_THIS_MONTH_ENTITY_ID)
 

@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Coalesce five energy/supplier-cost totals to minute publication while retaining
+  full-frequency accounting, precision, live power/price/Good Time and ordered
+  gap/reset/lifecycle publication. Total-based automations can react up to one
+  minute later and future history is less granular. (#523)
+
 ## [1.8.0] - 2026-12-01
 
 Stable release of the v1.8 beta series. Integration behaviour and all six

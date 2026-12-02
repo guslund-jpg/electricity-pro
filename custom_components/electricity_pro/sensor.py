@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from copy import deepcopy
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal
@@ -15,13 +16,14 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.const import (
     EntityCategory,
+    EVENT_HOMEASSISTANT_STOP,
     PERCENTAGE,
     UnitOfElectricCurrent,
     UnitOfElectricPotential,
     UnitOfEnergy,
     UnitOfPower,
 )
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import Event, HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -66,6 +68,11 @@ from .flow_sources import CHANNELS
 from .settings import resolve_settings
 from .statistics import remaining_cost_today
 from .timing_score import TimingScoreResult
+from .total_publication import (
+    BUFFERED_TOTAL_KEYS,
+    TotalSnapshot,
+    total_publication_signal,
+)
 
 _AVERAGE_POWER_UPDATE_INTERVAL = timedelta(minutes=5)
 _SCHEDULED_SENSOR_UPDATE_INTERVALS = {
@@ -841,7 +848,11 @@ async def async_setup_entry(
         "total_supplier_cost_this_month",
     }
     entities: list[SensorEntity] = [
-        ElectricityProSensor(
+        (
+            ElectricityProBufferedTotalSensor
+            if description.key in BUFFERED_TOTAL_KEYS
+            else ElectricityProSensor
+        )(
             coordinator=entry.runtime_data,
             entry=entry,
             description=description,
@@ -1299,6 +1310,117 @@ class ElectricityProSensor(ElectricityProNamedSensor):
         if self.entity_description.key == "energy_this_month":
             return self.coordinator.monthly_energy_attributes
         return None
+
+
+class ElectricityProBufferedTotalSensor(ElectricityProSensor):
+    """Coalesce routine totals while publishing lifecycle transitions promptly."""
+
+    _published: TotalSnapshot | None = None
+    _pending: TotalSnapshot | None = None
+
+    def __init__(
+        self,
+        coordinator: ElectricityProCoordinator,
+        entry: ElectricityProConfigEntry,
+        description: ElectricityProSensorEntityDescription,
+    ) -> None:
+        super().__init__(coordinator, entry, description)
+        self._flush_signal = total_publication_signal(entry.entry_id)
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self._pending = self._published = self._capture_total()
+        self.async_on_remove(
+            async_track_time_interval(
+                self.hass, self._publish_pending_total, timedelta(minutes=1)
+            )
+        )
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass,
+                self._flush_signal,
+                self._flush_total,
+            )
+        )
+        self.async_on_remove(
+            self.hass.bus.async_listen_once(
+                EVENT_HOMEASSISTANT_STOP, self._handle_total_stop
+            )
+        )
+
+    def _capture_total(self) -> TotalSnapshot:
+        results = self.coordinator.data.results
+        key = self.entity_description.key
+        period = results.cost_month_start
+        if key in {"current_energy", "cost_today"}:
+            period = results.cost_day_start
+        elif key == "energy_this_month":
+            period = results.energy_month_start
+        return TotalSnapshot(
+            super().native_value,
+            super().native_unit_of_measurement,
+            super().available,
+            super().last_reset,
+            period,
+            deepcopy(super().extra_state_attributes),
+        )
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        current = self._capture_total()
+        if self._pending is None or current.needs_transition(
+            self._pending, self.entity_description.key
+        ):
+            self._flush_total()
+            self._write_total(current)
+        self._pending = current
+
+    @callback
+    def _publish_pending_total(self, now: datetime) -> None:
+        self._flush_total()
+
+    @callback
+    def _handle_total_stop(self, event: Event) -> None:
+        self._flush_total()
+
+    @callback
+    def _flush_total(self) -> None:
+        if self._pending is not None:
+            self._write_total(self._pending)
+
+    @callback
+    def _write_total(self, snapshot: TotalSnapshot) -> None:
+        if snapshot != self._published:
+            self._published = snapshot
+            self.async_write_ha_state()
+
+    @property
+    def native_value(self) -> Decimal | datetime | None:
+        return self._published.value if self._published else super().native_value
+
+    @property
+    def native_unit_of_measurement(self) -> str | None:
+        return (
+            self._published.unit
+            if self._published
+            else super().native_unit_of_measurement
+        )
+
+    @property
+    def available(self) -> bool:
+        return self._published.available if self._published else super().available
+
+    @property
+    def last_reset(self) -> datetime | None:
+        return self._published.last_reset if self._published else super().last_reset
+
+    @property
+    def extra_state_attributes(self) -> dict[str, object] | None:
+        return (
+            deepcopy(self._published.attributes)
+            if self._published
+            else super().extra_state_attributes
+        )
 
 
 class ElectricityProForecastInsightSensor(ElectricityProNamedSensor):

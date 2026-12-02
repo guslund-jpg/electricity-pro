@@ -50,6 +50,38 @@ On an SD-card system, you can also set `commit_interval: 30` in the same
 time before recent changes are committed to disk. See the
 [Home Assistant Recorder documentation](https://www.home-assistant.io/integrations/recorder/).
 
+## Total sensor publication
+
+Electricity Pro still processes every source observation for energy, interval
+pricing and accounting. Five public totals coalesce routine changes and publish
+the latest complete value once per minute:
+
+- Energy today (`current_energy`, normally `sensor.electricity_pro_energy_today`).
+- Energy this month (`energy_this_month`).
+- Cost today and Cost this month (`cost_today`, `cost_this_month`).
+- Total supplier cost this month (`total_supplier_cost_this_month`).
+
+These entities, their history and state-triggered automations can lag incoming
+readings by up to one minute during normal operation. Incoming observations are
+not averaged or rounded to reduce writes. Current Power, Effective Price,
+Current Cost Rate and Good Time retain their existing live update behavior.
+Existing history and entity identities remain intact; future ordinary total
+history is less granular. Publication timestamps can move changes into a later
+five-minute/hourly statistics bucket; the accumulated totals remain preserved.
+
+The first known value and availability, unit, period or energy-reset transitions
+publish promptly. A pending closing value is published with its own metadata
+before the new value/reset. Reload flushes totals before removing the entities;
+orderly shutdown also flushes pending publication. Abrupt power loss retains
+the existing checkpoint recovery limits below. No new historical backfill or
+storage format is introduced.
+
+For example, a 6 kW load running for 30 seconds still contributes 0.05 kWh to
+the next total, even if it is already off when that total appears. Recorder
+commit batching is separate: `commit_interval: 30` changes when transactions
+commit, rather than the number of entity history rows. Neither setting predicts
+physical disk-write volume or proves a cause of UI latency.
+
 ## Electricity Pro statistics checkpoints
 
 Electricity Pro stores meter baselines, cost totals and recent observations in
