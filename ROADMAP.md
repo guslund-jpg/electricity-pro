@@ -62,7 +62,8 @@ Make the current experience easier to understand, maintain and trust:
   [Documentation review #478](https://github.com/guslund-jpg/electricity-pro/issues/478)
 - **Efficient everyday operation.** Keep live readings responsive while reducing
   unnecessary background history. Minute publication for five energy/cost totals
-  is ready on `main` and live-verified, awaiting release. Totals and their consumers
+  is live-verified and included in the unpublished
+  [v1.8.1 maintenance candidate](docs/releases/1.8.1.md). Totals and their consumers
   can lag by one minute. [Publication contract](docs/guides/recorder.md#total-sensor-publication)
 - **Evidence from real homes.** Gather consented beta results for actual production,
   export and battery measurements. Existing automated and known-zero checks retain

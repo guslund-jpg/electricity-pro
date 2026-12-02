@@ -102,7 +102,7 @@ the existing Core test baselines and dependency constraints remain unchanged.
 
 ## Home Assistant support and release review
 
-Electricity Pro v1.7.x, v1.8.0 and `main` require
+Electricity Pro v1.7.x, v1.8.x and `main` require
 **Home Assistant 2026.9.0** and Python 3.14.
 Released v1.6.0 keeps its original 2025.9.0 minimum. Historical release notes
 and validation records describe those releases, not the current development floor.
@@ -137,6 +137,26 @@ Release checklist:
 Core 2026.9 provides Probatio, so validation imports it directly rather than
 using the older Voluptuous name or an action-schema compatibility adapter.
 See the [Home Assistant validation-engine announcement](https://contributors.home-assistant.io/blog/2026/09/30/probatio-validation-engine/).
+
+### v1.8.1 candidate review — 2 December 2026
+
+Retain **HA Core 2026.9.0**, Python 3.14 and the existing harness/Core pairs
+**0.13.363 / 2026.9.0** and **0.13.375 / 2026.10.4**, as explicitly approved for
+this maintenance candidate. Minute publication uses existing HA entity/timer
+and Recorder APIs; it requires no raised floor, adapter removal or saved-format
+migration. Keep dependency pins unchanged: #508's Coverage update conflicts
+with the retained development harness. The newer-Core full-suite gap and real
+export/solar/battery/invoice follow-ups remain disclosed and accepted.
+
+The upstream review found [Core 2026.12.0](https://github.com/home-assistant/core/releases/tag/2026.12.0)
+published on 2 December and [harness 0.13.375](https://github.com/MatthewFlamm/pytest-homeassistant-custom-component/releases/tag/0.13.375)
+still latest. Retaining the approved environments does not establish a full
+suite or live verification on that newer Core.
+
+Run both full suites against the extracted package, including actual Recorder
+statistics and isolated upgrade/lifecycle checks. The earlier #524 live run on
+Core 2026.11.3 retains its original scope. No HA deployment, merge or publication
+is authorized by candidate preparation. [Candidate evidence](../validation/v1.8.1.md)
 
 ### v1.8.0 stable review — 1 December 2026
 
