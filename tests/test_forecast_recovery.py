@@ -391,7 +391,7 @@ async def test_unloaded_entry_cannot_readd_entity_on_late_forecast(
     assert unloaded_state.state == "unavailable"
     assert unloaded_state.attributes["restored"] is True
     with patch(FETCH, AsyncMock(return_value=intervals)):
-        await coordinator._async_forecast_tick(START)  # noqa: SLF001
+        await coordinator._async_forecast_tick(START)
         await hass.async_block_till_done()
     assert hass.states.get(ENTITY) is unloaded_state
     assert registry.async_get(ENTITY).id == original.id
