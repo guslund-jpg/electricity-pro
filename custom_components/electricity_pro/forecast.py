@@ -6,6 +6,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from decimal import Decimal
+from itertools import pairwise
 from typing import TypedDict
 
 from .exceptions import ActionValidationError
@@ -141,7 +142,7 @@ def validate_forecast_series(
         by_boundary.values(),
         key=lambda interval: (interval.start, interval.end),
     )
-    for previous, current in zip(deduplicated, deduplicated[1:], strict=False):
+    for previous, current in pairwise(deduplicated):
         if previous.end > current.start:
             raise ActionValidationError(
                 "Forecast series contains overlapping intervals",

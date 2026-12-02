@@ -1,6 +1,7 @@
 """Execute the copied forecast generators against interval boundaries and gaps."""
 
 from datetime import UTC, date, datetime, time, timedelta
+from itertools import pairwise
 import json
 from pathlib import Path
 import shutil
@@ -142,7 +143,7 @@ def test_forecast_points_preserve_only_known_intervals(
     points = _generate(forecast_chart, intervals)
     origin = int(BASE.timestamp() * 1000)
     assert points == [[origin + offset, value] for offset, value in expected]
-    assert all(a[0] < b[0] for a, b in zip(points, points[1:], strict=False))
+    assert all(a[0] < b[0] for a, b in pairwise(points))
 
 
 @pytest.mark.parametrize(

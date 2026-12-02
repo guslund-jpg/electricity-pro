@@ -6,6 +6,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from decimal import Decimal
+from itertools import pairwise
 from typing import Literal
 
 from .forecast import ForecastInterval
@@ -211,7 +212,7 @@ def find_price_direction(
         ):
             return None
         points = [left, *sorted(t for t in boundaries if left < t < right), right]
-        for segment_start, segment_end in zip(points, points[1:], strict=False):
+        for segment_start, segment_end in pairwise(points):
             # Evaluate once so the price and its declared component scope agree.
             fee = (
                 grid_fee_at(segment_start)

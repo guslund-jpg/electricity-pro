@@ -358,6 +358,7 @@ The explicit baseline is:
 - `SIM102`: combine unnecessarily nested conditions while preserving short-circuit order;
 - `SIM117`: combine unnecessarily nested consecutive context managers;
 - `RUF005`: use unpacking when combining collection literals with known types;
+- `RUF007`: use `itertools.pairwise()` for successive pairs of elements;
 - `RUF012`: avoid unintentionally shared mutable class defaults;
 - `RUF043`: make regex intent explicit in `pytest.raises(match=...)` patterns; and
 - `RUF100`: remove `noqa` directives that do not suppress an enabled rule violation.
@@ -420,6 +421,13 @@ manually: confirm the operands are built-in lists or tuples, and preserve the
 result type, element identity and order. Keep test assertions intact. Ruff marks
 autofixes unsafe because custom addition and iteration can differ. See
 [Ruff's RUF005 explanation](https://docs.astral.sh/ruff/rules/collection-literal-concatenation/).
+
+RUF007 uses the same full local, pre-commit and CI scope. Review replacements
+manually: confirm the sequence is a built-in list that is not mutated during
+iteration. Preserve pair order, empty/singleton behavior, validation and early
+returns. Keep B905's explicit `zip()` contracts for other pairing operations.
+Ruff marks these autofixes unsafe for custom slicing and attached comments. See
+[Ruff's RUF007 explanation](https://docs.astral.sh/ruff/rules/zip-instead-of-pairwise/).
 
 RUF012 uses the same full local, pre-commit and CI scope. Initialize entity-owned
 mutable metadata in `__init__`. Preserve HA's list-based enum options contract,

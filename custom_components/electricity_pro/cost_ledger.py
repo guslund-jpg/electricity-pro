@@ -4,6 +4,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime, time, timedelta
 from decimal import Decimal
+from itertools import pairwise
 
 from .history_storage import stored_decimal, stored_record, stored_string
 from .monthly_cost_archive import MonthlyVariableCostArchive
@@ -348,7 +349,7 @@ class CostLedger:
         """Split a delta by observed prices and local midnight using elapsed time."""
         bookings = []
         points = [*self._segments, (now, prices)]
-        for (start, sample), (end, _) in zip(points, points[1:], strict=False):
+        for (start, sample), (end, _) in pairwise(points):
             while start.timestamp() < end.timestamp():
                 midnight = datetime.combine(
                     start.date() + timedelta(days=1),
