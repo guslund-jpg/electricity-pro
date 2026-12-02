@@ -67,12 +67,15 @@ Make the current experience easier to understand, maintain and trust:
 - **Evidence from real homes.** Gather consented beta results for actual production,
   export and battery measurements. Existing automated and known-zero checks retain
   their limits. [Hardware validation #335](https://github.com/guslund-jpg/electricity-pro/issues/335)
-- **A maintainable foundation.** Review calculation ownership in small steps and
-  improve security-reporting and dependency practices. These support the product
-  without adding configuration work for ordinary users.
+- **A maintainable foundation.** Review calculation ownership in small steps.
+  These improvements support the product without adding configuration work for
+  ordinary users.
   [Calculation ownership #477](https://github.com/guslund-jpg/electricity-pro/issues/477),
-  [coordinator ownership #476](https://github.com/guslund-jpg/electricity-pro/issues/476),
-  [security/dependency policy #502](https://github.com/guslund-jpg/electricity-pro/issues/502)
+  [coordinator ownership #476](https://github.com/guslund-jpg/electricity-pro/issues/476)
+
+The first security-reporting and CI-hardening step is complete. Further
+[security/dependency policy work #502](https://github.com/guslund-jpg/electricity-pro/issues/502)
+remains low-priority backlog.
 
 <!-- markdownlint-disable MD033 -->
 <a id="future--flexible-load-recommendations-"></a>
