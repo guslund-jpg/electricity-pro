@@ -180,7 +180,7 @@ async def test_average_power_today_publishes_value_and_coverage(
     # Seed known history without a live source adding overlapping samples.
     entry = await setup_electricity_pro(power_value="unavailable")
     coordinator = entry.runtime_data
-    coordinator._base_load_buckets.add_segment(  # noqa: SLF001
+    coordinator._base_load_buckets.add_segment(
         start=day_start,
         end=setup_at,
         power_w=Decimal("425.5"),
@@ -201,7 +201,7 @@ async def test_average_power_today_publishes_value_and_coverage(
     assert state_before_interval.state == "unavailable"
 
     freezer.move_to(publish_at)
-    coordinator._base_load_buckets.add_segment(  # noqa: SLF001
+    coordinator._base_load_buckets.add_segment(
         start=setup_at,
         end=publish_at,
         power_w=Decimal("425.5"),
@@ -479,7 +479,7 @@ async def test_lifetime_energy_today_resets_at_local_midnight(
         await hass.async_block_till_done()
 
     midnight = datetime(2026, 9, 4, 22, 0, tzinfo=UTC)
-    entry.runtime_data._async_daily_rollover(midnight)  # noqa: SLF001
+    entry.runtime_data._async_daily_rollover(midnight)
     await hass.async_block_till_done()
 
     state = hass.states.get(ENERGY_ENTITY_ID)
@@ -2262,7 +2262,7 @@ async def test_forecast_insight_sensors_expose_cached_windows_and_direction(
         "end": "2026-08-13T20:15:00+00:00",
         "price": 0.59104,
     }
-    assert ElectricityProCurrentMarketPriceSensor._unrecorded_attributes == (  # noqa: SLF001
+    assert ElectricityProCurrentMarketPriceSensor._unrecorded_attributes == (
         frozenset({"forecast"})
     )
 

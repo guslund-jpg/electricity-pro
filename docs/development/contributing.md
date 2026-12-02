@@ -358,8 +358,9 @@ The explicit baseline is:
 - `SIM102`: combine unnecessarily nested conditions while preserving short-circuit order;
 - `SIM117`: combine unnecessarily nested consecutive context managers;
 - `RUF005`: use unpacking when combining collection literals with known types;
-- `RUF012`: avoid unintentionally shared mutable class defaults; and
-- `RUF043`: make regex intent explicit in `pytest.raises(match=...)` patterns.
+- `RUF012`: avoid unintentionally shared mutable class defaults;
+- `RUF043`: make regex intent explicit in `pytest.raises(match=...)` patterns; and
+- `RUF100`: remove `noqa` directives that do not suppress an enabled rule violation.
 
 The ceiling applies to all three source directories, including test fixtures
 and helper functions. The normal local command, pre-commit and Repository quality
@@ -431,6 +432,12 @@ in `pytest.raises(match=...)`, use raw strings; for literal text containing rege
 metacharacters, escape them or use `re.escape()`. Preserve the intended matching
 behavior rather than escaping deliberate wildcards. See
 [Ruff's RUF043 explanation](https://docs.astral.sh/ruff/rules/pytest-raises-ambiguous-pattern/).
+
+RUF100 uses the same full local, pre-commit and CI scope. Keep applicable
+suppressions, explanatory text and other tools' directives when removing stale
+comments. `SLF001` remains disabled: tests may continue to inspect internal state.
+Check trailing comments before applying fixes. See
+[Ruff's RUF100 explanation](https://docs.astral.sh/ruff/rules/unused-noqa/).
 Review other RUF rules separately.
 
 After the coordinator/persistence and CostLedger refactors (#455–#457), production

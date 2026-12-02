@@ -139,31 +139,31 @@ async def test_adaptive_price_history_accumulates_and_restores(hass) -> None:
     coordinator = ElectricityProCoordinator(hass, entry)
     start = datetime(2026, 9, 4, 12, tzinfo=UTC)
 
-    with patch.object(coordinator._store, "async_delay_save"):  # noqa: SLF001
+    with patch.object(coordinator._store, "async_delay_save"):
         with patch(
             "custom_components.electricity_pro.coordinator.dt_util.now",
             return_value=start,
         ):
-            coordinator._read()  # noqa: SLF001
+            coordinator._read()
         with patch(
             "custom_components.electricity_pro.coordinator.dt_util.now",
             return_value=start + timedelta(hours=1),
         ):
-            coordinator._read()  # noqa: SLF001
+            coordinator._read()
 
     assert len(coordinator.adaptive_price_history.observations) == 1
     assert coordinator.adaptive_price_history.observations[
         0
     ].effective_price == Decimal("0.50")
 
-    stored = coordinator._statistics_data()  # noqa: SLF001
+    stored = coordinator._statistics_data()
     restored = ElectricityProCoordinator(hass, entry)
     with patch.object(
-        restored._store,  # noqa: SLF001
+        restored._store,
         "async_load",
         AsyncMock(return_value=stored),
     ):
-        await restored._async_restore_statistics()  # noqa: SLF001
+        await restored._async_restore_statistics()
 
     assert (
         restored.adaptive_price_history.as_dict()
@@ -184,17 +184,17 @@ async def test_adaptive_price_history_resets_after_price_configuration_change(
     )
     original = ElectricityProCoordinator(hass, _adaptive_price_entry())
     start = datetime(2026, 9, 4, 12, tzinfo=UTC)
-    with patch.object(original._store, "async_delay_save"):  # noqa: SLF001
+    with patch.object(original._store, "async_delay_save"):
         with patch(
             "custom_components.electricity_pro.coordinator.dt_util.now",
             return_value=start,
         ):
-            original._read()  # noqa: SLF001
+            original._read()
         with patch(
             "custom_components.electricity_pro.coordinator.dt_util.now",
             return_value=start + timedelta(hours=1),
         ):
-            original._read()  # noqa: SLF001
+            original._read()
 
     hass.states.async_set(
         "sensor.replacement_price",
@@ -206,19 +206,19 @@ async def test_adaptive_price_history_resets_after_price_configuration_change(
         _adaptive_price_entry(price_entity="sensor.replacement_price"),
     )
     with patch.object(
-        changed._store,  # noqa: SLF001
+        changed._store,
         "async_load",
-        AsyncMock(return_value=original._statistics_data()),  # noqa: SLF001
+        AsyncMock(return_value=original._statistics_data()),
     ):
-        await changed._async_restore_statistics()  # noqa: SLF001
+        await changed._async_restore_statistics()
     with (
-        patch.object(changed._store, "async_delay_save"),  # noqa: SLF001
+        patch.object(changed._store, "async_delay_save"),
         patch(
             "custom_components.electricity_pro.coordinator.dt_util.now",
             return_value=start + timedelta(hours=2),
         ),
     ):
-        changed._read()  # noqa: SLF001
+        changed._read()
 
     assert changed.adaptive_price_history.observations == ()
     assert changed.adaptive_price_history.restart_reason == (
@@ -237,17 +237,17 @@ async def test_adaptive_price_history_rejects_partial_price_semantics(hass) -> N
     )
     coordinator = ElectricityProCoordinator(hass, _timing_entry())
     start = datetime(2026, 9, 4, 12, tzinfo=UTC)
-    with patch.object(coordinator._store, "async_delay_save"):  # noqa: SLF001
+    with patch.object(coordinator._store, "async_delay_save"):
         with patch(
             "custom_components.electricity_pro.coordinator.dt_util.now",
             return_value=start,
         ):
-            coordinator._read()  # noqa: SLF001
+            coordinator._read()
         with patch(
             "custom_components.electricity_pro.coordinator.dt_util.now",
             return_value=start + timedelta(hours=1),
         ):
-            coordinator._read()  # noqa: SLF001
+            coordinator._read()
 
     assert coordinator.adaptive_price_history.scope is None
     assert coordinator.adaptive_price_history.observations == ()
@@ -267,17 +267,17 @@ async def test_adaptive_price_history_accepts_fully_composed_effective_price(
     entry = _timing_entry(grid_fee_per_kwh=0.10, energy_tax_per_kwh=0.45)
     coordinator = ElectricityProCoordinator(hass, entry)
     start = datetime(2026, 9, 4, 12, tzinfo=UTC)
-    with patch.object(coordinator._store, "async_delay_save"):  # noqa: SLF001
+    with patch.object(coordinator._store, "async_delay_save"):
         with patch(
             "custom_components.electricity_pro.coordinator.dt_util.now",
             return_value=start,
         ):
-            coordinator._read()  # noqa: SLF001
+            coordinator._read()
         with patch(
             "custom_components.electricity_pro.coordinator.dt_util.now",
             return_value=start + timedelta(hours=1),
         ):
-            coordinator._read()  # noqa: SLF001
+            coordinator._read()
 
     scope = coordinator.adaptive_price_history.scope
     assert scope is not None
@@ -310,24 +310,24 @@ async def test_lifetime_energy_baseline_restores_for_same_source(hass) -> None:
     observed_at = datetime(2026, 9, 4, 10, 0, tzinfo=UTC)
     original = ElectricityProCoordinator(hass, entry)
     with (
-        patch.object(original._store, "async_delay_save"),  # noqa: SLF001
+        patch.object(original._store, "async_delay_save"),
         patch(
             "custom_components.electricity_pro.coordinator.dt_util.now",
             return_value=observed_at,
         ),
     ):
-        original._read()  # noqa: SLF001
+        original._read()
         hass.states.async_set(
             "sensor.total_import",
             "1201",
             {"unit_of_measurement": "kWh"},
         )
-        original._read()  # noqa: SLF001
+        original._read()
 
-    stored = original._statistics_data()  # noqa: SLF001
+    stored = original._statistics_data()
     restored = ElectricityProCoordinator(hass, entry)
-    with patch.object(restored._store, "async_load", return_value=stored):  # noqa: SLF001
-        await restored._async_restore_statistics()  # noqa: SLF001
+    with patch.object(restored._store, "async_load", return_value=stored):
+        await restored._async_restore_statistics()
 
     hass.states.async_set(
         "sensor.total_import",
@@ -335,13 +335,13 @@ async def test_lifetime_energy_baseline_restores_for_same_source(hass) -> None:
         {"unit_of_measurement": "kWh"},
     )
     with (
-        patch.object(restored._store, "async_delay_save"),  # noqa: SLF001
+        patch.object(restored._store, "async_delay_save"),
         patch(
             "custom_components.electricity_pro.coordinator.dt_util.now",
             return_value=observed_at + timedelta(hours=1),
         ),
     ):
-        data = restored._read()  # noqa: SLF001
+        data = restored._read()
 
     assert data.results.current_energy == Decimal("1.5")
     assert data.results.energy_today_period_complete is False
@@ -359,25 +359,25 @@ async def test_timing_runtime_expires_stale_power_after_ten_minutes(hass) -> Non
     coordinator = ElectricityProCoordinator(hass, _timing_entry())
     start = datetime(2026, 8, 25, 0, 0, tzinfo=UTC)
 
-    with patch.object(coordinator._store, "async_delay_save"):  # noqa: SLF001
+    with patch.object(coordinator._store, "async_delay_save"):
         with patch(
             "custom_components.electricity_pro.coordinator.dt_util.now",
             return_value=start,
         ):
-            coordinator._read(power_observed=True)  # noqa: SLF001
+            coordinator._read(power_observed=True)
         with patch(
             "custom_components.electricity_pro.coordinator.dt_util.now",
             return_value=start + timedelta(minutes=5),
         ):
-            coordinator._read()  # noqa: SLF001
+            coordinator._read()
         with patch(
             "custom_components.electricity_pro.coordinator.dt_util.now",
             return_value=start + timedelta(minutes=20),
         ):
-            coordinator._read()  # noqa: SLF001
+            coordinator._read()
 
-    intervals = coordinator._timing_buckets.intervals_for_date(  # noqa: SLF001
-        start.astimezone(coordinator._local_timezone).date()  # noqa: SLF001
+    intervals = coordinator._timing_buckets.intervals_for_date(
+        start.astimezone(coordinator._local_timezone).date()
     )
     assert sum(
         (interval.covered_duration for interval in intervals),
@@ -396,20 +396,20 @@ async def test_base_load_runtime_tracks_power_without_price(hass) -> None:
     coordinator = ElectricityProCoordinator(hass, _daily_peak_entry())
     start = datetime(2026, 8, 25, 0, 0, tzinfo=UTC)
 
-    with patch.object(coordinator._store, "async_delay_save"):  # noqa: SLF001
+    with patch.object(coordinator._store, "async_delay_save"):
         with patch(
             "custom_components.electricity_pro.coordinator.dt_util.now",
             return_value=start,
         ):
-            coordinator._read(power_observed=True)  # noqa: SLF001
+            coordinator._read(power_observed=True)
         with patch(
             "custom_components.electricity_pro.coordinator.dt_util.now",
             return_value=start + timedelta(minutes=5),
         ):
-            coordinator._read()  # noqa: SLF001
+            coordinator._read()
 
-    intervals = coordinator._base_load_buckets.intervals_for_date(  # noqa: SLF001
-        start.astimezone(coordinator._local_timezone).date()  # noqa: SLF001
+    intervals = coordinator._base_load_buckets.intervals_for_date(
+        start.astimezone(coordinator._local_timezone).date()
     )
     assert len(intervals) == 1
     assert intervals[0].mean_power_w == Decimal(600)
@@ -423,37 +423,37 @@ async def test_base_load_runtime_marks_negative_source_power(hass) -> None:
     coordinator = ElectricityProCoordinator(hass, _daily_peak_entry())
     start = datetime(2026, 8, 25, 0, 0, tzinfo=UTC)
 
-    with patch.object(coordinator._store, "async_delay_save"):  # noqa: SLF001
+    with patch.object(coordinator._store, "async_delay_save"):
         with patch(
             "custom_components.electricity_pro.coordinator.dt_util.now",
             return_value=start,
         ):
-            data = coordinator._read(power_observed=True)  # noqa: SLF001
+            data = coordinator._read(power_observed=True)
         with patch(
             "custom_components.electricity_pro.coordinator.dt_util.now",
             return_value=start + timedelta(minutes=5),
         ):
-            coordinator._read()  # noqa: SLF001
+            coordinator._read()
 
-    local_date = start.astimezone(coordinator._local_timezone).date()  # noqa: SLF001
+    local_date = start.astimezone(coordinator._local_timezone).date()
     assert data.readings.current_power == Decimal(-100)
-    assert coordinator._base_load_buckets.bidirectional_observed(local_date)  # noqa: SLF001
+    assert coordinator._base_load_buckets.bidirectional_observed(local_date)
 
 
 async def test_base_load_runtime_publishes_after_five_eligible_days(hass) -> None:
     """Five complete recent days should produce the rolling median estimate."""
     await hass.config.async_set_time_zone("Europe/Stockholm")
     coordinator = ElectricityProCoordinator(hass, _daily_peak_entry())
-    timezone = coordinator._local_timezone  # noqa: SLF001
+    timezone = coordinator._local_timezone
     for day, power in zip(range(20, 25), (180, 190, 200, 210, 220), strict=True):
         period_start = date(2026, 8, day)
         day_start = datetime(2026, 8, day, tzinfo=timezone)
-        coordinator._base_load_buckets.add_segment(  # noqa: SLF001
+        coordinator._base_load_buckets.add_segment(
             start=day_start,
             end=day_start + timedelta(days=1),
             power_w=Decimal(power),
         )
-        coordinator._finalize_base_load_day(period_start)  # noqa: SLF001
+        coordinator._finalize_base_load_day(period_start)
 
     result = coordinator.estimated_base_load
     assert result is not None
@@ -465,15 +465,15 @@ async def test_average_power_today_uses_elapsed_local_day(hass) -> None:
     """The coordinator should calculate against elapsed time since midnight."""
     await hass.config.async_set_time_zone("Europe/Stockholm")
     coordinator = ElectricityProCoordinator(hass, _daily_peak_entry())
-    timezone = coordinator._local_timezone  # noqa: SLF001
+    timezone = coordinator._local_timezone
     day_start = datetime(2026, 8, 25, tzinfo=timezone)
     now = day_start + timedelta(hours=4)
-    coordinator._base_load_buckets.add_segment(  # noqa: SLF001
+    coordinator._base_load_buckets.add_segment(
         start=day_start,
         end=day_start + timedelta(hours=1),
         power_w=Decimal(100),
     )
-    coordinator._base_load_buckets.add_segment(  # noqa: SLF001
+    coordinator._base_load_buckets.add_segment(
         start=day_start + timedelta(hours=1),
         end=now,
         power_w=Decimal(300),
@@ -507,10 +507,10 @@ async def test_average_power_today_uses_actual_dst_elapsed_time(
     """Spring and autumn clock changes must use elapsed real time."""
     await hass.config.async_set_time_zone("Europe/Stockholm")
     coordinator = ElectricityProCoordinator(hass, _daily_peak_entry())
-    timezone = coordinator._local_timezone  # noqa: SLF001
+    timezone = coordinator._local_timezone
     day_start = datetime.combine(day, datetime.min.time(), tzinfo=timezone)
     now = datetime.combine(day, datetime.min.time(), tzinfo=timezone).replace(hour=4)
-    coordinator._base_load_buckets.add_segment(  # noqa: SLF001
+    coordinator._base_load_buckets.add_segment(
         start=day_start,
         end=now,
         power_w=Decimal(400),
@@ -531,7 +531,7 @@ async def test_average_power_today_is_empty_at_local_midnight(hass) -> None:
     """The new local day should begin unavailable before any interval."""
     await hass.config.async_set_time_zone("Europe/Stockholm")
     coordinator = ElectricityProCoordinator(hass, _daily_peak_entry())
-    midnight = datetime(2026, 8, 25, tzinfo=coordinator._local_timezone)  # noqa: SLF001
+    midnight = datetime(2026, 8, 25, tzinfo=coordinator._local_timezone)
 
     with patch(
         "custom_components.electricity_pro.coordinator.dt_util.now",
@@ -545,27 +545,27 @@ async def test_base_load_runtime_restores_bounded_history(hass) -> None:
     await hass.config.async_set_time_zone("Europe/Stockholm")
     original = ElectricityProCoordinator(hass, _daily_peak_entry())
     period_start = date(2026, 8, 24)
-    day_start = datetime(2026, 8, 24, tzinfo=original._local_timezone)  # noqa: SLF001
-    original._base_load_buckets.add_segment(  # noqa: SLF001
+    day_start = datetime(2026, 8, 24, tzinfo=original._local_timezone)
+    original._base_load_buckets.add_segment(
         start=day_start,
         end=day_start + timedelta(days=1),
         power_w=Decimal(250),
     )
-    original._finalize_base_load_day(period_start)  # noqa: SLF001
-    stored = original._statistics_data()  # noqa: SLF001
+    original._finalize_base_load_day(period_start)
+    stored = original._statistics_data()
     restored = ElectricityProCoordinator(hass, _daily_peak_entry())
 
     with patch.object(
-        restored._store,  # noqa: SLF001
+        restored._store,
         "async_load",
         AsyncMock(return_value=stored),
     ):
-        await restored._async_restore_statistics()  # noqa: SLF001
+        await restored._async_restore_statistics()
 
-    assert restored._base_load_buckets.as_dict() == (  # noqa: SLF001
-        original._base_load_buckets.as_dict()  # noqa: SLF001
+    assert restored._base_load_buckets.as_dict() == (
+        original._base_load_buckets.as_dict()
     )
-    restored._recalculate_base_load(period_start)  # noqa: SLF001
+    restored._recalculate_base_load(period_start)
     assert restored.estimated_base_load is not None
     assert (
         restored.estimated_base_load.unavailable_reason
@@ -578,16 +578,16 @@ async def test_timing_runtime_finalizes_a_complete_local_day(hass) -> None:
     await hass.config.async_set_time_zone("Europe/Stockholm")
     coordinator = ElectricityProCoordinator(hass, _timing_entry())
     period_start = date(2026, 8, 24)
-    day_start = datetime(2026, 8, 24, tzinfo=coordinator._local_timezone)  # noqa: SLF001
+    day_start = datetime(2026, 8, 24, tzinfo=coordinator._local_timezone)
     for index, price in enumerate(("1", "2", "3", "4")):
-        coordinator._timing_buckets.add_segment(  # noqa: SLF001
+        coordinator._timing_buckets.add_segment(
             start=day_start + timedelta(hours=6 * index),
             end=day_start + timedelta(hours=6 * (index + 1)),
             power_w=Decimal("4000") if index == 0 else Decimal(0),
             effective_price=Decimal(price),
         )
 
-    coordinator._finalize_timing_day(period_start)  # noqa: SLF001
+    coordinator._finalize_timing_day(period_start)
 
     assert coordinator.timing_score_yesterday is not None
     result_date, result = coordinator.timing_score_yesterday
@@ -600,20 +600,20 @@ async def test_timing_runtime_rejects_a_day_containing_export(hass) -> None:
     await hass.config.async_set_time_zone("Europe/Stockholm")
     coordinator = ElectricityProCoordinator(hass, _timing_entry())
     period_start = date(2026, 8, 24)
-    day_start = datetime(2026, 8, 24, tzinfo=coordinator._local_timezone)  # noqa: SLF001
-    coordinator._timing_buckets.add_segment(  # noqa: SLF001
+    day_start = datetime(2026, 8, 24, tzinfo=coordinator._local_timezone)
+    coordinator._timing_buckets.add_segment(
         start=day_start,
         end=day_start + timedelta(days=1),
         power_w=Decimal(1000),
         effective_price=Decimal(1),
     )
-    coordinator._base_load_buckets.add_segment(  # noqa: SLF001
+    coordinator._base_load_buckets.add_segment(
         start=day_start,
         end=day_start + timedelta(minutes=5),
         power_w=Decimal(-100),
     )
 
-    coordinator._finalize_timing_day(period_start)  # noqa: SLF001
+    coordinator._finalize_timing_day(period_start)
 
     assert coordinator.timing_score_yesterday is not None
     result = coordinator.timing_score_yesterday[1]
@@ -629,25 +629,25 @@ async def test_timing_runtime_restores_buckets_and_completed_result(hass) -> Non
     await hass.config.async_set_time_zone("Europe/Stockholm")
     original = ElectricityProCoordinator(hass, _timing_entry())
     period_start = date(2026, 8, 24)
-    day_start = datetime(2026, 8, 24, tzinfo=original._local_timezone)  # noqa: SLF001
-    original._timing_buckets.add_segment(  # noqa: SLF001
+    day_start = datetime(2026, 8, 24, tzinfo=original._local_timezone)
+    original._timing_buckets.add_segment(
         start=day_start,
         end=day_start + timedelta(minutes=15),
         power_w=Decimal("1000"),
         effective_price=Decimal("1.5"),
     )
-    original._finalize_timing_day(period_start)  # noqa: SLF001
-    stored = original._statistics_data()  # noqa: SLF001
+    original._finalize_timing_day(period_start)
+    stored = original._statistics_data()
     restored = ElectricityProCoordinator(hass, _timing_entry())
 
     with patch.object(
-        restored._store,  # noqa: SLF001
+        restored._store,
         "async_load",
         AsyncMock(return_value=stored),
     ):
-        await restored._async_restore_statistics()  # noqa: SLF001
+        await restored._async_restore_statistics()
 
-    assert restored._timing_buckets.as_dict() == original._timing_buckets.as_dict()  # noqa: SLF001
+    assert restored._timing_buckets.as_dict() == original._timing_buckets.as_dict()
     assert restored.timing_score_yesterday == original.timing_score_yesterday
 
 
@@ -663,13 +663,13 @@ async def test_daily_peak_is_calculated_from_current_power(hass) -> None:
             "custom_components.electricity_pro.coordinator.dt_util.now",
             return_value=first,
         ),
-        patch.object(coordinator._store, "async_delay_save"),  # noqa: SLF001
+        patch.object(coordinator._store, "async_delay_save"),
     ):
-        data = coordinator._read()  # noqa: SLF001
+        data = coordinator._read()
     assert data.results.peak_power_today == Decimal("1000")
     assert data.results.peak_power_time_today == first.astimezone(
         coordinator._local_timezone
-    )  # noqa: SLF001
+    )
 
     hass.states.async_set("sensor.test_power", "900", {"unit_of_measurement": "W"})
     with (
@@ -677,9 +677,9 @@ async def test_daily_peak_is_calculated_from_current_power(hass) -> None:
             "custom_components.electricity_pro.coordinator.dt_util.now",
             return_value=first.replace(hour=9),
         ),
-        patch.object(coordinator._store, "async_delay_save"),  # noqa: SLF001
+        patch.object(coordinator._store, "async_delay_save"),
     ):
-        data = coordinator._read()  # noqa: SLF001
+        data = coordinator._read()
     assert data.results.peak_power_today == Decimal("1000")
 
 
@@ -694,24 +694,24 @@ async def test_daily_peak_restores_current_day_snapshot(hass) -> None:
         "peak_power_today": {
             "period_start": "2026-08-24",
             "peak_power_w": "1200",
-            "peak_time": peak_time.astimezone(coordinator._local_timezone).isoformat(),  # noqa: SLF001
+            "peak_time": peak_time.astimezone(coordinator._local_timezone).isoformat(),
         }
     }
 
     with (
-        patch.object(coordinator._store, "async_load", AsyncMock(return_value=stored)),  # noqa: SLF001
+        patch.object(coordinator._store, "async_load", AsyncMock(return_value=stored)),
         patch(
             "custom_components.electricity_pro.coordinator.dt_util.now",
             return_value=now,
         ),
     ):
-        await coordinator._async_restore_statistics()  # noqa: SLF001
-        with patch.object(coordinator._store, "async_delay_save"):  # noqa: SLF001
-            data = coordinator._read()  # noqa: SLF001
+        await coordinator._async_restore_statistics()
+        with patch.object(coordinator._store, "async_delay_save"):
+            data = coordinator._read()
 
     assert data.results.peak_power_today == Decimal("1200")
     assert data.results.peak_power_time_today == peak_time.astimezone(
-        coordinator._local_timezone  # noqa: SLF001
+        coordinator._local_timezone
     )
 
 
@@ -725,17 +725,17 @@ async def test_daily_peak_midnight_rollover_publishes_unavailable(hass) -> None:
             "custom_components.electricity_pro.coordinator.dt_util.now",
             return_value=datetime(2026, 8, 24, 21, 0, tzinfo=UTC),
         ),
-        patch.object(coordinator._store, "async_delay_save"),  # noqa: SLF001
+        patch.object(coordinator._store, "async_delay_save"),
     ):
-        coordinator.async_set_updated_data(coordinator._read())  # noqa: SLF001
-        coordinator._async_daily_rollover(  # noqa: SLF001
-            datetime(2026, 8, 25, 0, 0, tzinfo=coordinator._local_timezone)  # noqa: SLF001
+        coordinator.async_set_updated_data(coordinator._read())
+        coordinator._async_daily_rollover(
+            datetime(2026, 8, 25, 0, 0, tzinfo=coordinator._local_timezone)
         )
 
     assert coordinator.data is not None
     assert coordinator.data.results.peak_power_today is None
     assert coordinator.data.results.peak_power_time_today is None
-    assert "peak_power_today" not in coordinator._statistics_data()  # noqa: SLF001
+    assert "peak_power_today" not in coordinator._statistics_data()
 
 
 async def test_workday_tick_updates_live_and_forecast_fees_and_clears_old_dates(
@@ -846,12 +846,12 @@ async def test_unavailable_workday_source_uses_ordinary_weekday_schedule(
     )
     coordinator = ElectricityProCoordinator(hass, entry)
 
-    refreshed = await coordinator._async_refresh_non_working_dates(  # noqa: SLF001
+    refreshed = await coordinator._async_refresh_non_working_dates(
         datetime(2026, 12, 25, 10, 0, tzinfo=UTC)
     )
 
     assert not refreshed
-    assert coordinator._provider.grid_fee_at(  # noqa: SLF001
+    assert coordinator._provider.grid_fee_at(
         datetime(2026, 12, 25, 10, 0, tzinfo=UTC)
     ) == Decimal("0.25")
 
@@ -1086,7 +1086,7 @@ async def test_price_trend_uses_configured_tariff_boundaries_and_expires(hass) -
     )
     coordinator = ElectricityProCoordinator(hass, entry)
     coordinator.forecast_intervals[:] = [
-        ForecastInterval(  # noqa: SLF001
+        ForecastInterval(
             start=start,
             end=start + timedelta(hours=2),
             market_price=Decimal(1),
@@ -1097,7 +1097,7 @@ async def test_price_trend_uses_configured_tariff_boundaries_and_expires(hass) -
     with patch(
         "custom_components.electricity_pro.coordinator.dt_util.now", return_value=start
     ):
-        coordinator._recalculate_forecast_insights()  # noqa: SLF001
+        coordinator._recalculate_forecast_insights()
     trend = coordinator.price_direction
     assert trend is not None
     assert trend.current_scheduling_price == 1
@@ -1107,7 +1107,7 @@ async def test_price_trend_uses_configured_tariff_boundaries_and_expires(hass) -
         "custom_components.electricity_pro.coordinator.dt_util.now",
         return_value=start + timedelta(minutes=1),
     ):
-        coordinator._recalculate_forecast_insights()  # noqa: SLF001
+        coordinator._recalculate_forecast_insights()
     assert coordinator.price_direction is None
 
 
@@ -1170,9 +1170,7 @@ async def test_empty_forecast_response_remains_retryable(
         return_value=datetime(2026, 8, 13, 10, 0, tzinfo=UTC),
     ):
         await coordinator.async_start()
-    await coordinator._async_forecast_tick(  # noqa: SLF001
-        datetime(2026, 8, 13, 12, 0, tzinfo=UTC)
-    )
+    await coordinator._async_forecast_tick(datetime(2026, 8, 13, 12, 0, tzinfo=UTC))
 
     assert coordinator.forecast_intervals == []
     # 12:00 UTC is already after the 13:00 CEST publication gate.
