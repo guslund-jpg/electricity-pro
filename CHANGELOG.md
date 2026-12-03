@@ -17,9 +17,10 @@
   coordinator, completing the bounded ownership reviews in #476/#477. (#541)
 
 Settings, entity identities, saved formats and all six dashboard YAMLs are
-unchanged. These refactors are not part of published v1.8.1 and have automated
-verification only; package/lifecycle verification is still pending.
-See the [unreleased verification record](docs/validation/v1.8.1.md#unreleased-ownership-follow-up).
+unchanged. These refactors are outside published v1.8.1. The `fdde1cc` candidate
+passed package and live upgrade/reload/restart verification; release preparation
+and publication remain separate steps.
+See the [candidate verification record](docs/validation/v1.8.1.md#fdde1cc-candidate-and-live-verification).
 
 <!-- markdownlint-disable-next-line MD033 -->
 <a name="181---unreleased"></a>

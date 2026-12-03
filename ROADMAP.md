@@ -62,9 +62,10 @@ for the scope of a particular version.
 
 Make the current experience easier to understand, maintain and trust:
 
-- **Ready for the next upgrade.** Verify the consolidated maintenance changes as
-  a package and plan a separately approved upgrade before the next release.
-  [Unreleased verification](docs/validation/v1.8.1.md#unreleased-ownership-follow-up)
+- **Prepare the next maintenance release.** The consolidated candidate has passed
+  package and live upgrade/reload/restart checks. Prepare a separate release PR;
+  publication still awaits approval.
+  [Candidate verification](docs/validation/v1.8.1.md#fdde1cc-candidate-and-live-verification)
 - **Evidence from real homes.** Gather consented beta results for actual production,
   export and battery measurements. Existing automated and known-zero checks retain
   their limits. [Hardware validation #335](https://github.com/guslund-jpg/electricity-pro/issues/335)
