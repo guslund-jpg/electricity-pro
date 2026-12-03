@@ -210,7 +210,7 @@ async def test_forecasts_keep_interval_prices_and_future_tariffs(hass, freezer):
     coordinator._recalculate_forecast_insights()
     assert coordinator.data.results.current_effective_price == Decimal("2.0")
     assert [
-        price.effective_price for price in coordinator._adaptive_forecast_prices
+        price.effective_price for price in coordinator.adaptive_forecast_prices
     ] == [Decimal("2.0"), Decimal("0.8"), Decimal("-0.1")]
     assert coordinator.cheapest_1h_window.start == intervals[2].start
     assert coordinator.cheapest_1h_window.average_scheduling_price == Decimal("-0.1")
