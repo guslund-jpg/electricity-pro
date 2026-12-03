@@ -4,6 +4,23 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Group derived forecast insights in an immutable result, keeping interval
+  pricing and HA retrieval/publication behaviour. (#537)
+- Publish current cost rate, supplier price and the consumption-weighted daily
+  average through shared integration results. Preserve calculations, booking
+  order, availability and each entity's publication cadence. (#538, #539, #540)
+- Move independent production/export/household counter state, source scopes and
+  diagnostics into a directional-flow tracker. Preserve export accounting and
+  the existing checkpoint format. Forecast refresh state stays in the
+  coordinator, completing the bounded ownership reviews in #476/#477. (#541)
+
+Settings, entity identities, saved formats and all six dashboard YAMLs are
+unchanged. These refactors are not part of published v1.8.1 and have automated
+verification only; package/lifecycle verification is still pending.
+See the [unreleased verification record](docs/validation/v1.8.1.md#unreleased-ownership-follow-up).
+
 <!-- markdownlint-disable-next-line MD033 -->
 <a name="181---unreleased"></a>
 
