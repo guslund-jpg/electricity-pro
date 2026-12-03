@@ -269,7 +269,7 @@ async def test_declaration_changes_do_not_discard_independent_energy_baselines(h
 
     data = {**entry_data(), "production_energy_entity": "sensor.production_energy"}
     old = ElectricityProCoordinator(hass, MockConfigEntry(domain=DOMAIN, data=data))
-    old._flow_counters["production"].update(
+    old._flows.counter("production").update(
         Decimal(100), datetime(2026, 9, 16, tzinfo=UTC)
     )
     stored = old._statistics_data()
@@ -278,4 +278,4 @@ async def test_declaration_changes_do_not_discard_independent_energy_baselines(h
     )
     with patch.object(new._store, "async_load", return_value=stored):
         await new._async_restore_statistics()
-    assert new._flow_counters["production"].high_water == 100
+    assert new._flows.counter("production").high_water == 100

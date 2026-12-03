@@ -9,8 +9,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
-from functools import partial
-from typing import Any, Literal, NotRequired, TypedDict
+from typing import Any, TypedDict
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, UnitOfEnergy
@@ -55,7 +54,10 @@ from .calculations import (
 from .cost_ledger import CostLedger, VariableCostSummary
 from .exceptions import ActionValidationError
 from .monthly_cost_archive import MonthlyVariableCost, MonthlyVariableCostArchive
-from .energy_flows import FlowCounter
+from .directional_flow_tracker import (
+    DirectionalFlowTracker,
+    FlowCompatibilityAttributes,
+)
 from .export_ledger import ExportLedger
 from .export_observation import ExportIntervalResult
 from .export_price_config import EXPORT_PRICE_PERIODS
@@ -63,13 +65,7 @@ from .export_statistics import ExportStatistics
 from .export_tracker import ExportTracker
 from .history_storage import stored_list, stored_record
 from .flow_sources import CHANNELS
-from .flow_compatibility import (
-    CONF_GENERATION,
-    CONF_STORAGE,
-    CompatibilityStatus,
-    PowerInput,
-    check_power_compatibility,
-)
+from .flow_compatibility import PowerInput
 from .household_cost import accrued_fixed_fees
 from .const import (
     CONF_ENERGY_TAX_PER_KWH,
@@ -214,33 +210,6 @@ class _DataUpdates(TypedDict, total=False):
     total_supplier_cost_this_month_unit: str | None
 
 
-class _FlowCompatibilityAttributes(TypedDict):
-    """Entity diagnostic payload; declarations remain untrusted until checked."""
-
-    status: CompatibilityStatus | Literal["disabled"]
-    problem_channels: NotRequired[list[str]]
-    generation: NotRequired[object]
-    storage: NotRequired[object]
-    checked_sources: NotRequired[dict[str, str]]
-    source_reasons: NotRequired[dict[str, str]]
-    phase_conventions: NotRequired[dict[str, object]]
-    timestamp_provenance: NotRequired[str]
-    quality: NotRequired[str]
-    assessment_scope: NotRequired[str]
-    complete_balance_available: NotRequired[bool]
-
-
-class _FlowScope(TypedDict):
-    """Persisted identity of an independently accumulated register."""
-
-    source: str | None
-    channel: str
-    counter_kind: str
-    boundary: str
-    timezone: str
-    revision: int
-
-
 _STORAGE_VERSION = 1
 _ENERGY_THIS_MONTH = "energy_this_month"
 _ENERGY_TODAY_FROM_TOTAL = "energy_today_from_total"
@@ -298,11 +267,6 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
         self._entry = entry
         self._local_costs = CostLedger()
         self._monthly_variable_cost_archive = MonthlyVariableCostArchive()
-        self._flow_counters = {channel: FlowCounter() for channel in CHANNELS}
-        self.flow_values: dict[
-            str, tuple[Decimal | None, dict[str, str | int | None]]
-        ] = {}
-        self.flow_compatibility: _FlowCompatibilityAttributes = {"status": "disabled"}
         self._local_timezone = dt_util.get_default_time_zone()
         self.recorder_period_baseline = RecorderPeriodBaseline(
             dt_util.now().astimezone(self._local_timezone).date(), self._local_timezone
@@ -312,6 +276,9 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
         self._provider = ElectricityProEntityProvider(
             hass=hass,
             entry=entry,
+        )
+        self._flows = DirectionalFlowTracker(
+            self._local_timezone, self._provider.flow_sources.bindings
         )
         self._energy_this_month = CumulativeStatistic(CalendarPeriod.MONTH)
         self._monthly_energy_started: str | None = None
@@ -346,15 +313,6 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
             hass,
             f"{DOMAIN}.{entry.entry_id}.statistics",
             self._async_statistics_saved,
-        )
-        self._flow_checkpoint_components = tuple(
-            StatisticsComponent(
-                (channel,),
-                partial(self._restore_flow_counter, channel),
-                warning=f"Ignoring invalid {channel} counter state",
-                scope=partial(self._matches_flow_checkpoint, channel),
-            )
-            for channel in CHANNELS
         )
         self._statistics_components = self._build_statistics_components()
 
@@ -1002,7 +960,7 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
             StatisticsComponent(
                 ("directional_flows",),
                 self._restore_directional_flows,
-                self._dump_directional_flows,
+                self._flows.as_dict,
             ),
             StatisticsComponent(
                 ("local_costs", "local_cost_scope"),
@@ -1141,33 +1099,8 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
         ):
             _LOGGER.warning(warning)
 
-    def _matches_flow_checkpoint(self, channel: str, stored: Checkpoint) -> bool:
-        saved = stored.get(channel)
-        return isinstance(saved, dict) and saved.get("scope") == self._flow_scope(
-            channel
-        )
-
-    def _restore_flow_counter(self, channel: str, stored: Checkpoint) -> None:
-        self._flow_counters[channel] = FlowCounter.from_dict(stored[channel]["counter"])
-
     def _restore_directional_flows(self, stored: Checkpoint) -> None:
-        flow_state = stored["directional_flows"]
-        if isinstance(flow_state, dict):
-            restore_components(
-                flow_state, self._flow_checkpoint_components, _LOGGER.warning
-            )
-
-    def _dump_directional_flows(self) -> dict[str, Any]:
-        return {
-            "directional_flows": {
-                channel: {
-                    "scope": self._flow_scope(channel),
-                    "counter": counter.as_dict(),
-                }
-                for channel, counter in self._flow_counters.items()
-                if self._flow_scope(channel)["source"]
-            }
-        }
+        self._flows.restore(stored, _LOGGER.warning)
 
     def _restore_local_costs(self, stored: Checkpoint) -> None:
         self._local_costs = CostLedger.from_dict(stored_record(stored["local_costs"]))
@@ -1707,132 +1640,57 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
         """Return serializable statistics state."""
         return dump_components(self._statistics_components)
 
-    def _flow_scope(self, channel: str) -> _FlowScope:
-        """Scope each independently accumulated AC lifetime register."""
-        return {
-            "source": self._provider.flow_sources.bindings[f"{channel}_energy_entity"],
-            "channel": channel,
-            "counter_kind": "lifetime",
-            "boundary": "site_ac",
-            "timezone": str(self._local_timezone),
-            "revision": 1,
-        }
+    @property
+    def flow_values(
+        self,
+    ) -> dict[str, tuple[Decimal | None, dict[str, str | int | None]]]:
+        return self._flows.values
+
+    @property
+    def flow_compatibility(self) -> FlowCompatibilityAttributes:
+        return self._flows.compatibility
 
     def _read_flows(self, now: datetime) -> bool:
-        """Publish independent flows; never combine them into a site balance."""
+        """Order HA acquisition, independent counters, export and publication."""
         changed = self._export_tracker.advance(now)
         power_inputs: list[PowerInput] = []
         settings = self._provider.flow_sources.compatibility_settings
         for channel in CHANNELS:
             for quantity in ("power", "energy"):
                 reading = self._provider.flow_sources.read(channel, quantity, now)
-                attrs: dict[str, str | int | None] = {
-                    "source_entity": reading.source,
-                    "channel": channel,
-                    "boundary": "site_ac",
-                    "origin": "measured",
-                    "timestamp_provenance": "ha_receipt",
-                    "original_unit": reading.original_unit,
-                    "reason": reading.reason,
-                }
                 if quantity == "power":
-                    self.flow_values[f"{channel}_power"] = (reading.value, attrs)
-                    if (
-                        reading.source
-                        and self._provider.flow_sources.compatibility_enabled
-                    ):
-                        power_inputs.append(
-                            PowerInput(
-                                channel=channel,
-                                source=reading.source,
-                                value=reading.value,
-                                received_at=reading.observed_at,
-                                reason=reading.reason,
-                                phase_convention=settings.get(
-                                    f"{channel}_power_phase_convention"
-                                )
-                                or "unknown",
-                            )
-                        )
+                    power = self._flows.observe_power(
+                        channel,
+                        reading,
+                        compatibility_enabled=self._provider.flow_sources.compatibility_enabled,
+                        settings=settings,
+                    )
+                    if power is not None:
+                        power_inputs.append(power)
                     continue
-                counter = self._flow_counters[channel]
-                before = counter.as_dict()
-                # Old-day receipt data cannot establish today's meter baseline.
-                meter = reading.value
-                if (
-                    reading.observed_at
-                    and reading.observed_at.astimezone(self._local_timezone).date()
-                    != now.date()
-                ):
-                    meter = None
-                    attrs["reason"] = "previous_day_reading"
-                valid = counter.update(meter, now)
+                observation = self._flows.observe_energy(channel, reading, now)
                 if channel == "grid_export":
                     changed |= self._export_tracker.observe(
                         reading,
-                        counter,
+                        observation.counter,
                         now,
                         resolve_settings(self._entry.data, self._entry.options).get(
                             EXPORT_PRICE_PERIODS, []
                         ),
-                        accepted=valid,
+                        accepted=observation.accepted,
                     )
-                changed |= before != counter.as_dict()
-                attrs.update(
-                    {
-                        "origin": "derived",
-                        "counter_kind": "lifetime",
-                        "coverage": "partial",
-                        "tracking_started_at": counter.started,
-                        "meter_generation": counter.generation,
-                        "reason": counter.reason
-                        if meter is not None
-                        else attrs["reason"],
-                    }
-                )
-                for period, value in (
-                    ("today", counter.today),
-                    ("this_month", counter.this_month),
-                ):
-                    period_id = counter.day if period == "today" else counter.month
-                    self.flow_values[f"{channel}_{period}"] = (
-                        value if valid else None,
-                        {**attrs, "period": period_id},
-                    )
+                changed |= observation.changed
+                self._flows.publish_energy(channel, observation)
         changed |= self._export_tracker.update_history(
             source_configured=self.is_flow_source_configured("grid_export", "energy")
         )
         if self._provider.flow_sources.compatibility_enabled:
-            generation = settings.get(CONF_GENERATION) or "unknown"
-            storage = settings.get(CONF_STORAGE) or "unknown"
-            result = check_power_compatibility(
-                tuple(power_inputs),
-                generation,
-                storage,
-                now,
-            )
-            self.flow_compatibility = {
-                "status": result.status,
-                "problem_channels": list(result.problem_channels),
-                "generation": generation,
-                "storage": storage,
-                "checked_sources": {p.channel: p.source for p in power_inputs},
-                "source_reasons": {p.channel: p.reason for p in power_inputs},
-                "phase_conventions": {
-                    p.channel: p.phase_convention for p in power_inputs
-                },
-                "timestamp_provenance": "ha_receipt",
-                "quality": "receipt_time_estimate"
-                if result.status == "aligned"
-                else "not_assessed",
-                "assessment_scope": "configured_optional_power_only",
-                "complete_balance_available": False,
-            }
+            self._flows.assess_compatibility(power_inputs, settings, now)
         return changed
 
     async def async_confirm_flow_meter_reset(self, channel: str, source: str) -> None:
         """Explicitly rebaseline one unchanged source binding, not all meters."""
-        if channel not in CHANNELS or self._flow_scope(channel)["source"] != source:
+        if channel not in CHANNELS or self._flows.scope(channel)["source"] != source:
             raise ActionValidationError(
                 "Select the currently configured directional energy source",
                 translation_key="flow_source_mismatch",
@@ -1848,7 +1706,7 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
                 "A valid fresh lifetime energy reading is required",
                 translation_key="flow_energy_reading_required",
             )
-        self._flow_counters[channel].confirm_reset(reading.value, now)
+        self._flows.counter(channel).confirm_reset(reading.value, now)
         self.async_set_updated_data(self._read())
         await self._async_save_statistics()
 

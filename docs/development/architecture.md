@@ -145,6 +145,7 @@ Paths are relative to `custom_components/electricity_pro/`.
 | `forecast_results.py` | Immutable selected forecast results and pure composition of windows, trend and adaptive-price inputs |
 | `nordpool.py`, `workday.py` | HA action adapters for market delivery dates and non-working dates |
 | `energy_flows.py` | Pure protected lifetime counters for independent partial directional totals |
+| `directional_flow_tracker.py` | Directional counters, source scope, transient measured/derived values and compatibility diagnostics |
 | `export_tracker.py` | Export observation, booking, histories, acknowledged publications and paused checkpoint ownership |
 | `export_observation.py`, `export_compensation.py` | Accepted export intervals, effective saved-price selection and pure signed compensation arithmetic |
 | `export_ledger.py`, `export_statistics.py` | Scoped export balances/replay markers and ordered day/month publication snapshots |
@@ -332,6 +333,19 @@ only the documented optional sections are omitted. There is no storage migration
 or change to accounting, replay markers, save cadence or unload/reset flushes.
 Successful-write acknowledgement and closing-period Recorder publication still
 belong to the coordinator and ExportTracker, outside the generic adapters.
+
+`DirectionalFlowTracker` owns the production, export and household counters,
+their source/boundary/timezone scopes and the transient flow/diagnostic values.
+It reuses `FlowCounter` and the existing compatibility checks. The coordinator
+still reads each HA source in order, advances export periods, hands the accepted
+energy observation to `ExportTracker` before publishing its directional totals,
+then updates export history and compatibility. Explicit meter-reset validation,
+timers, writes and acknowledgements stay at the coordinator boundary. The
+tracker restores each matching channel independently through the existing
+checkpoint adapters and emits the same `directional_flows` scope/counter JSON;
+it adds no storage version, history, timer or write. Transient values are rebuilt
+on startup, while export booking, replay protection and paused-state recovery
+remain owned by `ExportTracker`.
 
 Recorder stores published entity history and eligible long-term statistics.
 Excluding source entities does not stop live calculations, but removes their
