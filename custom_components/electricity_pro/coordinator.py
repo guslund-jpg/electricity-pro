@@ -174,6 +174,7 @@ class _DataUpdates(TypedDict, total=False):
     current_energy: Decimal | None
     current_effective_price: Decimal | None
     current_cost_rate: Decimal | None
+    current_supplier_price: Decimal | None
     current_energy_unit: str | None
     energy_today_period_complete: bool
     peak_power_today: Decimal | None
@@ -1389,11 +1390,7 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
         cost_unit = inputs.readings.external_cost_today_unit
         settings = resolve_settings(self._entry.data, self._entry.options)
         use_local_cost = not settings.get("accumulated_cost_today_entity")
-        supplier = calculate_supplier_price(
-            inputs.readings.current_price,
-            inputs.context.pricing_metadata,
-            inputs.context.supplier_markup_per_kwh,
-        )
+        supplier = results.current_supplier_price
         breakdown = calculate_effective_price_breakdown(
             inputs.readings.current_price,
             inputs.context.pricing_metadata,
@@ -1851,7 +1848,7 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
 
 
 def _initial_results(inputs: ProviderSnapshot) -> IntegrationResults:
-    """Compute the live price and cost rate once for this immutable input snapshot."""
+    """Compute live prices and cost rate once for this immutable input snapshot."""
     results = IntegrationResults.from_inputs(inputs)
     price = calculate_declared_effective_price(
         inputs.readings.current_price,
@@ -1865,6 +1862,11 @@ def _initial_results(inputs: ProviderSnapshot) -> IntegrationResults:
         current_effective_price=price,
         current_cost_rate=calculate_current_cost_rate(
             inputs.readings.current_power, price
+        ),
+        current_supplier_price=calculate_supplier_price(
+            inputs.readings.current_price,
+            inputs.context.pricing_metadata,
+            inputs.context.supplier_markup_per_kwh,
         ),
     )
 

@@ -52,6 +52,11 @@ normalized import power and that Effective Price. Cost-rate entity reads,
 availability checks and remaining-cost projections consume this result; their
 units, rounding and publication intervals remain at the entity boundary. This
 in-memory field adds no checkpoint key or additional Recorder publication.
+`IntegrationResults.current_supplier_price` similarly holds the identifiable
+supplier-only price, calculated once from the same immutable inputs. Import cost
+booking and the supplier-price entity's value/availability/attribute reads share
+that result. Its formula, VAT/component semantics, units and publication cadence
+are unchanged; the field is not persisted.
 Prior observations close before the new price is applied. Forecasts retain
 their own interval prices and tariffs. Other entity calculations retain their
 evaluation location and timing. Monthly-reset and rollover overlays replace only
