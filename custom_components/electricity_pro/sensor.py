@@ -35,7 +35,6 @@ from . import ElectricityProConfigEntry
 from .base_load import AveragePowerResult, BaseLoadEstimateResult
 from .calculations import (
     calculate_consumption_weighted_average_price,
-    calculate_current_cost_rate,
     calculate_supplier_price,
 )
 from .const import (
@@ -138,11 +137,8 @@ def cost_unit(data: ElectricityProData) -> str | None:
 
 
 def current_cost_rate(data: ElectricityProData) -> Decimal | None:
-    """Return the current electricity cost per hour."""
-    return calculate_current_cost_rate(
-        data.readings.current_power,
-        effective_price(data),
-    )
+    """Read the current cost per hour from the published result snapshot."""
+    return data.results.current_cost_rate
 
 
 def effective_price(data: ElectricityProData) -> Decimal | None:

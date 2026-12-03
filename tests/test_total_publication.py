@@ -244,6 +244,9 @@ async def test_price_changes_within_a_minute_keep_interval_accounting(
     hass.states.async_set("sensor.test_price", "-1", {"unit_of_measurement": "SEK/kWh"})
     await hass.async_block_till_done()
     assert hass.states.get("sensor.electricity_pro_effective_price").state == "-1"
+    assert Decimal(
+        hass.states.get("sensor.electricity_pro_current_cost_rate").state
+    ) == Decimal("-1.234")
     freezer.move_to(START + timedelta(seconds=30))
     await source_energy(hass, "1002")
     assert entry.runtime_data.data.results.accumulated_cost_today == Decimal("2.5")
@@ -257,11 +260,18 @@ async def test_short_load_is_included_and_live_power_remains_immediate(
 ):
     freezer.move_to(START)
     entry = await setup_totals(hass, setup_electricity_pro)
-    for seconds, power, energy in ((5, "6000", "1000"), (35, "0", "1000.05")):
+    for seconds, power, energy, rate in (
+        (5, "6000", "1000", Decimal(12)),
+        (35, "0", "1000.05", Decimal(0)),
+    ):
         freezer.move_to(START + timedelta(seconds=seconds))
         hass.states.async_set("sensor.test_power", power, {"unit_of_measurement": "W"})
         await source_energy(hass, energy)
         assert hass.states.get("sensor.electricity_pro_current_power").state == power
+        assert (
+            Decimal(hass.states.get("sensor.electricity_pro_current_cost_rate").state)
+            == rate
+        )
     assert entry.runtime_data.data.results.current_energy == Decimal("0.05")
     assert hass.states.get(TOTALS["current_energy"]).state == "0"
     await tick(hass, freezer, START + timedelta(minutes=1))
