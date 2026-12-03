@@ -11,6 +11,11 @@
   This calculation foundation is not connected to HA sources, storage, sensors
   or cost totals yet; demand-charge configuration and display remain follow-up
   work. (#165)
+- Add an optional HA import-report adapter with scoped listeners, unchanged-value
+  freshness, startup/reconnection confirmation and a 60-second age limit.
+  Local Recorder tests compare actual writes against a control. The adapter is
+  not enabled by integration setup; source configuration, helper installation,
+  storage and tariff display remain separate steps. (#165)
 
 ## [1.8.2] - 2026-12-03
 

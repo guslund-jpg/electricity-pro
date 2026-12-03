@@ -146,6 +146,7 @@ Paths are relative to `custom_components/electricity_pro/`.
 | `nordpool.py`, `workday.py` | HA action adapters for market delivery dates and non-working dates |
 | `energy_flows.py` | Pure protected lifetime counters for independent partial directional totals |
 | `hourly_import.py` | Unconnected lifetime-import hour-block calculation and checkpoint codec; no source subscriptions, storage I/O, tariff selection or entities |
+| `hourly_import_source.py` | Optional HA report adapter with selected-entity listeners, source identity, two-report startup confirmation and freshness validation; not enabled by integration setup |
 | `directional_flow_tracker.py` | Directional counters, source scope, transient measured/derived values and compatibility diagnostics |
 | `export_tracker.py` | Export observation, booking, histories, acknowledged publications and paused checkpoint ownership |
 | `export_observation.py`, `export_compensation.py` | Accepted export intervals, effective saved-price selection and pure signed compensation arithmetic |
@@ -173,10 +174,31 @@ validate report freshness/clock provenance and commit each block together with
 its state, keyed by source/epoch/UTC start. Receipt-time/interpolated results
 remain estimates. Tariff calendars, including fixed normal time, are separate.
 
-This module is not wired into the coordinator or existing checkpoint. HA source
-selection, save scheduling, block retention, tariff settings and display remain
-follow-ups. It changes no current totals, Recorder publication or saved data;
-tests use synthetic P1IB/Pulse-style contracts without certifying live hardware.
+`HourlyImportSource` listens to changed and unchanged reports for one explicitly
+selected lifetime active-import entity. Callbacks immediately copy the value
+and event-specific timestamp; metadata-only changes cannot establish receipt-time
+freshness. A declared timestamp attribute must be aware, advancing and fresh;
+there is no fallback to receipt time when it is invalid. The 60-second age check
+and watchdog never turn a cached value into a new reading. Source identities
+include the registry entry ID when present. A replacement or outage requires two
+new qualifying reports, and only the second is forwarded. Listeners/timer are
+removed on stop. Meter epochs remain explicit; decreases are protected by the
+calculator rather than inferred to be replacements.
+
+Tibber Pulse-style unchanged reports can establish zero without `force_update`.
+Native MQTT filtering can suppress unchanged P1IB values before HA reports them;
+the adapter must then stay stale. A separately approved source wrapper can pair
+each actual energy report with a declared timestamp attribute, with its own
+Recorder exclusion. A separate heartbeat cannot validate a cached energy value.
+Two reports reject a lone startup replay; they are not proof of meter-time
+provenance or a substitute for a trustworthy source reporting contract.
+
+Neither component is wired into the coordinator/options or existing checkpoint.
+HA source configuration, save scheduling, block retention, tariff settings and
+display remain follow-ups. No helpers/exclusions are installed automatically.
+Tests cover fresh local HA instances and real SQLite Recorder writes, using
+synthetic P1IB/Pulse-style reports; they do not certify live hardware or deployed
+persistence. Current totals, Recorder publication and saved data are unchanged.
 
 ## Lifecycle and persistence
 
