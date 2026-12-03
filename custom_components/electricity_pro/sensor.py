@@ -33,7 +33,6 @@ from homeassistant.util import dt as dt_util
 
 from . import ElectricityProConfigEntry
 from .base_load import AveragePowerResult, BaseLoadEstimateResult
-from .calculations import calculate_consumption_weighted_average_price
 from .const import (
     CONF_ACCUMULATED_COST_TODAY_ENTITY,
     CONF_CURRENT_L1_ENTITY,
@@ -321,26 +320,8 @@ def _energy_today_attributes(data: ElectricityProData) -> dict[str, object]:
 def consumption_weighted_average_price(
     data: ElectricityProData,
 ) -> Decimal | None:
-    """Return today's achieved average effective price per kWh."""
-    if data.results.local_cost_estimate:
-        if (
-            data.results.local_priced_energy_today
-            and data.results.local_effective_cost_today is not None
-        ):
-            return (
-                data.results.local_effective_cost_today
-                / data.results.local_priced_energy_today
-            )
-        return None
-    if not data.results.energy_today_period_complete:
-        return None
-    return calculate_consumption_weighted_average_price(
-        data.results.accumulated_cost_today,
-        data.results.current_energy,
-        data.results.current_energy_unit,
-        data.context.grid_fee_per_kwh,
-        data.context.energy_tax_per_kwh,
-    )
+    """Read today's achieved average effective price from the published results."""
+    return data.results.consumption_weighted_average_price_today
 
 
 def consumption_weighted_average_price_unit(

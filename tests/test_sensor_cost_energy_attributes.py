@@ -19,10 +19,23 @@ from custom_components.electricity_pro.data import (
     IntegrationResults,
 )
 from custom_components.electricity_pro.provider import ElectricityProEntityProvider
+from custom_components.electricity_pro.price_results import (
+    with_consumption_weighted_average_price,
+)
 from custom_components.electricity_pro.sensor import (
     SENSOR_DESCRIPTIONS,
     ElectricityProSensor,
 )
+
+
+def _with_result_updates(data, **updates):
+    """Compose a coherent selected-price result after controlled daily changes."""
+    return replace(
+        data,
+        results=with_consumption_weighted_average_price(
+            replace(data.results, **updates), data.context
+        ),
+    )
 
 
 @pytest.fixture
@@ -59,11 +72,13 @@ def make_sensor(hass):
 
     def create(key, *, readings=None, context=None, results=None):
         coordinator.async_set_updated_data(
-            replace(
-                data,
-                readings=replace(data.readings, **(readings or {})),
-                context=replace(data.context, **(context or {})),
-                results=replace(data.results, **(results or {})),
+            _with_result_updates(
+                replace(
+                    data,
+                    readings=replace(data.readings, **(readings or {})),
+                    context=replace(data.context, **(context or {})),
+                ),
+                **(results or {}),
             )
         )
         description = next(item for item in SENSOR_DESCRIPTIONS if item.key == key)
@@ -104,9 +119,9 @@ def test_local_cost_payload_uses_the_correct_supplier_or_effective_energy(
 
 def test_external_cost_has_no_local_estimate_attributes(local_cost_sensor):
     sensor, _, _ = local_cost_sensor
-    sensor.coordinator.data = replace(
+    sensor.coordinator.data = _with_result_updates(
         sensor.coordinator.data,
-        results=replace(sensor.coordinator.data.results, local_cost_estimate=False),
+        local_cost_estimate=False,
     )
     assert sensor.extra_state_attributes is None
 
@@ -118,14 +133,11 @@ def test_local_coverage_preserves_missing_zero_and_decimal_precision(
     local_cost_sensor, energy
 ):
     sensor, _, _ = local_cost_sensor
-    sensor.coordinator.data = replace(
+    sensor.coordinator.data = _with_result_updates(
         sensor.coordinator.data,
-        results=replace(
-            sensor.coordinator.data.results,
-            local_supplier_energy_today=energy,
-            local_supplier_energy_month=energy,
-            local_priced_energy_today=energy,
-        ),
+        local_supplier_energy_today=energy,
+        local_supplier_energy_month=energy,
+        local_priced_energy_today=energy,
     )
     assert sensor.extra_state_attributes["priced_energy_kwh"] == (
         None if energy is None else str(energy)
@@ -139,25 +151,19 @@ def test_local_attributes_do_not_depend_on_availability(local_cost_sensor, reaso
     sensor, _, _ = local_cost_sensor
     expected = sensor.extra_state_attributes
     if reason == "missing-value":
-        sensor.coordinator.data = replace(
+        sensor.coordinator.data = _with_result_updates(
             sensor.coordinator.data,
-            results=replace(
-                sensor.coordinator.data.results,
-                accumulated_cost_today=None,
-                cost_this_month=None,
-                total_supplier_cost_this_month=None,
-                local_effective_cost_today=None,
-            ),
+            accumulated_cost_today=None,
+            cost_this_month=None,
+            total_supplier_cost_this_month=None,
+            local_effective_cost_today=None,
         )
     elif reason == "missing-unit":
-        sensor.coordinator.data = replace(
+        sensor.coordinator.data = _with_result_updates(
             sensor.coordinator.data,
-            results=replace(
-                sensor.coordinator.data.results,
-                accumulated_cost_today_unit=None,
-                cost_this_month_unit=None,
-                total_supplier_cost_this_month_unit=None,
-            ),
+            accumulated_cost_today_unit=None,
+            cost_this_month_unit=None,
+            total_supplier_cost_this_month_unit=None,
         )
     else:
         sensor.coordinator.last_update_success = False

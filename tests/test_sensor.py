@@ -940,7 +940,7 @@ async def test_consumption_weighted_average_price_today_updates(
     setup_electricity_pro: Callable[..., CoroutineType[Any, Any, MockConfigEntry]],
 ) -> None:
     """Achieved average price should publish source changes every five minutes."""
-    await setup_electricity_pro(
+    entry = await setup_electricity_pro(
         energy_value="10",
         accumulated_cost_today_value="12",
         accumulated_cost_today_unit="SEK",
@@ -963,6 +963,10 @@ async def test_consumption_weighted_average_price_today_updates(
 
     state_before_interval = hass.states.get(WEIGHTED_AVERAGE_PRICE_ENTITY_ID)
     assert state_before_interval is initial_state
+    assert (
+        entry.runtime_data.data.results.consumption_weighted_average_price_today
+        == Decimal("1.5")
+    )
 
     async_fire_time_changed(
         hass,

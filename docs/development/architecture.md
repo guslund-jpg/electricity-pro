@@ -57,6 +57,13 @@ supplier-only price, calculated once from the same immutable inputs. Import cost
 booking and the supplier-price entity's value/availability/attribute reads share
 that result. Its formula, VAT/component semantics, units and publication cadence
 are unchanged; the field is not persisted.
+`price_results.py` selects the consumption-weighted daily average from the final
+cost/energy results and publishes it in
+`IntegrationResults.consumption_weighted_average_price_today`. Normal reads and
+daily-rollover overlays compose this field after their updates, retaining local
+priced-kWh versus complete-day external-cost rules. Monthly energy resets retain
+the freshly read daily result. Units, availability and the five-minute entity
+publication stay at the sensor boundary; no price-result field is checkpointed.
 Prior observations close before the new price is applied. Forecasts retain
 their own interval prices and tariffs. Other entity calculations retain their
 evaluation location and timing. Monthly-reset and rollover overlays replace only
@@ -115,6 +122,7 @@ Paths are relative to `custom_components/electricity_pro/`.
 | `source_adapters.py` | Guided discovery and provider-specific configuration assistance |
 | `provider.py` | HA state reading, normalization, configured tariffs and canonical `ProviderSnapshot` construction |
 | `data.py` | Pure immutable source/context/result contracts and the grouped published snapshot |
+| `price_results.py` | Pure achieved-price selection from final daily cost/energy results |
 | `pricing_config.py`, `vat_suggestions.py` | Price declarations and editable regional VAT suggestions |
 | `export_price_config.py` | Fixed export-price declarations and meter-bound UTC validity periods |
 | `markup_estimate.py` | User-requested Tibber/Nord Pool comparison; acquisition and estimator in one module |

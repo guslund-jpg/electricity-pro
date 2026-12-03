@@ -71,6 +71,7 @@ def expected_flat_values():
         "current_effective_price": None,
         "current_cost_rate": None,
         "current_supplier_price": None,
+        "consumption_weighted_average_price_today": None,
         "energy_month_start": None,
         "cost_day_start": None,
         "cost_month_start": None,
@@ -446,7 +447,7 @@ def test_canonical_inputs_and_initial_results_match_recorded_values(provider_cas
 def test_canonical_model_inventory():
     assert len(fields(SourceReadings)) == 18
     assert len(fields(CalculationContext)) == 7
-    assert len(fields(IntegrationResults)) == 39
+    assert len(fields(IntegrationResults)) == 40
     assert get_type_hints(ProviderSnapshot) == {
         "readings": SourceReadings,
         "context": CalculationContext,
