@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+## [1.8.2] - 2026-12-03
+
+Maintenance release of the bounded calculation and state-ownership refactors.
+See the [release and upgrade notes](docs/releases/1.8.2.md).
+
 ### Changed
 
 - Group derived forecast insights in an immutable result, keeping interval
@@ -17,17 +22,17 @@
   coordinator, completing the bounded ownership reviews in #476/#477. (#541)
 
 Settings, entity identities, saved formats and all six dashboard YAMLs are
-unchanged. These refactors are outside published v1.8.1. The `fdde1cc` candidate
-passed package and live upgrade/reload/restart verification; release preparation
-and publication remain separate steps.
-See the [candidate verification record](docs/validation/v1.8.1.md#fdde1cc-candidate-and-live-verification).
+unchanged. Minute publication and live power/price/Good Time behaviour are
+retained. The runtime matches live-verified `fdde1cc` except for its version.
+See the [release-package verification record](docs/validation/v1.8.2.md), which
+keeps that earlier live evidence separate from the final package tests.
 
 <!-- markdownlint-disable-next-line MD033 -->
 <a name="181---unreleased"></a>
 
 ## [1.8.1] - 2026-12-02
 
-Latest stable maintenance release, [published from `ef0c2d2`](https://github.com/guslund-jpg/electricity-pro/releases/tag/v1.8.1)
+Maintenance release, [published from `ef0c2d2`](https://github.com/guslund-jpg/electricity-pro/releases/tag/v1.8.1)
 after all six merged-main checks passed.
 See the [release and upgrade notes](docs/releases/1.8.1.md).
 
