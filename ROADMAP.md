@@ -43,8 +43,7 @@ dashboards. Optional measured energy flows and fixed-price export estimates are
 available experimentally; real hardware and settlement evidence remains open.
 
 Minute publication reduces history for five energy/cost totals while preserving
-full-frequency
-accounting and live power/price/Good Time. Totals and their consumers can lag by
+full-frequency accounting and live power/price/Good Time. Totals and their consumers can lag by
 one minute. [Publication contract](docs/guides/recorder.md#total-sensor-publication)
 
 [Get started](README.md#installation) or read the [release notes](docs/README.md#release-notes)
