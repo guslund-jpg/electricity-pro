@@ -373,7 +373,7 @@ async def test_registry_replacement_under_same_entity_id_requires_rearming(
         adapter.stop()
 
 
-async def test_stop_restart_and_shutdown_cleanup(hass, freezer):
+async def test_stop_restart_and_shutdown_cleanup(hass, freezer, caplog):
     readings = []
     adapter = HourlyImportSource(hass, ENTITY, readings.append)
     adapter.start()
@@ -400,6 +400,7 @@ async def test_stop_restart_and_shutdown_cleanup(hass, freezer):
     await report(hass, freezer, 103)
     assert len(readings) == 2
     assert adapter.status == "stopped"
+    assert "Unable to remove unknown job listener" not in caplog.text
 
 
 async def test_restored_calculator_uses_current_report_not_cached_replay(hass, freezer):

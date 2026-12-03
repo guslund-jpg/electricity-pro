@@ -1,4 +1,4 @@
-"""Optional HA report adapter; not activated by the integration yet.
+"""HA report adapter for optional lifetime-import hour collection.
 
 The caller selects a confirmed lifetime active-import register. State class or
 unit alone cannot establish that meaning. No device API, MQTT subscription,
@@ -38,6 +38,12 @@ _MAX_AGE = timedelta(seconds=60)
 _WATCHDOG_INTERVAL = timedelta(seconds=15)
 
 
+def import_source_identity(hass: HomeAssistant, entity_id: str) -> str:
+    """Keep selected entity and registry replacement identities in one contract."""
+    entry = er.async_get(hass).async_get(entity_id)
+    return f"{entity_id}:{entry.id}" if entry else entity_id
+
+
 class HourlyImportSource:
     """Forward fresh reports from one selected source, including unchanged zero.
 
@@ -74,6 +80,7 @@ class HourlyImportSource:
         self._meter_epoch = meter_epoch
         self._timestamp_attribute = timestamp_attribute
         self._unsubscribers: list[CALLBACK_TYPE] = []
+        self._stop_listener: CALLBACK_TYPE | None = None
         self._not_before = dt_util.utcnow()
         self._last_at: datetime | None = None
         self._source: str | None = None
@@ -104,8 +111,10 @@ class HourlyImportSource:
                 _WATCHDOG_INTERVAL,
                 cancel_on_shutdown=True,
             ),
-            self._hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, self._stopping),
         ]
+        self._stop_listener = self._hass.bus.async_listen_once(
+            EVENT_HOMEASSISTANT_STOP, self._stopping
+        )
 
     @callback
     def stop(self) -> None:
@@ -113,10 +122,14 @@ class HourlyImportSource:
         unsubscribers, self._unsubscribers = self._unsubscribers, []
         for unsubscribe in unsubscribers:
             unsubscribe()
+        if self._stop_listener is not None:
+            self._stop_listener()
+            self._stop_listener = None
         self._reset("stopped", dt_util.utcnow())
 
     @callback
     def _stopping(self, _event: Event) -> None:
+        self._stop_listener = None
         self.stop()
 
     def _reset(self, status: str, now: datetime) -> None:
@@ -168,8 +181,7 @@ class HourlyImportSource:
         return raw.astimezone(UTC)
 
     def _identity(self) -> str:
-        entry = er.async_get(self._hass).async_get(self.entity_id)
-        return f"{self.entity_id}:{entry.id}" if entry else self.entity_id
+        return import_source_identity(self._hass, self.entity_id)
 
     def _consume(self, state: State | None, received_at: datetime) -> None:
         if not self._unsubscribers:

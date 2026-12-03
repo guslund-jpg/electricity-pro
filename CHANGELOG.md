@@ -8,14 +8,18 @@
 
 - Add an internal, reader-independent lifetime-import hour-block calculator
   with bounded boundary interpolation, explicit gaps and restartable state.
-  This calculation foundation is not connected to HA sources, storage, sensors
-  or cost totals yet; demand-charge configuration and display remain follow-up
-  work. (#165)
+  Quarter-hour spot pricing remains separate from hourly import measurement.
+  Demand-charge configuration, calculation and display remain follow-up work.
+  (#165, #546)
 - Add an optional HA import-report adapter with scoped listeners, unchanged-value
   freshness, startup/reconnection confirmation and a 60-second age limit.
-  Local Recorder tests compare actual writes against a control. The adapter is
-  not enabled by integration setup; source configuration, helper installation,
-  storage and tariff display remain separate steps. (#165)
+  Local Recorder tests compare actual writes against a control. No helpers or
+  Recorder exclusions are installed automatically. (#165, #547)
+- Add opt-in hourly-import source selection in English and Swedish and an
+  independent atomic hour-block store. Preserve up to 90 days / 2,160 blocks,
+  checkpoint routine changes every five minutes and save known hour boundaries
+  promptly. Source changes break continuity while retaining completed hours;
+  existing cost accounting and Recorder entities remain unchanged. (#165)
 
 ## [1.8.2] - 2026-12-03
 

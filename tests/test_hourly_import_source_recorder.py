@@ -18,6 +18,9 @@ from pytest_homeassistant_custom_component.components.recorder.common import (
 
 from custom_components.electricity_pro.hourly_import_source import HourlyImportSource
 from custom_components.electricity_pro.hourly_import import HourlyImportCalculator
+from custom_components.electricity_pro.hourly_import_storage import (
+    HourlyImportCollection,
+)
 from tests.test_hourly_import_source import ENTITY, START
 
 
@@ -77,6 +80,57 @@ def count_writes(writes):
                 writes[prefix] += 1
 
     return executed
+
+
+async def test_persistent_collection_adds_no_recorder_dml(
+    hass_tmp_config_dir, async_test_recorder, freezer
+):
+    results = []
+    for enabled in (False, True):
+        freezer.move_to(START)
+        async with recording_source(hass_tmp_config_dir, async_test_recorder) as hass:
+            await send(hass, freezer, 0)
+            await async_wait_recording_done(hass)
+            writes = Counter()
+            executed = count_writes(writes)
+            engine = get_instance(hass).engine
+            event.listen(engine, "before_cursor_execute", executed)
+            collection = HourlyImportCollection(
+                hass,
+                "recorder-test",
+                {
+                    "hourly_import_entity": ENTITY,
+                    "hourly_import_confirmed": True,
+                    "hourly_import_revision": 1,
+                },
+            )
+            try:
+                if enabled:
+                    await collection.async_start()
+                for seconds in range(1, 121):
+                    await send(hass, freezer, seconds)
+                await async_wait_recording_done(hass)
+                assert await hass.async_add_executor_job(
+                    recorded_source_rows, hass
+                ) == ["0"]
+                await send(hass, freezer, 121, "1")
+                await collection.async_stop()
+                await async_wait_recording_done(hass)
+                assert await hass.async_add_executor_job(
+                    recorded_source_rows, hass
+                ) == ["0", "1"]
+                if enabled:
+                    assert not collection.dirty
+                    assert (
+                        collection.history.calculator.as_dict()["previous"]["meter_kwh"]
+                        == "1"
+                    )
+                results.append(dict(writes))
+            finally:
+                await collection.async_stop()
+                event.remove(engine, "before_cursor_execute", executed)
+    assert results[0] == results[1]
+    assert results[0]["INSERT INTO STATES "] == 1
 
 
 async def test_adapter_adds_neither_recorder_inserts_nor_updates(

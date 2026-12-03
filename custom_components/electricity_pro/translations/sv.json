@@ -609,7 +609,8 @@
           "grid": "Elnät",
           "energy_flows": "Produktion och export",
           "insights": "Användarpreferenser för el",
-          "overview": "Översikt"
+          "overview": "Översikt",
+          "hourly_import": "Timvis nätimport"
         }
       },
       "grid": {
@@ -873,6 +874,21 @@
           "price_vat_rate": "Moms att lägga till på priser utan moms (%)",
           "use_vat_suggestion": "Bekräfta denna momssats för mitt hushåll"
         }
+      },
+      "hourly_import": {
+        "title": "Timvis nätimport",
+        "description": "Samla valfritt timblock för framtida effektavgiftsestimat. Välj en mätare för ackumulerad aktiv import under mätarens livstid, inte dagsförbrukning, export eller nettoeffekt. Saknade rapporter ger luckor. Ingen effektavgift beräknas ännu.",
+        "data": {
+          "collect_hourly_import": "Samla timvis nätimport",
+          "hourly_import_entity": "Importerad energi under mätarens livstid",
+          "hourly_import_timestamp_attribute": "Rapportens tidsstämpelattribut (valfritt)",
+          "confirm_lifetime_import": "Jag bekräftar att sensorn mäter ackumulerad aktiv energi importerad från elnätet"
+        },
+        "data_description": {
+          "hourly_import_entity": "Wh eller kWh. Valet är oberoende av befintliga källor för energi och kostnader.",
+          "hourly_import_timestamp_attribute": "Lämna tomt för HA:s rapporttid. Ange annars ett attribut med tidszonsangiven tidsstämpel som följer varje verklig energirapport.",
+          "confirm_lifetime_import": "Bekräfta källans innebörd varje gång du sparar. Byte eller avstängning bryter kontinuiteten och behåller avslutade block."
+        }
       }
     },
     "error": {
@@ -898,7 +914,12 @@
       "invalid_insight_ceiling": "Ange ett giltigt pristak eller lämna fältet tomt. Noll och negativa tak är tillåtna.",
       "invalid_good_price_settings": "Välj Fast prisgräns eller Adaptiv bedömning, använd en percentil mellan 1 och 100 och ange ett giltigt pristak eller lämna taket tomt.",
       "invalid_vat_suggestion": "Ange en ändlig momssats mellan 0 och 100 procent innan du bekräftar, eller lämna bekräftelsen avmarkerad för att behålla den tidigare inställningen.",
-      "markup_estimate_unavailable": "Ingen tillförlitlig uppskattning finns. Kontrollera momssatsen, att elområdena stämmer överens, att källorna är tillgängliga, att Tibber-hemmens namn är unika och att valutan stämmer. Priserna måste ha minst fyra exakt matchande avslutade intervall som tillsammans täcker en timme, med ett tillägg som är noll eller större och varierar med högst 0,01 per kWh. Flera Tibber-konton stöds inte. Försök igen senare eller avmarkera bekräftelsen för att använda manuell prissättning."
+      "markup_estimate_unavailable": "Ingen tillförlitlig uppskattning finns. Kontrollera momssatsen, att elområdena stämmer överens, att källorna är tillgängliga, att Tibber-hemmens namn är unika och att valutan stämmer. Priserna måste ha minst fyra exakt matchande avslutade intervall som tillsammans täcker en timme, med ett tillägg som är noll eller större och varierar med högst 0,01 per kWh. Flera Tibber-konton stöds inte. Försök igen senare eller avmarkera bekräftelsen för att använda manuell prissättning.",
+      "hourly_import_source_required": "Välj en sensor för import under mätarens livstid.",
+      "hourly_import_not_import": "Källan är redan vald för ett annat energiflöde. Välj en mätare för ackumulerad nätimport.",
+      "hourly_import_source_unavailable": "En ny källa måste ha ett tillgängligt energivärde innan den kan väljas.",
+      "hourly_import_invalid_source": "Välj en ackumulerad energimätare i Wh eller kWh.",
+      "hourly_import_confirmation_required": "Bekräfta att sensorn mäter aktiv nätimport under mätarens livstid."
     }
   },
   "entity": {

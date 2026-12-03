@@ -735,7 +735,8 @@
           "grid": "Grid charges",
           "energy_flows": "Production and export",
           "insights": "Usage insights",
-          "overview": "Configuration overview"
+          "overview": "Configuration overview",
+          "hourly_import": "Hourly grid import"
         }
       },
       "tibber_markup_estimate": {
@@ -946,6 +947,21 @@
             }
           }
         }
+      },
+      "hourly_import": {
+        "title": "Hourly grid import",
+        "description": "Optionally collect hourly import blocks for future demand-charge estimates. Select a lifetime active-import energy counter, not a daily total, export or net power. Missing reports leave gaps. No demand charges are calculated yet.",
+        "data": {
+          "collect_hourly_import": "Collect hourly grid import",
+          "hourly_import_entity": "Lifetime imported energy",
+          "hourly_import_timestamp_attribute": "Report timestamp attribute (optional)",
+          "confirm_lifetime_import": "I confirm this sensor measures lifetime active energy imported from the grid"
+        },
+        "data_description": {
+          "hourly_import_entity": "Wh or kWh. This selection is independent of the existing energy and cost sources.",
+          "hourly_import_timestamp_attribute": "Leave blank to use HA report time. Otherwise select an attribute with an aware timestamp accompanying each actual energy report.",
+          "confirm_lifetime_import": "Confirm the source meaning each time you save. Changing or disabling the source breaks continuity and preserves completed blocks."
+        }
       }
     },
     "error": {
@@ -971,7 +987,12 @@
       "grid_rate_required": "Enter both the low-period and high-period rates. Zero is allowed.",
       "invalid_insight_threshold": "Enter a finite price limit of zero or more, or leave it blank.",
       "invalid_insight_percentile": "Enter a finite percentile from 1 to 100.",
-      "invalid_insight_ceiling": "Enter a finite price ceiling or leave it blank. Zero and negative ceilings are allowed."
+      "invalid_insight_ceiling": "Enter a finite price ceiling or leave it blank. Zero and negative ceilings are allowed.",
+      "hourly_import_source_required": "Select a lifetime import sensor.",
+      "hourly_import_not_import": "This source is already configured for another energy flow. Select a lifetime grid-import counter.",
+      "hourly_import_source_unavailable": "A new source must have an available energy reading before it can be selected.",
+      "hourly_import_invalid_source": "Select a lifetime energy counter in Wh or kWh.",
+      "hourly_import_confirmation_required": "Confirm that the sensor measures lifetime active grid import."
     }
   },
   "exceptions": {
