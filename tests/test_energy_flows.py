@@ -295,8 +295,8 @@ async def test_independent_channels_restore_and_source_change(hass, freezer):
     )
     with patch.object(changed._store, "async_load", return_value=stored):
         await changed._async_restore_statistics()
-    assert changed._flow_counters["production"].high_water is None
-    assert changed._flow_counters["grid_export"].this_month == 2
+    assert changed._flows.counter("production").high_water is None
+    assert changed._flows.counter("grid_export").this_month == 2
 
 
 @pytest.mark.parametrize(
@@ -308,7 +308,7 @@ async def test_malformed_optional_storage_does_not_block_import(hass, saved):
         c._store, "async_load", return_value={"directional_flows": saved}
     ):
         await c._async_restore_statistics()
-    assert c._flow_counters["production"].high_water is None
+    assert c._flows.counter("production").high_water is None
 
 
 async def test_reset_scoped_to_one_fresh_source(hass, freezer):
@@ -322,7 +322,7 @@ async def test_reset_scoped_to_one_fresh_source(hass, freezer):
             "sensor.export", str(export), {"unit_of_measurement": "kWh"}
         )
         c._read_flows(dt_util.now().astimezone(c._local_timezone))
-    export_before = c._flow_counters["grid_export"].as_dict()
+    export_before = c._flows.counter("grid_export").as_dict()
     hass.states.async_set("sensor.production", "1", {"unit_of_measurement": "kWh"})
     with (
         patch.object(c._store, "async_save"),
@@ -331,9 +331,9 @@ async def test_reset_scoped_to_one_fresh_source(hass, freezer):
         with pytest.raises(ValueError):
             await c.async_confirm_flow_meter_reset("production", "sensor.export")
         await c.async_confirm_flow_meter_reset("production", "sensor.production")
-    assert c._flow_counters["production"].today == 3
-    assert c._flow_counters["production"].generation == 1
-    assert c._flow_counters["grid_export"].as_dict() == export_before
+    assert c._flows.counter("production").today == 3
+    assert c._flows.counter("production").generation == 1
+    assert c._flows.counter("grid_export").as_dict() == export_before
 
 
 async def test_midnight_rejects_old_receipt_then_rebaselines(hass, freezer):
@@ -359,7 +359,7 @@ async def test_midnight_rejects_old_receipt_then_rebaselines(hass, freezer):
 async def test_timezone_change_does_not_restore_incompatible_periods(hass):
     await hass.config.async_set_time_zone("UTC")
     c = ElectricityProCoordinator(hass, flow_entry())
-    counter = c._flow_counters["production"]
+    counter = c._flows.counter("production")
     counter.update(Decimal(100), datetime(2026, 9, 16, tzinfo=UTC))
     counter.update(Decimal(101), datetime(2026, 9, 16, tzinfo=UTC))
     stored = c._statistics_data()
@@ -367,4 +367,4 @@ async def test_timezone_change_does_not_restore_incompatible_periods(hass):
     restored = ElectricityProCoordinator(hass, flow_entry())
     with patch.object(restored._store, "async_load", return_value=stored):
         await restored._async_restore_statistics()
-    assert restored._flow_counters["production"].high_water is None
+    assert restored._flows.counter("production").high_water is None

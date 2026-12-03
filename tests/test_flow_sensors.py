@@ -133,8 +133,8 @@ async def test_action_requires_confirmation_loaded_entry_and_matching_source(
             DOMAIN, "confirm_flow_meter_reset", base, blocking=True
         )
     save.assert_awaited_once()
-    assert c._flow_counters["production"].generation == 1
-    assert c._flow_counters["grid_export"].generation == 0
+    assert c._flows.counter("production").generation == 1
+    assert c._flows.counter("grid_export").generation == 0
 
 
 async def test_unrelated_updates_do_not_duplicate_energy_or_change_attributes(
@@ -143,13 +143,13 @@ async def test_unrelated_updates_do_not_duplicate_energy_or_change_attributes(
     freezer.move_to("2026-09-16T12:00:00+00:00")
     entry = await setup_flows(hass)
     c = entry.runtime_data
-    before = c._flow_counters["production"].as_dict()
+    before = c._flows.counter("production").as_dict()
     attrs = dict(c.flow_values["production_today"][1])
     for power in (801, 802, 803):
         hass.states.async_set(
             "sensor.import_power", str(power), {"unit_of_measurement": "W"}
         )
         await hass.async_block_till_done()
-    assert c._flow_counters["production"].as_dict() == before
+    assert c._flows.counter("production").as_dict() == before
     assert c.flow_values["production_today"][1] == attrs
     c._async_daily_rollover(dt_util.now())

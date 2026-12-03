@@ -106,16 +106,16 @@ async def test_dips_restart_and_reset_never_change_other_channels(hass, freezer)
     with patch.object(restored._store, "async_delay_save"):
         assert restored._read() == original_import_data
     assert restored.flow_values["household_today"][0] == 2
-    production_before = restored._flow_counters["production"].as_dict()
+    production_before = restored._flows.counter("production").as_dict()
     set_source(hass, "sensor.load_energy", 1, "kWh", "energy")
     with (
         patch.object(restored._store, "async_save"),
         patch.object(restored._store, "async_delay_save"),
     ):
         await restored.async_confirm_flow_meter_reset("household", "sensor.load_energy")
-    assert restored._flow_counters["household"].today == 2
-    assert restored._flow_counters["household"].generation == 1
-    assert restored._flow_counters["production"].as_dict() == production_before
+    assert restored._flows.counter("household").today == 2
+    assert restored._flows.counter("household").generation == 1
+    assert restored._flows.counter("production").as_dict() == production_before
     assert restored.data == original_import_data
 
 
@@ -216,5 +216,5 @@ async def test_public_reset_action_accepts_household_channel(hass, freezer):
             },
             blocking=True,
         )
-    assert entry.runtime_data._flow_counters["household"].generation == 1
-    assert entry.runtime_data._flow_counters["production"].generation == 0
+    assert entry.runtime_data._flows.counter("household").generation == 1
+    assert entry.runtime_data._flows.counter("production").generation == 0
