@@ -62,17 +62,19 @@ for the scope of a particular version.
 
 Make the current experience easier to understand, maintain and trust:
 
-- **A clearer way in.** Short product introductions, a practical setup path and
-  documentation that leads to the right level of detail.
-  [Documentation review #478](https://github.com/guslund-jpg/electricity-pro/issues/478)
+- **Ready for the next upgrade.** Verify the consolidated maintenance changes as
+  a package and plan a separately approved upgrade before the next release.
+  [Unreleased verification](docs/validation/v1.8.1.md#unreleased-ownership-follow-up)
 - **Evidence from real homes.** Gather consented beta results for actual production,
   export and battery measurements. Existing automated and known-zero checks retain
   their limits. [Hardware validation #335](https://github.com/guslund-jpg/electricity-pro/issues/335)
-- **A maintainable foundation.** Review calculation ownership in small steps.
-  These improvements support the product without adding configuration work for
-  ordinary users.
-  [Calculation ownership #477](https://github.com/guslund-jpg/electricity-pro/issues/477),
-  [coordinator ownership #476](https://github.com/guslund-jpg/electricity-pro/issues/476)
+
+The introductory documentation and bounded calculation/coordinator ownership
+reviews are complete ([#478](https://github.com/guslund-jpg/electricity-pro/issues/478),
+[#477](https://github.com/guslund-jpg/electricity-pro/issues/477),
+[#476](https://github.com/guslund-jpg/electricity-pro/issues/476)). Forecast refresh
+state stays with HA orchestration in the coordinator; no further extraction is
+planned under those issues.
 
 The first security-reporting and CI-hardening step is complete. Further
 [security/dependency policy work #502](https://github.com/guslund-jpg/electricity-pro/issues/502)
