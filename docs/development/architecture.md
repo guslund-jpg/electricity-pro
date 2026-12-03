@@ -145,6 +145,7 @@ Paths are relative to `custom_components/electricity_pro/`.
 | `forecast_results.py` | Immutable selected forecast results and pure composition of windows, trend and adaptive-price inputs |
 | `nordpool.py`, `workday.py` | HA action adapters for market delivery dates and non-working dates |
 | `energy_flows.py` | Pure protected lifetime counters for independent partial directional totals |
+| `hourly_import.py` | Unconnected lifetime-import hour-block calculation and checkpoint codec; no source subscriptions, storage I/O, tariff selection or entities |
 | `directional_flow_tracker.py` | Directional counters, source scope, transient measured/derived values and compatibility diagnostics |
 | `export_tracker.py` | Export observation, booking, histories, acknowledged publications and paused checkpoint ownership |
 | `export_observation.py`, `export_compensation.py` | Accepted export intervals, effective saved-price selection and pure signed compensation arithmetic |
@@ -153,6 +154,29 @@ Paths are relative to `custom_components/electricity_pro/`.
 | `flow_compatibility.py` | Boundary, declaration, freshness and timestamp-alignment diagnostic |
 | `sensor.py`, `binary_sensor.py` | Entities, metadata, availability and some calculation orchestration |
 | `strings.json`, `translations/en.json`, `translations/sv.json`, `manifest.json`, `brand/` | UI text, integration metadata and branding |
+
+### Hourly import foundation (#165)
+
+`HourlyImportCalculator` accepts ordered lifetime active-import readings in
+Wh/kWh, scoped by source and meter epoch. It emits only closed UTC hours whose
+two register boundaries are known. Linear boundary interpolation requires
+reports at most 60 seconds apart; longer boundary gaps remain absent. A gap
+inside an hour does not lose its energy when both boundaries are known. Fresh
+unchanged reports can establish zero; cached values with invented times cannot.
+
+Source/epoch changes break continuity. Counter decreases retain the high-water
+reading and invalidate the pending boundary, preventing a dip/rebound spike.
+Late reports do not revise emitted hours; conflicting current timestamps break
+the pending hour. The constant-size JSON checkpoint restores the pending
+calculation but requires a fresh report after startup. A future caller must
+validate report freshness/clock provenance and commit each block together with
+its state, keyed by source/epoch/UTC start. Receipt-time/interpolated results
+remain estimates. Tariff calendars, including fixed normal time, are separate.
+
+This module is not wired into the coordinator or existing checkpoint. HA source
+selection, save scheduling, block retention, tariff settings and display remain
+follow-ups. It changes no current totals, Recorder publication or saved data;
+tests use synthetic P1IB/Pulse-style contracts without certifying live hardware.
 
 ## Lifecycle and persistence
 

@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### Added
+
+- Add an internal, reader-independent lifetime-import hour-block calculator
+  with bounded boundary interpolation, explicit gaps and restartable state.
+  This calculation foundation is not connected to HA sources, storage, sensors
+  or cost totals yet; demand-charge configuration and display remain follow-up
+  work. (#165)
+
 ## [1.8.2] - 2026-12-03
 
 Maintenance release of the bounded calculation and state-ownership refactors.
