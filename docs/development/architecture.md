@@ -124,6 +124,7 @@ Paths are relative to `custom_components/electricity_pro/`.
 | `settings.py` | Shared saved-settings overlay: options override setup data without normalization |
 | `device.py` | Fresh shared device metadata with stable entry-scoped identifiers |
 | `forecast.py`, `forecast_insights.py` | Interval contracts, validation, delivery-date cache and scheduling calculations |
+| `forecast_results.py` | Immutable selected forecast results and pure composition of windows, trend and adaptive-price inputs |
 | `nordpool.py`, `workday.py` | HA action adapters for market delivery dates and non-working dates |
 | `energy_flows.py` | Pure protected lifetime counters for independent partial directional totals |
 | `export_tracker.py` | Export observation, booking, histories, acknowledged publications and paused checkpoint ownership |
@@ -376,15 +377,22 @@ at the existing call sites. Date pruning leaves the public list intact while an
 asynchronous fetch is pending. Rebuilding retains sorting, deduplication and the
 existing list/interval reference behavior.
 
+`ForecastResults` groups cheapest windows, the next inexpensive window, price
+direction and comparable adaptive prices in one immutable result. Its pure
+composition function reuses the scheduling calculations with explicit time,
+resolved pricing context and tariff callbacks. The coordinator keeps VAT
+normalization and replaces this in-memory result at the existing recalculation
+sites; its public forecast properties retain the same values and types.
+
 The coordinator retains date selection, HA acquisition, retries, failure
-deduplication/logging, insight calculation and update notifications. Invalid
-refreshes preserve both dated entries and publication. A defensive rebuild
+deduplication/logging and update notifications. Invalid refreshes preserve both
+dated entries and publication. A defensive rebuild
 failure retains the old list until the coordinator logs the error and clears
 only the publication; the dated entries remain cached. Forecasts still live only
 in memory and are fetched again after restart. Storage formats, public actions,
 entity identities, price calculations and timer/market-clock policy are unchanged.
 
-The coordinator computes current market price, complete-day average and cheapest
+The integration exposes current market price, complete-day average and cheapest
 continuous 1h/2h/3h windows. Absolute-threshold and adaptive future comparisons
 require compatible complete pricing scopes. Raw Nord Pool market data alone
 does not meet that condition.

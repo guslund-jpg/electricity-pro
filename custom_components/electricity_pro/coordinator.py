@@ -103,10 +103,8 @@ from .forecast_insights import (
     ForecastDirectionInsight,
     ForecastWindowInsight,
     NextInexpensive1hWindowInsight,
-    find_cheapest_continuous_window,
-    find_next_inexpensive_1h_window,
-    find_price_direction,
 )
+from .forecast_results import ForecastResults, calculate_forecast_results
 from .nordpool import (
     NORDPOOL_TIME_ZONE,
     async_get_nordpool_forecast_intervals_for_date,
@@ -329,13 +327,7 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
         self._cost_this_month_unit: str | None = None
         self._forecast_cache = ForecastCache()
         self._forecast_failures: dict[date, str] = {}
-        self._cheapest_1h_window: ForecastWindowInsight | None = None
-        self._cheapest_2h_window: ForecastWindowInsight | None = None
-        self._cheapest_3h_window: ForecastWindowInsight | None = None
-        self._next_inexpensive_1h_window: NextInexpensive1hWindowInsight | None = None
-        self._forecast_prices_are_comparable = False
-        self._adaptive_forecast_prices: tuple[AdaptiveForecastPrice, ...] = ()
-        self._price_direction: ForecastDirectionInsight | None = None
+        self._forecast_results = ForecastResults()
         self._statistics_save_pending = False
         self._variable_cost_history = (
             VariableCostHistory() if "recorder" in hass.config.components else None
@@ -683,32 +675,32 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
     @property
     def cheapest_1h_window(self) -> ForecastWindowInsight | None:
         """Return the cheapest upcoming one-hour forecast window."""
-        return self._cheapest_1h_window
+        return self._forecast_results.cheapest_1h_window
 
     @property
     def cheapest_2h_window(self) -> ForecastWindowInsight | None:
         """Return the cheapest upcoming two-hour forecast window."""
-        return self._cheapest_2h_window
+        return self._forecast_results.cheapest_2h_window
 
     @property
     def cheapest_3h_window(self) -> ForecastWindowInsight | None:
         """Return the cheapest upcoming three-hour forecast window."""
-        return self._cheapest_3h_window
+        return self._forecast_results.cheapest_3h_window
 
     @property
     def next_inexpensive_1h_window(self) -> NextInexpensive1hWindowInsight | None:
         """Return the next upcoming 1-hour window at or below the good price threshold."""
-        return self._next_inexpensive_1h_window
+        return self._forecast_results.next_inexpensive_1h_window
 
     @property
     def forecast_prices_are_comparable(self) -> bool:
         """Return whether live and forecast Effective Prices can be compared."""
-        return self._forecast_prices_are_comparable
+        return self._forecast_results.prices_are_comparable
 
     @property
     def adaptive_forecast_prices(self) -> tuple[AdaptiveForecastPrice, ...]:
         """Return complete future Effective Prices compatible with adaptive mode."""
-        return self._adaptive_forecast_prices
+        return self._forecast_results.adaptive_prices
 
     @property
     def forecast_configured(self) -> bool:
@@ -733,7 +725,7 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
     @property
     def price_direction(self) -> ForecastDirectionInsight | None:
         """Return the currently calculated near-term price direction."""
-        return self._price_direction
+        return self._forecast_results.price_direction
 
     @property
     def _forecast_configured(self) -> bool:
@@ -1695,115 +1687,14 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
         ]
         now = dt_util.now()
         inputs = self._provider.read()
-        self._cheapest_1h_window = find_cheapest_continuous_window(
+        self._forecast_results = calculate_forecast_results(
             intervals,
             now=now,
-            duration_minutes=60,
-            grid_fee_per_kwh=inputs.context.grid_fee_per_kwh,
+            context=inputs.context,
+            live_scope=self._adaptive_scope(inputs),
+            tariff_signature=self._adaptive_tariff_signature,
             grid_fee_at=self._provider.grid_fee_at,
-            energy_tax_per_kwh=inputs.context.energy_tax_per_kwh,
-            supplier_markup_per_kwh=inputs.context.supplier_markup_per_kwh,
-        )
-        self._cheapest_2h_window = find_cheapest_continuous_window(
-            intervals,
-            now=now,
-            duration_minutes=120,
-            grid_fee_per_kwh=inputs.context.grid_fee_per_kwh,
-            grid_fee_at=self._provider.grid_fee_at,
-            energy_tax_per_kwh=inputs.context.energy_tax_per_kwh,
-            supplier_markup_per_kwh=inputs.context.supplier_markup_per_kwh,
-        )
-        self._cheapest_3h_window = find_cheapest_continuous_window(
-            intervals,
-            now=now,
-            duration_minutes=180,
-            grid_fee_per_kwh=inputs.context.grid_fee_per_kwh,
-            grid_fee_at=self._provider.grid_fee_at,
-            energy_tax_per_kwh=inputs.context.energy_tax_per_kwh,
-            supplier_markup_per_kwh=inputs.context.supplier_markup_per_kwh,
-        )
-        threshold = inputs.context.good_price_threshold
-        forecast_metadata = intervals[0].pricing_metadata if intervals else None
-        forecast_grid_fee = (
-            self._provider.grid_fee_at(intervals[0].start)
-            if intervals
-            else inputs.context.grid_fee_per_kwh
-        )
-        effective_forecast_metadata = (
-            effective_price_metadata(
-                forecast_metadata,
-                forecast_grid_fee,
-                inputs.context.energy_tax_per_kwh,
-                inputs.context.supplier_markup_per_kwh,
-            )
-            if forecast_metadata is not None
-            else None
-        )
-        live_scope = self._adaptive_scope(inputs)
-        forecast_scope = (
-            AdaptivePriceScope.from_metadata(
-                currency=intervals[0].currency,
-                unit=f"{intervals[0].currency}/kWh",
-                metadata=effective_forecast_metadata,
-                tariff_signature=self._adaptive_tariff_signature,
-            )
-            if effective_forecast_metadata is not None and intervals
-            else None
-        )
-        self._forecast_prices_are_comparable = bool(
-            forecast_scope is not None
-            and forecast_scope.is_comparable
-            and live_scope is not None
-            and forecast_scope == live_scope
-        )
-        self._adaptive_forecast_prices = (
-            tuple(
-                AdaptiveForecastPrice(
-                    start=interval.start,
-                    end=interval.end,
-                    effective_price=price,
-                    scope=forecast_scope,
-                )
-                for interval in intervals
-                if (
-                    price := calculate_declared_effective_price(
-                        interval.market_price,
-                        interval.pricing_metadata,
-                        self._provider.grid_fee_at(interval.start),
-                        inputs.context.energy_tax_per_kwh,
-                        inputs.context.supplier_markup_per_kwh,
-                    )
-                )
-                is not None
-            )
-            if self._forecast_prices_are_comparable and forecast_scope is not None
-            else ()
-        )
-        self._next_inexpensive_1h_window = (
-            find_next_inexpensive_1h_window(
-                intervals,
-                now=now,
-                threshold=threshold,
-                grid_fee_per_kwh=inputs.context.grid_fee_per_kwh,
-                grid_fee_at=self._provider.grid_fee_at,
-                energy_tax_per_kwh=inputs.context.energy_tax_per_kwh,
-                supplier_markup_per_kwh=inputs.context.supplier_markup_per_kwh,
-                price_is_comparable=self._forecast_prices_are_comparable,
-            )
-            if threshold is not None
-            else None
-        )
-        self._price_direction = find_price_direction(
-            intervals,
-            now=now,
-            grid_fee_per_kwh=inputs.context.grid_fee_per_kwh,
-            grid_fee_at=self._provider.grid_fee_at,
-            energy_tax_per_kwh=inputs.context.energy_tax_per_kwh,
-            supplier_markup_per_kwh=inputs.context.supplier_markup_per_kwh,
-            grid_fee_change_times=self._provider.grid_fee_change_times(
-                now,
-                now.astimezone(UTC) + timedelta(hours=2),
-            ),
+            grid_fee_change_times=self._provider.grid_fee_change_times,
         )
 
     @callback
