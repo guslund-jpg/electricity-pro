@@ -118,6 +118,7 @@ from .data import (
     ProviderSnapshot,
 )
 from .provider import ElectricityProEntityProvider
+from .price_results import with_consumption_weighted_average_price
 from .recorder_periods import RecorderPeriodBaseline
 from .settings import resolve_settings
 from .statistics_engine import (
@@ -175,6 +176,7 @@ class _DataUpdates(TypedDict, total=False):
     current_effective_price: Decimal | None
     current_cost_rate: Decimal | None
     current_supplier_price: Decimal | None
+    consumption_weighted_average_price_today: Decimal | None
     current_energy_unit: str | None
     energy_today_period_complete: bool
     peak_power_today: Decimal | None
@@ -618,7 +620,9 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
             self.async_set_updated_data(
                 replace(
                     data,
-                    results=replace(data.results, **rollover_updates),
+                    results=with_consumption_weighted_average_price(
+                        replace(data.results, **rollover_updates), data.context
+                    ),
                 )
             )
         self._schedule_statistics_save(immediate=True)
@@ -1557,7 +1561,9 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
         return ElectricityProData(
             readings=inputs.readings,
             context=inputs.context,
-            results=replace(results, **updates),
+            results=with_consumption_weighted_average_price(
+                replace(results, **updates), inputs.context
+            ),
         )
 
     def _update_timing_history(

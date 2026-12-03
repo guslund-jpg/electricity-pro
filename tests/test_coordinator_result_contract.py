@@ -383,6 +383,7 @@ def test_result_schema_retains_snapshot_types():
         "current_effective_price": Decimal | None,
         "current_cost_rate": Decimal | None,
         "current_supplier_price": Decimal | None,
+        "consumption_weighted_average_price_today": Decimal | None,
         "current_energy_unit": str | None,
         "energy_today_period_complete": bool,
         "accumulated_cost_today": Decimal | None,
@@ -416,7 +417,7 @@ def test_result_schema_retains_snapshot_types():
         "household_priced_energy_month": Decimal | None,
         "household_missing_fees": tuple[str, ...],
     }
-    assert len(updates) == len(results) == 39
+    assert len(updates) == len(results) == 40
     assert results == expected
     assert updates.keys() == expected.keys()
     assert sum(updates[name] != results[name] for name in updates) == 10
@@ -535,7 +536,11 @@ async def test_action_overlays_replace_only_results(hass, mode, action):
                 return_value=midnight,
             ):
                 coordinator._async_daily_rollover(midnight)
-            allowed = {"peak_power_today", "peak_power_time_today"}
+            allowed = {
+                "peak_power_today",
+                "peak_power_time_today",
+                "consumption_weighted_average_price_today",
+            }
             if mode == "lifetime":
                 allowed |= {
                     "current_energy",
@@ -571,6 +576,10 @@ async def test_action_overlays_replace_only_results(hass, mode, action):
                 "101750.0000"
             )
     after = coordinator.data
+    assert (
+        after.results.consumption_weighted_average_price_today
+        == before.results.consumption_weighted_average_price_today
+    )
     assert after.readings is before.readings
     assert after.context is before.context
     assert after.results is not before.results
