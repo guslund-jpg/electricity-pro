@@ -138,6 +138,22 @@ Core 2026.9 provides Probatio, so validation imports it directly rather than
 using the older Voluptuous name or an action-schema compatibility adapter.
 See the [Home Assistant validation-engine announcement](https://contributors.home-assistant.io/blog/2026/09/30/probatio-validation-engine/).
 
+### v1.8.2 candidate review — 3 December 2026
+
+Retain **HA Core 2026.9.0**, Python 3.14 and the existing harness/Core pairs
+**0.13.363 / 2026.9.0** and **0.13.375 / 2026.10.4**. The bounded calculation
+and state-ownership refactors require no new Core API, adapter removal or
+saved-data migration. Settings, entity identities, saved formats, dependencies
+and all six dashboard YAMLs are unchanged. Keep #508 deferred.
+
+The upstream review still finds [Core 2026.12.0](https://github.com/home-assistant/core/releases/tag/2026.12.0)
+and [harness 0.13.375](https://github.com/MatthewFlamm/pytest-homeassistant-custom-component/releases/tag/0.13.375)
+as latest. The accepted newer-Core full-suite gap remains: the earlier
+`fdde1cc` live lifecycle check used Core 2026.11.3, while final-package suites
+and isolated published-v1.8.1 upgrades use the two retained baselines.
+See the [release verification and limits](../validation/v1.8.2.md). Release
+preparation and publication make no further HA-test changes.
+
 ### v1.8.1 candidate review — 2 December 2026
 
 Retain **HA Core 2026.9.0**, Python 3.14 and the existing harness/Core pairs
