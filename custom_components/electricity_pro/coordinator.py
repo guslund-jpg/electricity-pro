@@ -46,6 +46,7 @@ from .base_load import (
     calculate_average_power,
 )
 from .calculations import (
+    calculate_current_cost_rate,
     calculate_supplier_price,
     calculate_declared_effective_price,
     calculate_effective_price_breakdown,
@@ -172,6 +173,7 @@ class _DataUpdates(TypedDict, total=False):
 
     current_energy: Decimal | None
     current_effective_price: Decimal | None
+    current_cost_rate: Decimal | None
     current_energy_unit: str | None
     energy_today_period_complete: bool
     peak_power_today: Decimal | None
@@ -1849,15 +1851,20 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
 
 
 def _initial_results(inputs: ProviderSnapshot) -> IntegrationResults:
-    """Compute the current Effective Price once for this immutable input snapshot."""
+    """Compute the live price and cost rate once for this immutable input snapshot."""
+    results = IntegrationResults.from_inputs(inputs)
+    price = calculate_declared_effective_price(
+        inputs.readings.current_price,
+        inputs.context.pricing_metadata,
+        inputs.context.grid_fee_per_kwh,
+        inputs.context.energy_tax_per_kwh,
+        inputs.context.supplier_markup_per_kwh,
+    )
     return replace(
-        IntegrationResults.from_inputs(inputs),
-        current_effective_price=calculate_declared_effective_price(
-            inputs.readings.current_price,
-            inputs.context.pricing_metadata,
-            inputs.context.grid_fee_per_kwh,
-            inputs.context.energy_tax_per_kwh,
-            inputs.context.supplier_markup_per_kwh,
+        results,
+        current_effective_price=price,
+        current_cost_rate=calculate_current_cost_rate(
+            inputs.readings.current_power, price
         ),
     )
 

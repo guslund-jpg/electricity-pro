@@ -9,6 +9,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.electricity_pro.binary_sensor import evaluate_good_time
 from custom_components.electricity_pro.calculations import (
+    calculate_current_cost_rate,
     calculate_declared_effective_price,
 )
 from custom_components.electricity_pro.coordinator import ElectricityProCoordinator
@@ -19,6 +20,7 @@ from custom_components.electricity_pro.sensor import (
     ElectricityProSensor,
     current_cost_rate,
     effective_price,
+    projected_remaining_cost,
 )
 
 _NOW = datetime(2026, 11, 30, 20, tzinfo=UTC)  # Monday, 21:00 in Stockholm.
@@ -100,6 +102,10 @@ def test_one_calculation_supplies_histories_sensors_cost_rate_and_good_time(
             "custom_components.electricity_pro.coordinator.calculate_declared_effective_price",
             wraps=calculate_declared_effective_price,
         ) as calculate,
+        patch(
+            "custom_components.electricity_pro.coordinator.calculate_current_cost_rate",
+            wraps=calculate_current_cost_rate,
+        ) as calculate_rate,
         patch.object(coordinator._timing_observation, "set_effective_price") as timing,
         patch.object(
             coordinator._adaptive_price_observation, "set_price", return_value=False
@@ -108,6 +114,8 @@ def test_one_calculation_supplies_histories_sensors_cost_rate_and_good_time(
         data = coordinator._read(power_observed=True)
         coordinator.async_set_updated_data(data)
         assert data.results.current_effective_price == expected
+        expected_rate = None if expected is None else expected * 2
+        assert data.results.current_cost_rate == expected_rate
         timing.assert_called_once_with(expected)
         assert adaptive.call_args.kwargs["effective_price"] == expected
         for key, value in (
@@ -125,6 +133,10 @@ def test_one_calculation_supplies_histories_sensors_cost_rate_and_good_time(
             None if expected is None else str(expected)
         )
         assert calculate.call_count == 1
+        for _ in range(3):
+            assert current_cost_rate(data) == expected_rate
+            projected_remaining_cost(data)
+        calculate_rate.assert_called_once_with(Decimal(2000), expected)
 
 
 async def test_price_changes_missing_values_and_source_reload_do_not_reuse_old_price(
@@ -177,6 +189,60 @@ async def test_price_changes_missing_values_and_source_reload_do_not_reuse_old_p
     hass.states.async_set("sensor.test_price", "99", {"unit_of_measurement": "SEK/kWh"})
     await hass.async_block_till_done()
     assert entry.runtime_data.data.results.current_effective_price == Decimal("1.9")
+
+
+@pytest.mark.parametrize(
+    "power,unit,expected",
+    [
+        ("1000", "W", Decimal("2")),
+        ("0", "W", Decimal(0)),
+        ("1.5", "kW", Decimal("3")),
+        ("1.5", "W", Decimal("0.003")),
+        ("-500", "W", None),
+        ("unknown", "W", None),
+        ("NaN", "W", None),
+        ("inf", "W", None),
+        ("1000", "A", None),
+    ],
+)
+def test_cost_rate_preserves_normalized_power_and_unavailable_inputs(
+    hass, power, unit, expected
+):
+    """Keep import/export, finite-value and W/kW semantics at the result boundary."""
+    coordinator, _ = _coordinator(
+        hass,
+        "2",
+        {"grid_fee_per_kwh": 0, "energy_tax_per_kwh": 0, "supplier_markup_per_kwh": 0},
+    )
+    hass.states.async_set("sensor.power", power, {"unit_of_measurement": unit})
+    data = coordinator._read()
+    assert data.results.current_cost_rate == expected
+    assert current_cost_rate(data) == expected
+
+
+def test_cost_rate_snapshot_retains_its_own_inputs_and_recovers_after_missing_power(
+    hass,
+):
+    """Signed prices and unavailable readings must not reuse a previous result."""
+    coordinator, _ = _coordinator(
+        hass,
+        "2",
+        {"grid_fee_per_kwh": 0, "energy_tax_per_kwh": 0, "supplier_markup_per_kwh": 0},
+    )
+    first = coordinator._read()
+    hass.states.async_set("sensor.power", "500", {"unit_of_measurement": "W"})
+    hass.states.async_set("sensor.price", "-1", {"unit_of_measurement": "SEK/kWh"})
+    second = coordinator._read()
+    hass.states.async_set("sensor.power", "unavailable", {"unit_of_measurement": "W"})
+    missing = coordinator._read()
+    hass.states.async_set("sensor.power", "1500", {"unit_of_measurement": "W"})
+    recovered = coordinator._read()
+    assert current_cost_rate(first) == Decimal(4)
+    assert current_cost_rate(second) == Decimal("-0.5")
+    assert current_cost_rate(missing) is None
+    assert current_cost_rate(recovered) == Decimal("-1.5")
+    assert first.readings.current_power == Decimal(2000)
+    assert second.readings.current_power == Decimal(500)
 
 
 async def test_forecasts_keep_interval_prices_and_future_tariffs(hass, freezer):

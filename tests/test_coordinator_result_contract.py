@@ -381,6 +381,7 @@ def test_result_schema_retains_snapshot_types():
         "cost_month_start": date | None,
         "current_energy": Decimal | None,
         "current_effective_price": Decimal | None,
+        "current_cost_rate": Decimal | None,
         "current_energy_unit": str | None,
         "energy_today_period_complete": bool,
         "accumulated_cost_today": Decimal | None,
@@ -414,7 +415,7 @@ def test_result_schema_retains_snapshot_types():
         "household_priced_energy_month": Decimal | None,
         "household_missing_fees": tuple[str, ...],
     }
-    assert len(updates) == len(results) == 37
+    assert len(updates) == len(results) == 38
     assert results == expected
     assert updates.keys() == expected.keys()
     assert sum(updates[name] != results[name] for name in updates) == 10
