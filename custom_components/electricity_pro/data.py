@@ -66,6 +66,7 @@ class IntegrationResults:
     accumulated_cost_today_unit: str | None
     current_effective_price: Decimal | None = None
     current_cost_rate: Decimal | None = None
+    current_supplier_price: Decimal | None = None
     energy_month_start: date | None = None
     cost_day_start: date | None = None
     cost_month_start: date | None = None

@@ -33,10 +33,7 @@ from homeassistant.util import dt as dt_util
 
 from . import ElectricityProConfigEntry
 from .base_load import AveragePowerResult, BaseLoadEstimateResult
-from .calculations import (
-    calculate_consumption_weighted_average_price,
-    calculate_supplier_price,
-)
+from .calculations import calculate_consumption_weighted_average_price
 from .const import (
     CONF_ACCUMULATED_COST_TODAY_ENTITY,
     CONF_CURRENT_L1_ENTITY,
@@ -147,12 +144,8 @@ def effective_price(data: ElectricityProData) -> Decimal | None:
 
 
 def supplier_price(data: ElectricityProData) -> Decimal | None:
-    """Return the supplier-only price when its components can be identified."""
-    return calculate_supplier_price(
-        data.readings.current_price,
-        data.context.pricing_metadata,
-        data.context.supplier_markup_per_kwh,
-    )
+    """Read the identifiable supplier-only price from the published results."""
+    return data.results.current_supplier_price
 
 
 def _forecast_price_attributes(metadata: PricingMetadata) -> dict[str, object]:
