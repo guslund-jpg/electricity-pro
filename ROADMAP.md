@@ -62,10 +62,10 @@ for the scope of a particular version.
 Make the current experience easier to understand, maintain and trust:
 
 - **Follow maintenance upgrades.** Keep settings, history and the everyday
-  experience dependable as homes upgrade. The bounded ownership reviews are
-  included in [v1.8.2](docs/releases/1.8.2.md), with package/lifecycle evidence
-  kept separate from earlier live observations.
-  [Release verification](docs/validation/v1.8.2.md)
+  experience dependable as homes upgrade. Published [v1.8.2](docs/releases/1.8.2.md)
+  passed live upgrade, reload and restart checks, preserving settings, compared
+  history and minute publication.
+  [Live verification](docs/validation/v1.8.2.md#published-v182-live-verification)
 - **Evidence from real homes.** Gather consented beta results for actual production,
   export and battery measurements. Existing automated and known-zero checks retain
   their limits. [Hardware validation #335](https://github.com/guslund-jpg/electricity-pro/issues/335)
