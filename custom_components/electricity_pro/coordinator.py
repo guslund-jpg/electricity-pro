@@ -64,6 +64,7 @@ from .export_price_config import EXPORT_PRICE_PERIODS
 from .export_statistics import ExportStatistics
 from .export_tracker import ExportTracker
 from .history_storage import stored_list, stored_record
+from .hourly_import_storage import HourlyImportCollection
 from .flow_sources import CHANNELS
 from .flow_compatibility import PowerInput
 from .household_cost import accrued_fixed_fees
@@ -265,6 +266,9 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
         )
 
         self._entry = entry
+        self.hourly_import = HourlyImportCollection(
+            hass, entry.entry_id, resolve_settings(entry.data, entry.options)
+        )
         self._local_costs = CostLedger()
         self._monthly_variable_cost_archive = MonthlyVariableCostArchive()
         self._local_timezone = dt_util.get_default_time_zone()
@@ -320,6 +324,8 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
         """Start listening for provider source changes."""
         await self._async_restore_statistics()
         self._entry.async_on_unload(self._async_save_statistics)
+        await self.hourly_import.async_start()
+        self._entry.async_on_unload(self.hourly_import.async_stop)
         local_today = dt_util.now().astimezone(self._local_timezone).date()
         self._finalize_restored_timing_days(local_today)
         self._finalize_restored_base_load_days(local_today)

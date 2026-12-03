@@ -145,8 +145,12 @@ Paths are relative to `custom_components/electricity_pro/`.
 | `forecast_results.py` | Immutable selected forecast results and pure composition of windows, trend and adaptive-price inputs |
 | `nordpool.py`, `workday.py` | HA action adapters for market delivery dates and non-working dates |
 | `energy_flows.py` | Pure protected lifetime counters for independent partial directional totals |
-| `hourly_import.py` | Unconnected lifetime-import hour-block calculation and checkpoint codec; no source subscriptions, storage I/O, tariff selection or entities |
-| `hourly_import_source.py` | Optional HA report adapter with selected-entity listeners, source identity, two-report startup confirmation and freshness validation; not enabled by integration setup |
+| `hourly_import.py` | HA-independent lifetime-import hour-block calculation and checkpoint codec; no subscriptions, storage I/O, tariff selection or entities |
+| `hourly_import_source.py` | HA report adapter with selected-entity listeners, source identity, two-report startup confirmation and freshness validation |
+| `hourly_import_config.py` | Explicit opt-in hour-collection options, source ownership/metadata validation and lifetime-import confirmation |
+| `hourly_import_settings.py` | Confirmed source binding settings shared by options and runtime without importing the UI into collection |
+| `hourly_import_history.py` | Bounded UTC hour archive, source epochs and indivisible archive/calculator checkpoint codec |
+| `hourly_import_storage.py` | Independent atomic Store, acknowledged revisions, five-minute write coalescing and collection lifecycle |
 | `directional_flow_tracker.py` | Directional counters, source scope, transient measured/derived values and compatibility diagnostics |
 | `export_tracker.py` | Export observation, booking, histories, acknowledged publications and paused checkpoint ownership |
 | `export_observation.py`, `export_compensation.py` | Accepted export intervals, effective saved-price selection and pure signed compensation arithmetic |
@@ -193,12 +197,35 @@ Recorder exclusion. A separate heartbeat cannot validate a cached energy value.
 Two reports reject a lone startup replay; they are not proof of meter-time
 provenance or a substitute for a trustworthy source reporting contract.
 
-Neither component is wired into the coordinator/options or existing checkpoint.
-HA source configuration, save scheduling, block retention, tariff settings and
-display remain follow-ups. No helpers/exclusions are installed automatically.
-Tests cover fresh local HA instances and real SQLite Recorder writes, using
-synthetic P1IB/Pulse-style reports; they do not certify live hardware or deployed
-persistence. Current totals, Recorder publication and saved data are unchanged.
+Collection is opt-in through the **Hourly grid import** options section in both
+languages. It has its own confirmed lifetime-import binding and does not change
+the existing cost source. Disabling, changing the entity or changing timestamp
+provenance advances the configuration revision. Registry replacement also breaks
+continuity. Completed blocks survive these changes under their original epoch.
+
+`HourlyImportCollection` owns setup/unload/shutdown subscriptions and an
+independent `electricity_pro.<entry_id>.hourly_import` HA Store (version 1). The
+archive and calculator checkpoint are serialized together, with detached data
+prepared on the event loop and JSON/file work in the executor. Atomic writes
+are acknowledged only by the successful file-write hook, not by `async_save`
+returning. A write of revision N cannot acknowledge reports arriving as N+1.
+Failed writes retain dirty state and retry after five minutes. Invalid or
+unsupported stored data pauses this collection without overwriting it.
+
+Routine reports retain the first five-minute save deadline. A newly known UTC
+hour boundary or completed hour saves promptly; unload and orderly shutdown
+flush changed state. The archive retains 90 elapsed days, capped at 2,160 rows,
+without daily/monthly resets. Source/epoch/UTC-start keys deduplicate exact
+replays; conflicting or overlapping rows are rejected. Hard crashes resume the
+last complete snapshot; unsaved boundaries can become gaps. There is no promise
+to reconstruct a missed grid-operator billing interval.
+
+No helpers/exclusions are installed automatically. Tests exercise real atomic
+Store files, source/entry lifecycle, fault injection and local SQLite Recorder
+writes with synthetic reports; they do not certify live hardware. No new HA
+entities, tariff calculation or cost contribution are activated. Existing cost
+checkpoints and accounting remain unchanged; tariff settings, peak selection
+and display remain follow-ups.
 
 ## Lifecycle and persistence
 

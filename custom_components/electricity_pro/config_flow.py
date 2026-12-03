@@ -74,6 +74,7 @@ from .export_price_config import (
 )
 from .production_config import ProductionFlow
 from .insight_config import InsightFlow
+from .hourly_import_config import HourlyImportFlow
 from .review_config import ReviewFlow
 from .markup_estimate import CONF_ESTIMATE_MARKUP, MarkupEstimate, async_estimate_markup
 from .vat_suggestions import assistance_field
@@ -721,6 +722,7 @@ class ElectricityProOptionsFlow(
     GridFlow,
     ProductionFlow,
     InsightFlow,
+    HourlyImportFlow,
     ReviewFlow,
     _MarkupEstimateFlow,
     OptionsFlow,
@@ -848,6 +850,16 @@ class ElectricityProOptionsFlow(
     def _review_defaults(self) -> dict[str, Any]:
         return self._settings_defaults()
 
+    def _hourly_import_defaults(self) -> dict[str, Any]:
+        return self._settings_defaults()
+
+    async def _async_hourly_import_complete(
+        self, values: dict[str, Any]
+    ) -> ConfigFlowResult:
+        return self.async_create_entry(
+            title="", data={**self.config_entry.options, **values}
+        )
+
     async def _async_review_complete(self, values: dict[str, Any]) -> ConfigFlowResult:
         return await self.async_step_menu()
 
@@ -869,6 +881,7 @@ class ElectricityProOptionsFlow(
                 "supplier",
                 "grid",
                 "energy_flows",
+                "hourly_import",
                 "insights",
                 "overview",
             ],

@@ -40,11 +40,32 @@ current/voltage inputs, an energy-period override and optional external monthly
 peak-hour readings.
 
 The Configure menu offers Measurements, Market prices (Nord Pool), Electricity
-supplier, Grid charges, Production and export, Usage insights, and Overview. Saving a
+supplier, Grid charges, Production and export, Hourly grid import, Usage insights,
+and Overview. Saving a
 section applies its own edits. The remaining settings retain the existing
 measurement, market, supplier, grid and optional-source bindings.
 The new screens have English and Swedish text. Publication remains tracked by
 the [changelog](../../CHANGELOG.md).
+
+## Optional hourly grid import
+
+On `main`, **Configure → Hourly grid import** (**Timvis nätimport**) enables
+optional hour-block collection. It is off by default. Select a lifetime active
+grid-import counter in Wh/kWh and explicitly confirm its meaning when saving.
+This selection is independent of the existing energy/cost source. Daily totals,
+export and net power are not suitable. Existing offline bindings can be retained.
+
+Leave the timestamp attribute blank for HA report time, or specify an aware
+timestamp accompanying each actual energy report. Cached values and separate
+heartbeats cannot establish fresh import measurements. See [#165](https://github.com/guslund-jpg/electricity-pro/issues/165)
+for source-specific verification status.
+
+The independent HA storage file retains up to 90 days / 2,160 closed UTC hours.
+Routine changes save every five minutes; known hour boundaries and orderly
+shutdown save promptly. A hard crash can lose unsaved boundaries and leave gaps.
+Disabling collection preserves saved hours; changing or re-enabling a source
+starts a new measurement scope. No demand-charge estimates or new dashboard
+entities are provided yet.
 
 ## Market prices screen
 
