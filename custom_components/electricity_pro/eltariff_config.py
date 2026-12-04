@@ -4,7 +4,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 import probatio as vol
-from homeassistant.config_entries import ConfigEntryBaseFlow, ConfigFlowResult
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.helpers import selector
 from homeassistant.util import dt as dt_util
 
@@ -12,6 +12,7 @@ from .eltariff import CHARGE_STATUSES, OPERATORS, EltariffError, TariffPreview
 from .eltariff_api import async_tariff_previews
 from .eltariff_imports import EltariffImports
 from .eltariff_prices import ImportedPeriod
+from .eltariff_activation import EltariffActivationFlow
 
 
 def _preview_schema(preview: TariffPreview, manual: dict[str, Any]) -> vol.Schema:
@@ -82,7 +83,7 @@ def _preview_schema(preview: TariffPreview, manual: dict[str, Any]) -> vol.Schem
     return vol.Schema(fields)
 
 
-class EltariffFlow(ConfigEntryBaseFlow):
+class EltariffFlow(EltariffActivationFlow):
     """Save evidence only on explicit consent; never update pricing/options."""
 
     _eltariff_choices: tuple[TariffPreview, ...] = ()

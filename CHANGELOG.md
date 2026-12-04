@@ -12,6 +12,11 @@
 
 ### Added
 
+- Add separately confirmed activation of saved Eltariff grid prices in English
+  and Swedish, with explicit return to manual charges. Preserve booked costs,
+  prorate fixed grid fees across changes and restore the selection atomically;
+  expire missing prices without silent fallback or duplicate charges. (#165)
+
 - Add explicit confirmation to save Eltariff base-price evidence and dated
   periods in an independent atomic store. Preserve source validity, VAT,
   precision and duplicate identity across restart. Saved prices can be reviewed
