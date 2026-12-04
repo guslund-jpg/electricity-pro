@@ -119,6 +119,15 @@
         "partial": "Preliminärt estimat med luckor i timtäckningen",
         "covered_so_far": "Preliminärt estimat; avslutade timmar täcks hittills"
       }
+    },
+    "eltariff_charge_status": {
+      "options": {
+        "known": "Känt belopp inklusive moms",
+        "missing": "Tillämpligt belopp saknas",
+        "unsupported": "Prismodellen eller enheten stöds inte",
+        "invalid": "Ogiltigt eller tvetydigt prisunderlag",
+        "vat_missing": "Belopp inklusive moms saknas; moms antas inte"
+      }
     }
   },
   "config": {
@@ -631,7 +640,8 @@
         "menu_options": {
           "grid": "Nätavgifter",
           "demand_settings": "Effektavgift",
-          "menu": "Tillbaka till konfigurationen"
+          "menu": "Tillbaka till konfigurationen",
+          "eltariff": "Förhandsgranska nättariff (Eltariff)"
         }
       },
       "demand_settings": {
@@ -944,6 +954,37 @@
           "demand_valid_from": "Nya eller ändrade priser gäller från denna eller en framtida månad. Tidigare perioder behålls.",
           "confirm_demand_source": "Äldre mätarepoker blandas inte automatiskt in efter källbyte."
         }
+      },
+      "eltariff": {
+        "title": "Förhandsgranska nättariff (Eltariff)",
+        "description": "Hämta offentlig tariffinformation för Göteborg, Halmstad eller Falu. Förhandsgranskningen sparar inga priser och ändrar inte dina kostnader. Manuella nätinställningar används fortfarande.",
+        "data": {
+          "operator": "Nätbolag"
+        }
+      },
+      "eltariff_tariff": {
+        "title": "Välj tariff att förhandsgranska",
+        "description": "Välj ditt aktuella avtal för nätimport. Kontrollera produkt och säkringsstorlek mot nätavtalet. Framtida och avslutade tariffer samt exportavtal visas inte.",
+        "data": {
+          "tariff_id": "Tariff"
+        }
+      },
+      "eltariff_preview": {
+        "title": "Förhandsgranskning av nättariff",
+        "description": "Skrivskyddade uppgifter som hämtats för detta besök. Kända belopp inkluderar moms. Månadsbeloppet för fast avgift är ungefärligt när det avrundas för visning; priser per kWh behåller sin precision. P1Y betyder per år och P1M per månad. Giltigheten slutar före angivet slutdatum. Effektavgifter, dynamiska priser och andra utelämnade komponenter beräknas inte. Bekräfta för att återgå till Elnät utan att spara.",
+        "data": {
+          "tariff": "Tariff och produkt",
+          "validity": "Giltighet och tariffens tidszon",
+          "fixed_status": "Fast nätavgift: underlag",
+          "fixed_amount": "Fast nätavgift omräknad per månad (SEK, ca)",
+          "fixed_published": "Fast avgift enligt källan",
+          "transfer_status": "Elöverföring: underlag",
+          "transfer_amount": "Elöverföringspris (SEK/kWh)",
+          "tax_status": "Energiskatt: underlag",
+          "tax_amount": "Energiskatt (SEK/kWh)",
+          "excluded_components": "Tariffkomponenter utanför förhandsgranskningen",
+          "evaluated_on": "Prisdatum i tariffens tidszon"
+        }
       }
     },
     "error": {
@@ -982,7 +1023,14 @@
       "demand_hourly_source_required": "Välj och aktivera först en bekräftad livstidsimportkälla under Elnät → Effektavgift → Mätunderlag. Vänta tills källvalet har sparats.",
       "demand_source_confirmation_required": "Bekräfta källan för timvis nätimport för denna anläggning.",
       "invalid_demand_settings": "Sparade effektprisperioder är ogiltiga och har inte skrivits över.",
-      "demand_source_changed": "Källan för timvis nätimport ändrades medan formuläret var öppet. Granska den och bekräfta på nytt."
+      "demand_source_changed": "Källan för timvis nätimport ändrades medan formuläret var öppet. Granska den och bekräfta på nytt.",
+      "eltariff_cannot_connect": "Tarifftjänsten kunde inte nås. Försök igen senare. Sparade priser är oförändrade.",
+      "eltariff_authentication": "Den offentliga tjänsten nekade åtkomst. Inga inloggningsuppgifter skickades och inga inställningar ändrades.",
+      "eltariff_invalid_response": "Tariffsvaret är ofullständigt eller ogiltigt. Sparade priser är oförändrade.",
+      "eltariff_unsupported_version": "Denna API-version stöds inte av förhandsgranskningen.",
+      "eltariff_no_tariffs": "Inga aktuella konsumtionstariffer för nätbolaget hittades.",
+      "eltariff_invalid_operator": "Välj ett av nätbolagen i listan.",
+      "eltariff_expired": "Tariffen gäller inte längre. Öppna förhandsgranskningen igen för att hämta aktuella tariffer."
     }
   },
   "entity": {

@@ -76,6 +76,7 @@ from .production_config import ProductionFlow
 from .insight_config import InsightFlow
 from .hourly_import_config import HourlyImportFlow
 from .demand_tariff_config import DemandTariffFlow
+from .eltariff_config import EltariffFlow
 from .hourly_import_storage import HourlyImportCollection
 from .review_config import ReviewFlow
 from .markup_estimate import CONF_ESTIMATE_MARKUP, MarkupEstimate, async_estimate_markup
@@ -726,6 +727,7 @@ class ElectricityProOptionsFlow(
     InsightFlow,
     HourlyImportFlow,
     DemandTariffFlow,
+    EltariffFlow,
     ReviewFlow,
     _MarkupEstimateFlow,
     OptionsFlow,
@@ -892,7 +894,7 @@ class ElectricityProOptionsFlow(
         """Group charges and optional demand settings without saving a draft."""
         return self.async_show_menu(
             step_id="grid_settings",
-            menu_options=["grid", "demand_settings", "menu"],
+            menu_options=["grid", "eltariff", "demand_settings", "menu"],
         )
 
     async def async_step_demand_settings(

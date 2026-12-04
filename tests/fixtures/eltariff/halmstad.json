@@ -1,0 +1,99 @@
+{
+  "source": "https://api-corp.hem.se/common-information/v1/grid-tariff",
+  "retrieved_on": "2026-12-04",
+  "info": {
+    "name": "Grid Tariff API",
+    "apiVersion": "0.3.2",
+    "implementationVersion": "1.0.0",
+    "tariffDataLastUpdated": "2026-01-01T00:00:00+01:00",
+    "operator": "Halmstads Energi och Miljö Nät AB",
+    "timeZone": "Europe/Stockholm"
+  },
+  "response": {
+    "tariffs": [
+      {
+        "id": "81c8733a-5f87-55e7-89fe-fdb7c92aaa51",
+        "name": "Lägenhet",
+        "published": "2026-01-01T00:00:00+01:00",
+        "validPeriod": {
+          "fromIncluding": "2026-01-01",
+          "toExcluding": "2027-01-01"
+        },
+        "timeZone": "Europe/Stockholm",
+        "companyName": "Halmstads Energi och Miljö Nät AB",
+        "companyOrgNo": "556330-3980",
+        "product": "net.consume.apartment",
+        "direction": "consumption",
+        "billingPeriod": "P1Y",
+        "fixedPrice": {
+          "id": "29a21bab-6b47-5058-ba81-1c6989d3cb00",
+          "name": "Fast avgift",
+          "costFunction": "main",
+          "components": [
+            {
+              "id": "5584e160-ae77-5089-90ae-3ebd29762779",
+              "name": "Fast årsavgift",
+              "type": "public",
+              "reference": "main",
+              "validPeriod": {
+                "fromIncluding": "2026-01-01",
+                "toExcluding": "2027-01-01"
+              },
+              "price": {
+                "priceExVat": 980,
+                "priceIncVat": 1225,
+                "currency": "SEK"
+              },
+              "pricedPeriod": "P1Y"
+            }
+          ]
+        },
+        "energyPrice": {
+          "id": "0c919929-4d7e-5942-9ecb-3503c6d9a3ee",
+          "name": "Energipris",
+          "costFunction": "sum(energy(c)*price(c))",
+          "components": [
+            {
+              "id": "ffbd4467-7645-514f-a51e-63489fd4c04d",
+              "name": "Överföringsavgift",
+              "type": "fixed",
+              "reference": "main",
+              "validPeriod": {
+                "fromIncluding": "2026-01-01",
+                "toExcluding": "2027-01-01"
+              },
+              "price": {
+                "priceExVat": 0.224,
+                "priceIncVat": 0.28,
+                "currency": "SEK"
+              },
+              "unit": "kWh"
+            },
+            {
+              "id": "f8a8b760-4f46-5d32-bad3-62ea7f95ed99",
+              "name": "Energiskatt",
+              "type": "fixed",
+              "reference": "tax",
+              "validPeriod": {
+                "fromIncluding": "2026-01-01",
+                "toExcluding": "2027-01-01"
+              },
+              "price": {
+                "priceExVat": 0.36,
+                "priceIncVat": 0.45,
+                "currency": "SEK"
+              },
+              "unit": "kWh"
+            }
+          ]
+        },
+        "powerPrice": {
+          "id": "0e9c29e4-fb87-56ff-a201-57cb14c09883",
+          "name": "Effektpris",
+          "costFunction": "0",
+          "components": []
+        }
+      }
+    ]
+  }
+}

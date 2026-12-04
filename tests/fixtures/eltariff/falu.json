@@ -1,0 +1,377 @@
+{
+  "source": "https://api.grid-tariff.bitv.is/pub/falu-elnat/v0",
+  "retrieved_on": "2026-12-04",
+  "info": {
+    "name": "Grid Tariff API",
+    "apiVersion": "0.3.2",
+    "implementationVersion": "2.1.2",
+    "tariffDataLastUpdated": "2026-10-14T09:30:00+00:00",
+    "operator": "Falu Elnät AB",
+    "timeZone": "Europe/Stockholm"
+  },
+  "response": {
+    "tariffs": [
+      {
+        "id": "8dc14e32-58d2-555f-b6fa-77d91dd91354",
+        "name": "Säkring Lägenhet 16 A",
+        "product": "FEV-LGH-16A",
+        "companyName": "Falu Elnät AB",
+        "companyOrgNo": "556002-8473",
+        "direction": "consumption",
+        "timeZone": "Europe/Stockholm",
+        "published": "2026-10-14T09:30:00+00:00",
+        "validPeriod": {
+          "fromIncluding": "2025-11-01",
+          "toExcluding": "2031-01-01"
+        },
+        "billingPeriod": "P1M",
+        "fixedPrice": {
+          "id": "af17db1b-57d4-5446-b7cc-5d672db66b37",
+          "name": "Fast avgift",
+          "costFunction": "sum(price(c))",
+          "components": [
+            {
+              "id": "7e79bc75-e4cc-59c2-98dd-63421a5187c9",
+              "name": "Fast avgift",
+              "type": "public",
+              "validPeriod": {
+                "fromIncluding": "2025-11-01",
+                "toExcluding": "2031-01-01"
+              },
+              "price": {
+                "priceExVat": 108.0,
+                "priceIncVat": 135.0,
+                "currency": "SEK"
+              },
+              "reference": "main",
+              "pricedPeriod": "P1M"
+            }
+          ]
+        },
+        "energyPrice": {
+          "id": "07fb813a-2730-518b-ade0-d4d3411b43a7",
+          "name": "Energipris",
+          "costFunction": "sum(energy(c)*price(c))",
+          "components": [
+            {
+              "id": "1e916e1c-0d73-5b05-9ecc-a7520cfbc946",
+              "name": "Elöverföringsavgift",
+              "type": "fixed",
+              "validPeriod": {
+                "fromIncluding": "2025-11-01",
+                "toExcluding": "2031-01-01"
+              },
+              "price": {
+                "priceExVat": 0.09,
+                "priceIncVat": 0.1125,
+                "currency": "SEK"
+              },
+              "reference": "main",
+              "unit": "kWh",
+              "recurringPeriods": []
+            },
+            {
+              "id": "2ef9bdc0-1e3b-56dd-a53e-536137cecb94",
+              "name": "Energiskatt",
+              "type": "fixed",
+              "validPeriod": {
+                "fromIncluding": "2025-11-01",
+                "toExcluding": "2026-01-01"
+              },
+              "price": {
+                "priceExVat": 0.439,
+                "priceIncVat": 0.5488,
+                "currency": "SEK"
+              },
+              "reference": "tax",
+              "unit": "kWh",
+              "recurringPeriods": []
+            },
+            {
+              "id": "6d16e173-bebc-5330-a410-de0700dddd55",
+              "name": "Energiskatt",
+              "type": "fixed",
+              "validPeriod": {
+                "fromIncluding": "2026-01-01",
+                "toExcluding": "2027-01-01"
+              },
+              "price": {
+                "priceExVat": 0.36,
+                "priceIncVat": 0.45,
+                "currency": "SEK"
+              },
+              "reference": "tax",
+              "unit": "kWh",
+              "recurringPeriods": []
+            }
+          ]
+        },
+        "powerPrice": {
+          "id": "96e858de-3593-5a64-b413-5589b28fe60d",
+          "name": "Effektavgift",
+          "costFunction": "sum(peak(c)*price(c))",
+          "components": [
+            {
+              "id": "0774c2ea-0f4c-5563-b579-c86a73ade24a",
+              "name": "Medeleffekt",
+              "type": "peak",
+              "validPeriod": {
+                "fromIncluding": "2025-11-01",
+                "toExcluding": "2026-04-01"
+              },
+              "price": {
+                "priceExVat": 60.0,
+                "priceIncVat": 75.0,
+                "currency": "SEK"
+              },
+              "reference": "high",
+              "unit": "kW",
+              "peakIdentificationSettings": {
+                "peakFunction": "peak(high)",
+                "peakIdentificationPeriod": "P1D",
+                "peakDuration": "PT1H",
+                "numberOfPeaksForAverageCalculation": 3
+              },
+              "recurringPeriods": [
+                {
+                  "reference": "high",
+                  "frequency": "P1D",
+                  "activePeriods": [
+                    {
+                      "fromIncluding": "07:00:00",
+                      "toExcluding": "19:00:00",
+                      "calendarPatternReferences": {
+                        "include": [
+                          "weekdays"
+                        ],
+                        "exclude": [
+                          "holidays",
+                          "peak_exemptions"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "0d6a619c-635e-5556-9731-5ff9dd82ca4f",
+              "name": "Medeleffekt",
+              "type": "peak",
+              "validPeriod": {
+                "fromIncluding": "2026-11-01",
+                "toExcluding": "2027-04-01"
+              },
+              "price": {
+                "priceExVat": 60.0,
+                "priceIncVat": 75.0,
+                "currency": "SEK"
+              },
+              "reference": "high",
+              "unit": "kW",
+              "peakIdentificationSettings": {
+                "peakFunction": "peak(high)",
+                "peakIdentificationPeriod": "P1D",
+                "peakDuration": "PT1H",
+                "numberOfPeaksForAverageCalculation": 3
+              },
+              "recurringPeriods": [
+                {
+                  "reference": "high",
+                  "frequency": "P1D",
+                  "activePeriods": [
+                    {
+                      "fromIncluding": "07:00:00",
+                      "toExcluding": "19:00:00",
+                      "calendarPatternReferences": {
+                        "include": [
+                          "weekdays"
+                        ],
+                        "exclude": [
+                          "holidays",
+                          "peak_exemptions"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "8630ab00-4084-538e-bd6d-b34720271eaf",
+              "name": "Medeleffekt",
+              "type": "peak",
+              "validPeriod": {
+                "fromIncluding": "2027-11-01",
+                "toExcluding": "2028-04-01"
+              },
+              "price": {
+                "priceExVat": 60.0,
+                "priceIncVat": 75.0,
+                "currency": "SEK"
+              },
+              "reference": "high",
+              "unit": "kW",
+              "peakIdentificationSettings": {
+                "peakFunction": "peak(high)",
+                "peakIdentificationPeriod": "P1D",
+                "peakDuration": "PT1H",
+                "numberOfPeaksForAverageCalculation": 3
+              },
+              "recurringPeriods": [
+                {
+                  "reference": "high",
+                  "frequency": "P1D",
+                  "activePeriods": [
+                    {
+                      "fromIncluding": "07:00:00",
+                      "toExcluding": "19:00:00",
+                      "calendarPatternReferences": {
+                        "include": [
+                          "weekdays"
+                        ],
+                        "exclude": [
+                          "holidays",
+                          "peak_exemptions"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "55631c9f-842a-5a7e-a7f8-8a4b3eeb2c20",
+              "name": "Medeleffekt",
+              "type": "peak",
+              "validPeriod": {
+                "fromIncluding": "2028-11-01",
+                "toExcluding": "2029-04-01"
+              },
+              "price": {
+                "priceExVat": 60.0,
+                "priceIncVat": 75.0,
+                "currency": "SEK"
+              },
+              "reference": "high",
+              "unit": "kW",
+              "peakIdentificationSettings": {
+                "peakFunction": "peak(high)",
+                "peakIdentificationPeriod": "P1D",
+                "peakDuration": "PT1H",
+                "numberOfPeaksForAverageCalculation": 3
+              },
+              "recurringPeriods": [
+                {
+                  "reference": "high",
+                  "frequency": "P1D",
+                  "activePeriods": [
+                    {
+                      "fromIncluding": "07:00:00",
+                      "toExcluding": "19:00:00",
+                      "calendarPatternReferences": {
+                        "include": [
+                          "weekdays"
+                        ],
+                        "exclude": [
+                          "holidays",
+                          "peak_exemptions"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "b7f7661a-ee27-5fe9-bc10-4ab09e2ee179",
+              "name": "Medeleffekt",
+              "type": "peak",
+              "validPeriod": {
+                "fromIncluding": "2029-11-01",
+                "toExcluding": "2030-04-01"
+              },
+              "price": {
+                "priceExVat": 60.0,
+                "priceIncVat": 75.0,
+                "currency": "SEK"
+              },
+              "reference": "high",
+              "unit": "kW",
+              "peakIdentificationSettings": {
+                "peakFunction": "peak(high)",
+                "peakIdentificationPeriod": "P1D",
+                "peakDuration": "PT1H",
+                "numberOfPeaksForAverageCalculation": 3
+              },
+              "recurringPeriods": [
+                {
+                  "reference": "high",
+                  "frequency": "P1D",
+                  "activePeriods": [
+                    {
+                      "fromIncluding": "07:00:00",
+                      "toExcluding": "19:00:00",
+                      "calendarPatternReferences": {
+                        "include": [
+                          "weekdays"
+                        ],
+                        "exclude": [
+                          "holidays",
+                          "peak_exemptions"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "1b388946-ce71-5454-95e3-4040d4a36a3d",
+              "name": "Medeleffekt",
+              "type": "peak",
+              "validPeriod": {
+                "fromIncluding": "2030-11-01",
+                "toExcluding": "2031-01-01"
+              },
+              "price": {
+                "priceExVat": 60.0,
+                "priceIncVat": 75.0,
+                "currency": "SEK"
+              },
+              "reference": "high",
+              "unit": "kW",
+              "peakIdentificationSettings": {
+                "peakFunction": "peak(high)",
+                "peakIdentificationPeriod": "P1D",
+                "peakDuration": "PT1H",
+                "numberOfPeaksForAverageCalculation": 3
+              },
+              "recurringPeriods": [
+                {
+                  "reference": "high",
+                  "frequency": "P1D",
+                  "activePeriods": [
+                    {
+                      "fromIncluding": "07:00:00",
+                      "toExcluding": "19:00:00",
+                      "calendarPatternReferences": {
+                        "include": [
+                          "weekdays"
+                        ],
+                        "exclude": [
+                          "holidays",
+                          "peak_exemptions"
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}
