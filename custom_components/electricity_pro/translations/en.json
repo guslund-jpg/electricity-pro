@@ -182,7 +182,7 @@
     "demand_status": {
       "options": {
         "disabled": "Disabled",
-        "source_not_ready": "Select and enable hourly import first",
+        "source_not_ready": "Configure and enable the measurements first",
         "source_changed": "Source changed; confirm the new source",
         "storage_paused": "Hourly-import storage is paused",
         "invalid_settings": "Invalid saved tariff settings or hour data",
@@ -745,12 +745,10 @@
           "measurements": "Measurements",
           "market_prices": "Market prices (Nord Pool)",
           "supplier": "Electricity supplier",
-          "grid": "Grid charges",
+          "grid_settings": "Grid",
           "energy_flows": "Production and export",
           "insights": "Usage insights",
-          "overview": "Configuration overview",
-          "hourly_import": "Hourly grid import",
-          "demand_tariff": "Demand-charge estimate"
+          "overview": "Configuration overview"
         }
       },
       "tibber_markup_estimate": {
@@ -789,6 +787,24 @@
         "data": {
           "price_vat_rate": "VAT to add to VAT-exclusive prices (%)",
           "use_vat_suggestion": "Confirm this rate for my household"
+        }
+      },
+      "grid_settings": {
+        "title": "Grid",
+        "description": "Choose grid charges or demand charge settings.",
+        "menu_options": {
+          "grid": "Grid charges",
+          "demand_settings": "Demand charge",
+          "menu": "Back to configuration"
+        }
+      },
+      "demand_settings": {
+        "title": "Demand charge",
+        "description": "Save the measurements first. Then open Tariff and estimate to confirm the source and enable the calculation. Measurement collection and charge estimation are enabled separately.",
+        "menu_options": {
+          "hourly_import": "1. Measurements",
+          "demand_tariff": "2. Tariff and estimate",
+          "grid_settings": "Back to Grid"
         }
       },
       "grid": {
@@ -963,10 +979,10 @@
         }
       },
       "hourly_import": {
-        "title": "Hourly grid import",
-        "description": "Optionally collect hourly import blocks for future demand-charge estimates. Select a lifetime active-import energy counter, not a daily total, export or net power. Missing reports leave gaps. No demand charges are calculated yet.",
+        "title": "Measurements for demand charge",
+        "description": "Collect hourly measurements from a lifetime active-import counter. Daily consumption, export and net power cannot be used. Missing reports leave gaps. Save the measurements first, then open Tariff and estimate to enable the calculation.",
         "data": {
-          "collect_hourly_import": "Collect hourly grid import",
+          "collect_hourly_import": "Collect measurements for demand charge",
           "hourly_import_entity": "Lifetime imported energy",
           "hourly_import_timestamp_attribute": "Report timestamp attribute (optional)",
           "confirm_lifetime_import": "I confirm this sensor measures lifetime active energy imported from the grid"
@@ -978,7 +994,7 @@
         }
       },
       "demand_tariff": {
-        "title": "Demand-charge estimate",
+        "title": "Demand charge: tariff and estimate",
         "description": "Model: hourly mean, at most one peak per day and the mean of three daily peaks per month. All hours use fixed normal time (UTC+01:00), including summer. Only confirmed saved hour blocks from the selected source are used. Known zeros count; gaps are not filled. Fewer than three peak days gives no amount. The summary uses saved settings: save and reopen to refresh it. The amount is not yet included in cost totals. Summer billing-month boundaries still need verification against grid-operator records.",
         "data": {
           "demand_tariff_enabled": "Enable demand-charge estimate",
@@ -986,7 +1002,7 @@
           "demand_vat_included": "The price includes VAT",
           "demand_vat_rate": "VAT rate (%)",
           "demand_valid_from": "Valid from month (YYYY-MM)",
-          "confirm_demand_source": "I confirm the selected hourly-import source is for this installation",
+          "confirm_demand_source": "I confirm that the selected import meter applies to this property",
           "demand_preview_status": "Saved estimate status",
           "demand_preview_source": "Confirmed hourly-import source",
           "demand_preview_days": "Observed peak days / required days",
@@ -1036,7 +1052,7 @@
       "invalid_demand_vat": "Enter a finite VAT percentage from 0 to 100.",
       "invalid_demand_month": "Enter a month as YYYY-MM.",
       "closed_demand_period": "Keep closed price periods; enter this month or a future month for a new price.",
-      "demand_hourly_source_required": "First select and enable a confirmed lifetime-import source under Hourly grid import. Wait until its binding is saved.",
+      "demand_hourly_source_required": "First select and enable a confirmed lifetime-import source under Grid → Demand charge → Measurements. Wait until the source selection has been saved.",
       "demand_source_confirmation_required": "Confirm the hourly-import source for this installation.",
       "invalid_demand_settings": "Saved demand price periods are invalid; they were not overwritten.",
       "demand_source_changed": "The hourly-import source changed while this form was open. Review it and confirm again."

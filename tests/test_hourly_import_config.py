@@ -13,6 +13,7 @@ from custom_components.electricity_pro.hourly_import_settings import (
     HOURLY_IMPORT_REVISION,
     HourlyImportSettings,
 )
+from tests.flow_helpers import start_grid_section
 
 ENTITY = "sensor.import"
 ENABLED = "collect_hourly_import"
@@ -26,10 +27,8 @@ async def form(hass, data=None, options=None):
         options=options or {},
     )
     entry.add_to_hass(hass)
-    menu = await hass.config_entries.options.async_init(entry.entry_id)
-    assert "hourly_import" in menu["menu_options"]
-    result = await hass.config_entries.options.async_configure(
-        menu["flow_id"], {"next_step_id": "hourly_import"}
+    result = await start_grid_section(
+        hass.config_entries.options, entry.entry_id, "hourly_import"
     )
     return entry, result
 
@@ -86,9 +85,8 @@ async def test_same_binding_keeps_revision_and_clearing_timestamp_changes_it(has
     entry, result = await form(hass, options=options)
     await save(hass, result, **{HOURLY_IMPORT_TIMESTAMP: "report_seen"})
     assert entry.options[HOURLY_IMPORT_REVISION] == 7
-    menu = await hass.config_entries.options.async_init(entry.entry_id)
-    result = await hass.config_entries.options.async_configure(
-        menu["flow_id"], {"next_step_id": "hourly_import"}
+    result = await start_grid_section(
+        hass.config_entries.options, entry.entry_id, "hourly_import"
     )
     await save(hass, result, **{HOURLY_IMPORT_TIMESTAMP: ""})
     assert entry.options[HOURLY_IMPORT_TIMESTAMP] is None

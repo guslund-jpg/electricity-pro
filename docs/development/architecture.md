@@ -199,8 +199,11 @@ Recorder exclusion. A separate heartbeat cannot validate a cached energy value.
 Two reports reject a lone startup replay; they are not proof of meter-time
 provenance or a substitute for a trustworthy source reporting contract.
 
-Collection is opt-in through the **Hourly grid import** options section in both
-languages. It has its own confirmed lifetime-import binding and does not change
+Collection is opt-in through **Grid → Demand charge → 1. Measurements** in
+Configure. The separate **2. Tariff and estimate** form binds the saved source.
+Both forms have English and Swedish text. They keep the existing option keys
+and per-section save/reload behaviour; menu and back navigation never save.
+Collection has its own confirmed lifetime-import binding and does not change
 the existing cost source. Disabling, changing the entity or changing timestamp
 provenance advances the configuration revision. Registry replacement also breaks
 continuity. Completed blocks survive these changes under their original epoch.

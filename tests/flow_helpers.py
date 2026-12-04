@@ -93,9 +93,22 @@ async def start_supplier(manager, entry_id):
 
 
 async def start_grid(manager, entry_id):
-    """Open grid charges through the section menu."""
+    """Open grid charges through the grouped network menu."""
+    return await start_grid_section(manager, entry_id, "grid")
+
+
+async def start_grid_section(manager, entry_id, step):
+    """Follow visible Grid/Demand menu choices to an existing leaf form."""
     result = await manager.async_init(entry_id)
-    return await manager.async_configure(result["flow_id"], {"next_step_id": "grid"})
+    route = ["grid_settings"]
+    if step != "grid":
+        route.append("demand_settings")
+    for next_step in [*route, step]:
+        assert next_step in result["menu_options"]
+        result = await manager.async_configure(
+            result["flow_id"], {"next_step_id": next_step}
+        )
+    return result
 
 
 async def start_production(manager, entry_id):
