@@ -69,7 +69,13 @@ async def test_grid_and_demand_back_navigation_never_saves_or_enables_anything(h
     assert "grid_settings" in root["menu_options"]
     assert not {"grid", "hourly_import", "demand_tariff"} & set(root["menu_options"])
     grid = await choose(manager, root, "grid_settings")
-    assert list(grid["menu_options"]) == ["grid", "eltariff", "demand_settings", "menu"]
+    assert list(grid["menu_options"]) == [
+        "grid",
+        "eltariff",
+        "eltariff_saved",
+        "demand_settings",
+        "menu",
+    ]
     demand = await choose(manager, grid, "demand_settings")
     assert list(demand["menu_options"]) == [
         "hourly_import",
@@ -157,7 +163,13 @@ def test_every_grouped_menu_choice_has_a_translation(filename):
     resource = json.loads((root / filename).read_text())
     steps = resource["options"]["step"]
     expected = {
-        "grid_settings": {"grid", "eltariff", "demand_settings", "menu"},
+        "grid_settings": {
+            "grid",
+            "eltariff",
+            "eltariff_saved",
+            "demand_settings",
+            "menu",
+        },
         "demand_settings": {"hourly_import", "demand_tariff", "grid_settings"},
     }
     for name, choices in expected.items():

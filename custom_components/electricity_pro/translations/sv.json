@@ -128,6 +128,17 @@
         "invalid": "Ogiltigt eller tvetydigt prisunderlag",
         "vat_missing": "Belopp inklusive moms saknas; moms antas inte"
       }
+    },
+    "eltariff_import_status": {
+      "options": {
+        "ready": "Prisunderlaget kan sparas efter bekräftelse",
+        "unsupported": "Komplett prisunderlag som stöds saknas",
+        "saved": "Prisperioden är sparad; beräkningen är oförändrad",
+        "duplicate": "Samma prisunderlag är redan sparat; ingen ny period skapades",
+        "stored": "Sparade prisperioder; används ännu inte i beräkningen",
+        "empty": "Inga sparade prisperioder",
+        "invalid": "Det sparade underlaget kunde inte läsas; inget har skrivits över"
+      }
     }
   },
   "config": {
@@ -641,7 +652,8 @@
           "grid": "Nätavgifter",
           "demand_settings": "Effektavgift",
           "menu": "Tillbaka till konfigurationen",
-          "eltariff": "Förhandsgranska nättariff (Eltariff)"
+          "eltariff": "Förhandsgranska nättariff (Eltariff)",
+          "eltariff_saved": "Sparade Eltariff-priser"
         }
       },
       "demand_settings": {
@@ -957,7 +969,7 @@
       },
       "eltariff": {
         "title": "Förhandsgranska nättariff (Eltariff)",
-        "description": "Hämta offentlig tariffinformation för Göteborg, Halmstad eller Falu. Förhandsgranskningen sparar inga priser och ändrar inte dina kostnader. Manuella nätinställningar används fortfarande.",
+        "description": "Hämta offentlig tariffinformation för Göteborg, Halmstad eller Falu. Välj ett avtal och granska priserna. Ett separat bekräftelseval krävs för att spara prisunderlag. Beräkningen ändras inte.",
         "data": {
           "operator": "Nätbolag"
         }
@@ -971,7 +983,7 @@
       },
       "eltariff_preview": {
         "title": "Förhandsgranskning av nättariff",
-        "description": "Skrivskyddade uppgifter som hämtats för detta besök. Kända belopp inkluderar moms. Månadsbeloppet för fast avgift är ungefärligt när det avrundas för visning; priser per kWh behåller sin precision. P1Y betyder per år och P1M per månad. Giltigheten slutar före angivet slutdatum. Effektavgifter, dynamiska priser och andra utelämnade komponenter beräknas inte. Bekräfta för att återgå till Elnät utan att spara.",
+        "description": "Granska beloppen inklusive moms och jämför med de manuella avgifterna. P1Y betyder per år och P1M per månad. Månadsbeloppet visas avrundat; priser per kWh behåller sin precision. Giltigheten slutar före angivet slutdatum. Effektavgifter och dynamiska priser ingår inte. Kryssa uttryckligen i rutan för att spara ett prisunderlag för senare användning. Beräkningen använder fortfarande manuella avgifter. Utan markering återgår du utan att spara.",
         "data": {
           "tariff": "Tariff och produkt",
           "validity": "Giltighet och tariffens tidszon",
@@ -983,7 +995,26 @@
           "tax_status": "Energiskatt: underlag",
           "tax_amount": "Energiskatt (SEK/kWh)",
           "excluded_components": "Tariffkomponenter utanför förhandsgranskningen",
-          "evaluated_on": "Prisdatum i tariffens tidszon"
+          "evaluated_on": "Prisdatum i tariffens tidszon",
+          "manual_fixed_grid_fee_monthly": "Manuell fast nätavgift (SEK/månad)",
+          "manual_grid_fee_per_kwh": "Manuellt överföringspris/lågpris (SEK/kWh)",
+          "manual_grid_fee_high_per_kwh": "Manuellt överföringspris, högperiod (SEK/kWh)",
+          "manual_energy_tax_per_kwh": "Manuell energiskatt (SEK/kWh)",
+          "import_status": "Sparande av prisunderlag",
+          "price_validity": "Prisunderlagets giltighet",
+          "save_prices": "Bekräfta att spara dessa priser; de används ännu inte i beräkningen"
+        }
+      },
+      "eltariff_saved": {
+        "title": "Sparade Eltariff-priser",
+        "description": "Detta är sparade prisperioder för senare användning, inte aktiva priser i kostnadsberäkningen. Manuella avgifter är oförändrade. Tider visas i tariffens lokala tidszon. Sluttiden ingår inte. Bekräfta för att återgå till Elnät.",
+        "data": {
+          "import_status": "Sparstatus",
+          "period_count": "Antal sparade prisperioder",
+          "periods": "Sparade perioder och avtal",
+          "stored_fixed": "Senast sparad fast nätavgift (SEK/månad, ca)",
+          "stored_transfer": "Senast sparat överföringspris (SEK/kWh)",
+          "stored_tax": "Senast sparad energiskatt (SEK/kWh)"
         }
       }
     },
@@ -1030,7 +1061,10 @@
       "eltariff_unsupported_version": "Denna API-version stöds inte av förhandsgranskningen.",
       "eltariff_no_tariffs": "Inga aktuella konsumtionstariffer för nätbolaget hittades.",
       "eltariff_invalid_operator": "Välj ett av nätbolagen i listan.",
-      "eltariff_expired": "Tariffen gäller inte längre. Öppna förhandsgranskningen igen för att hämta aktuella tariffer."
+      "eltariff_expired": "Tariffen gäller inte längre. Öppna förhandsgranskningen igen för att hämta aktuella tariffer.",
+      "eltariff_storage_invalid": "Sparat prisunderlag är oläsbart eller ogiltigt och har inte skrivits över.",
+      "eltariff_storage_failed": "Sparandet kunde inte bekräftas. Tidigare sparat underlag och manuella avgifter är oförändrade. Försök igen.",
+      "eltariff_import_invalid": "Prisunderlaget kan inte sparas. Kontrollera giltighet och komplett underlag och hämta priserna på nytt."
     }
   },
   "entity": {

@@ -448,9 +448,35 @@ a local date change to fetch a fresh preview. Demand charges and dynamic price
 curves are outside this preview; additional applicable components are counted
 without calculating them (an unknown count is shown as a dash).
 
-**This does not import or apply prices.** Returning or canceling keeps manual
-grid settings, demand settings, accounting, entities and history unchanged.
-Automatic price updates and dated price application remain separate work.
+### Confirmed import for later use
+
+When all three supported base charges are known, the preview offers an unchecked
+**Confirm saving these prices** box. Compare the displayed manual charges,
+review the price validity and explicitly check it to save. Without confirmation,
+returning or canceling writes no import. Unsupported or incomplete price evidence
+cannot be saved. Only current tariffs can be selected in this first step.
+
+Saved evidence retains exact net/gross component amounts, original annual/monthly
+units, operator/product/tariff IDs, API version, timezone, retrieval/confirmation
+times and component validity. Its constant-price window ends at the earliest
+tariff/component boundary, including the start of a future price component.
+Repeated identical evidence keeps its first confirmation/start and writes no
+new period. A changed price/contract closes an overlapping previous saved period
+at the new confirmation time; expired periods and gaps are retained.
+
+**Saved periods are not active prices.** Manual grid/demand settings, accounting,
+entities and existing statistics formats remain unchanged. Actual price
+application and periodization of fixed fees require a separate implementation
+and confirmation; recording evidence does not authorize retroactive charges.
+
+Under **Grid → Saved Eltariff prices**, inspect retained periods in tariff-local
+time and the latest saved amounts, also after reload/restart without API access.
+This separate per-entry Store is written atomically only on a new explicit
+confirmation, with no background polling or Recorder publication. Failed writes
+are not acknowledged; unreadable/unsupported history is not replaced with an
+empty history. The initial limit is 120 periods; reaching it rejects new imports
+without deleting earlier evidence. Automatic updates and future-tariff selection
+remain separate work.
 
 ### Manual charges
 
