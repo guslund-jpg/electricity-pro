@@ -73,6 +73,7 @@ async def start_options(hass, profile="custom", **data):
         "grid",
         "energy_flows",
         "hourly_import",
+        "demand_tariff",
         "insights",
         "overview",
     ]

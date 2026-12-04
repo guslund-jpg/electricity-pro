@@ -151,6 +151,8 @@ Paths are relative to `custom_components/electricity_pro/`.
 | `hourly_import_settings.py` | Confirmed source binding settings shared by options and runtime without importing the UI into collection |
 | `hourly_import_history.py` | Bounded UTC hour archive, source epochs and indivisible archive/calculator checkpoint codec |
 | `hourly_import_storage.py` | Independent atomic Store, acknowledged revisions, five-minute write coalescing and collection lifecycle |
+| `demand_tariff.py` | Pure fixed-normal-time daily peak selection, monthly price/VAT periods and provisional demand results |
+| `demand_tariff_config.py` | Opt-in tariff settings and read-only previews from confirmed, committed hour snapshots |
 | `directional_flow_tracker.py` | Directional counters, source scope, transient measured/derived values and compatibility diagnostics |
 | `export_tracker.py` | Export observation, booking, histories, acknowledged publications and paused checkpoint ownership |
 | `export_observation.py`, `export_compensation.py` | Accepted export intervals, effective saved-price selection and pure signed compensation arithmetic |
@@ -223,9 +225,29 @@ to reconstruct a missed grid-operator billing interval.
 No helpers/exclusions are installed automatically. Tests exercise real atomic
 Store files, source/entry lifecycle, fault injection and local SQLite Recorder
 writes with synthetic reports; they do not certify live hardware. No new HA
-entities, tariff calculation or cost contribution are activated. Existing cost
-checkpoints and accounting remain unchanged; tariff settings, peak selection
-and display remain follow-ups.
+entities or cost contributions are activated. Existing cost checkpoints and
+accounting remain unchanged.
+
+The separate demand preview reads an immutable `CommittedImportSnapshot` from
+one successful Store write (or validated load), never the mutable calculator
+checkpoint. A pending binding/epoch change cannot be confirmed until persisted.
+Tariff settings explicitly bind that source/epoch; later source changes require
+confirmation and cannot silently mix archives. Reading the preview schedules no
+saves or entity publications. The hourly Store's serialized format is unchanged.
+
+`demand_tariff.py` selects at most one hour per fixed UTC+1 day, then the three
+highest daily peaks, breaking equal peaks by earliest hour. Ranking and averaging
+retain Decimal precision; only the displayed monetary result uses the existing
+currency rounding. Known zero is distinct from missing data. Fewer than three
+days produces no amount; otherwise elapsed-hour coverage and interpolation
+counts qualify the provisional result. The fixed-normal-time month boundary is
+an explicit initial profile assumption awaiting operator billing comparison.
+
+Monthly price/VAT periods and the confirmed scope live in config-entry options,
+separate from hourly measurements and existing cost accounting. Current/future
+periods are editable; closed past periods are retained unchanged. The options
+screen is the only result display in this step: no new entities, automatic
+settings, invoice override or contribution to monetary totals is introduced.
 
 ## Lifecycle and persistence
 

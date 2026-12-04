@@ -35,6 +35,14 @@ from custom_components.electricity_pro.hourly_import_history import (
     ImportBlockRecord,
     MAX_BLOCKS,
 )
+from custom_components.electricity_pro.demand_tariff import (
+    DEMAND_ENABLED,
+    DEMAND_PERIODS,
+    DEMAND_SCOPE,
+    DemandScope,
+    DemandTariffPeriod,
+)
+from custom_components.electricity_pro.demand_tariff_config import demand_preview
 
 SETTINGS = {
     HOURLY_IMPORT_ENTITY: ENTITY,
@@ -260,9 +268,12 @@ async def test_reports_during_write_do_not_acknowledge_a_newer_revision(hass, fr
             await writer
         assert collection.dirty
         assert (await disk(hass))["calculator"]["previous"]["meter_kwh"] == "101"
+        assert collection.committed.revision == (await disk(hass))["revision"]
+        assert collection.committed.revision < collection.history.revision
         await collection.async_flush()
         assert not collection.dirty
         assert (await disk(hass))["calculator"]["previous"]["meter_kwh"] == "102"
+        assert collection.committed.revision == collection.history.revision
     finally:
         release.set()
         await collection.async_stop()
@@ -481,3 +492,50 @@ async def test_full_archive_has_a_bounded_real_write_size(hass, freezer, writes)
         assert len(writes) == before + 1
     finally:
         await collection.async_stop()
+
+
+async def test_three_day_estimate_survives_real_store_restore_without_preview_writes(
+    hass, freezer, writes
+):
+    first = START - timedelta(days=2)
+    freezer.move_to(first - timedelta(seconds=2))
+    collection = await start(hass)
+    counter = 100
+    try:
+        for day, peak in enumerate((8, 7, 6)):
+            boundary = first + timedelta(days=day)
+            for when in (boundary - timedelta(seconds=1), boundary):
+                await at(hass, freezer, (when - START).total_seconds(), counter)
+            counter += peak
+            for when in (
+                boundary + timedelta(hours=1, seconds=-1),
+                boundary + timedelta(hours=1),
+            ):
+                await at(hass, freezer, (when - START).total_seconds(), counter)
+        snapshot = collection.committed
+        values = {
+            DEMAND_ENABLED: True,
+            DEMAND_SCOPE: DemandScope(
+                snapshot.binding.source, snapshot.epoch
+            ).as_dict(),
+            DEMAND_PERIODS: [
+                DemandTariffPeriod(
+                    START.date().replace(day=1), Decimal(49), True, Decimal(25)
+                ).as_dict()
+            ],
+        }
+        result = demand_preview(collection, values)
+        assert result.displayed_amount == "343.00"
+        assert len(result.peaks) == 3
+        count = len(writes)
+        for _ in range(20):
+            assert demand_preview(collection, values) == result
+        assert len(writes) == count
+    finally:
+        await collection.async_stop()
+    restored = await start(hass)
+    try:
+        assert demand_preview(restored, values) == result
+        assert len(writes) == count
+    finally:
+        await restored.async_stop()

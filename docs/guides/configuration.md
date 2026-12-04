@@ -40,7 +40,8 @@ current/voltage inputs, an energy-period override and optional external monthly
 peak-hour readings.
 
 The Configure menu offers Measurements, Market prices (Nord Pool), Electricity
-supplier, Grid charges, Production and export, Hourly grid import, Usage insights,
+supplier, Grid charges, Production and export, Hourly grid import, Demand charge
+estimate, Usage insights,
 and Overview. Saving a
 section applies its own edits. The remaining settings retain the existing
 measurement, market, supplier, grid and optional-source bindings.
@@ -64,8 +65,44 @@ The independent HA storage file retains up to 90 days / 2,160 closed UTC hours.
 Routine changes save every five minutes; known hour boundaries and orderly
 shutdown save promptly. A hard crash can lose unsaved boundaries and leave gaps.
 Disabling collection preserves saved hours; changing or re-enabling a source
-starts a new measurement scope. No demand-charge estimates or new dashboard
-entities are provided yet.
+starts a new measurement scope. No new dashboard entities are provided.
+
+## Optional demand charge estimate
+
+On `main`, **Configure → Demand charge estimate** (**Effektavgiftsestimat**)
+offers a separate, off-by-default tariff preview. First configure Hourly grid
+import; then confirm the current source, enter the monthly price in SEK/kW,
+its VAT treatment/rate and its first applicable month (`YYYY-MM`). Zero is a
+valid price. Saving changes only this section. Disable the estimate to retain
+the saved tariff periods and hour archive without calculating an amount.
+
+The first model uses all hours: choose the highest completed hour on each day,
+then average the three highest daily peaks. Two peaks from the same day cannot
+both count. Only hours acknowledged by successful storage writes are used.
+Missing hours stay missing; fewer than three observed days gives no monetary
+amount. Three observed zero peaks can give zero. Coverage counts and boundary
+interpolation counts accompany the result; even full coverage so far is an
+estimate, not a final bill. Save and reopen the section to refresh the preview.
+
+For example, daily peaks of 8, 7 and 6 kW average 7 kW. At 49 SEK/kW including
+VAT, the estimate is **343.00 SEK**. VAT is added only when the entered price
+excludes it. Current-month corrections and future price periods are supported;
+closed historical price periods cannot be changed. Future prices do not reprice
+earlier months. A source change requires explicit confirmation and never mixes
+the new source's hours with the previous measurement scope.
+
+This model is informed by Göteborg Energi's ordinary villa tariff: three peaks
+on distinct days and prices of 49 SEK/kW in 2026 or 53 in 2027, including 25% VAT.
+See the operator's [price list](https://www.goteborgenergi.se/privat/elnat/elnatspriser)
+and [normal-time explanation](https://www.goteborgenergi.se/privat/elnat/effekt).
+Days use fixed normal time (UTC+1) throughout the year. The initial model also
+uses that clock for month boundaries; summer billing-month assignment still
+needs comparison with the operator's records. It does not implement the
+operator's optional time-of-use tariff or retrieve billing data from its API.
+
+The preview adds no sensors, dashboard cards or Recorder writes and does not
+contribute to existing daily/monthly costs. Invoice reconciliation and adding
+the estimate exactly once to cost totals remain separate follow-up work.
 
 ## Market prices screen
 

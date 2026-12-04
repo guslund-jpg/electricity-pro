@@ -111,6 +111,16 @@ class ImportBlockRecord:
         )
 
 
+@dataclass(frozen=True, slots=True)
+class CommittedImportSnapshot:
+    """Immutable archive/binding from one successful write or validated load."""
+
+    binding: ImportBinding
+    epoch: int
+    revision: int
+    blocks: tuple[ImportBlockRecord, ...]
+
+
 class HourlyImportHistory:
     """One revision owns both the archive and the pending calculator state."""
 

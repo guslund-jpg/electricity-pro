@@ -178,6 +178,19 @@
         "grid_schedule": "Valid high/low rates and schedule",
         "insight_settings": "Valid method, price limits and percentile"
       }
+    },
+    "demand_status": {
+      "options": {
+        "disabled": "Disabled",
+        "source_not_ready": "Select and enable hourly import first",
+        "source_changed": "Source changed; confirm the new source",
+        "storage_paused": "Hourly-import storage is paused",
+        "invalid_settings": "Invalid saved tariff settings or hour data",
+        "no_price": "No price is valid for this month",
+        "insufficient_days": "Waiting for three observed tariff days",
+        "partial": "Preliminary estimate with gaps in hour coverage",
+        "covered_so_far": "Preliminary estimate; completed hours covered so far"
+      }
     }
   },
   "config": {
@@ -735,7 +748,8 @@
           "energy_flows": "Production and export",
           "insights": "Usage insights",
           "overview": "Configuration overview",
-          "hourly_import": "Hourly grid import"
+          "hourly_import": "Hourly grid import",
+          "demand_tariff": "Demand-charge estimate"
         }
       },
       "tibber_markup_estimate": {
@@ -961,6 +975,31 @@
           "hourly_import_timestamp_attribute": "Leave blank to use HA report time. Otherwise select an attribute with an aware timestamp accompanying each actual energy report.",
           "confirm_lifetime_import": "Confirm the source meaning each time you save. Changing or disabling the source breaks continuity and preserves completed blocks."
         }
+      },
+      "demand_tariff": {
+        "title": "Demand-charge estimate",
+        "description": "Model: hourly mean, at most one peak per day and the mean of three daily peaks per month. All hours use fixed normal time (UTC+01:00), including summer. Only confirmed saved hour blocks from the selected source are used. Known zeros count; gaps are not filled. Fewer than three peak days gives no amount. The summary uses saved settings: save and reopen to refresh it. The amount is not yet included in cost totals. Summer billing-month boundaries still need verification against grid-operator records.",
+        "data": {
+          "demand_tariff_enabled": "Enable demand-charge estimate",
+          "demand_price_per_kw": "Demand price (SEK/kW per month)",
+          "demand_vat_included": "The price includes VAT",
+          "demand_vat_rate": "VAT rate (%)",
+          "demand_valid_from": "Valid from month (YYYY-MM)",
+          "confirm_demand_source": "I confirm the selected hourly-import source is for this installation",
+          "demand_preview_status": "Saved estimate status",
+          "demand_preview_source": "Confirmed hourly-import source",
+          "demand_preview_days": "Observed peak days / required days",
+          "demand_preview_hours": "Covered completed hours / expected hours",
+          "demand_preview_interpolated": "Hours with interpolated boundaries",
+          "demand_preview_peaks": "Selected peaks (normal time, UTC+01:00)",
+          "demand_preview_mean": "Mean of the three peaks",
+          "demand_preview_amount": "Demand-charge estimate including VAT"
+        },
+        "data_description": {
+          "demand_price_per_kw": "Zero means a known zero charge. Enter the price from your grid agreement.",
+          "demand_valid_from": "New or changed prices start this month or a future month. Earlier periods are retained.",
+          "confirm_demand_source": "Earlier meter epochs are not automatically combined after source changes."
+        }
       }
     },
     "error": {
@@ -991,7 +1030,15 @@
       "hourly_import_not_import": "This source is already configured for another energy flow. Select a lifetime grid-import counter.",
       "hourly_import_source_unavailable": "A new source must have an available energy reading before it can be selected.",
       "hourly_import_invalid_source": "Select a lifetime energy counter in Wh or kWh.",
-      "hourly_import_confirmation_required": "Confirm that the sensor measures lifetime active grid import."
+      "hourly_import_confirmation_required": "Confirm that the sensor measures lifetime active grid import.",
+      "invalid_demand_price": "Enter a finite price of zero or more.",
+      "invalid_demand_vat": "Enter a finite VAT percentage from 0 to 100.",
+      "invalid_demand_month": "Enter a month as YYYY-MM.",
+      "closed_demand_period": "Keep closed price periods; enter this month or a future month for a new price.",
+      "demand_hourly_source_required": "First select and enable a confirmed lifetime-import source under Hourly grid import. Wait until its binding is saved.",
+      "demand_source_confirmation_required": "Confirm the hourly-import source for this installation.",
+      "invalid_demand_settings": "Saved demand price periods are invalid; they were not overwritten.",
+      "demand_source_changed": "The hourly-import source changed while this form was open. Review it and confirm again."
     }
   },
   "exceptions": {

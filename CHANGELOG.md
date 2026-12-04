@@ -9,7 +9,6 @@
 - Add an internal, reader-independent lifetime-import hour-block calculator
   with bounded boundary interpolation, explicit gaps and restartable state.
   Quarter-hour spot pricing remains separate from hourly import measurement.
-  Demand-charge configuration, calculation and display remain follow-up work.
   (#165, #546)
 - Add an optional HA import-report adapter with scoped listeners, unchanged-value
   freshness, startup/reconnection confirmation and a 60-second age limit.
@@ -20,6 +19,11 @@
   checkpoint routine changes every five minutes and save known hour boundaries
   promptly. Source changes break continuity while retaining completed hours;
   existing cost accounting and Recorder entities remain unchanged. (#165)
+- Add opt-in demand tariff settings and a saved-data preview in English and
+  Swedish. Select the three highest daily hour peaks from one confirmed source
+  scope, apply monthly price/VAT periods and report incomplete coverage. This
+  first model uses fixed UTC+1 days and months, pending comparison with operator
+  billing records. It adds no entities or amounts to existing cost totals. (#165)
 
 ## [1.8.2] - 2026-12-03
 
