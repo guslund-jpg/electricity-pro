@@ -106,6 +106,19 @@
         "grid_schedule": "Giltiga hög-/lågavgifter och tidsplan",
         "insight_settings": "Giltig metod, prisgränser och percentil"
       }
+    },
+    "demand_status": {
+      "options": {
+        "disabled": "Avstängt",
+        "source_not_ready": "Välj och aktivera timvis nätimport först",
+        "source_changed": "Källan har ändrats; bekräfta den nya källan",
+        "storage_paused": "Lagringen av timvis nätimport är pausad",
+        "invalid_settings": "Ogiltiga sparade tariffinställningar eller timdata",
+        "no_price": "Giltigt pris saknas för denna månad",
+        "insufficient_days": "Väntar på tre observerade tariffdygn",
+        "partial": "Preliminärt estimat med luckor i timtäckningen",
+        "covered_so_far": "Preliminärt estimat; avslutade timmar täcks hittills"
+      }
     }
   },
   "config": {
@@ -610,7 +623,8 @@
           "energy_flows": "Produktion och export",
           "insights": "Användarpreferenser för el",
           "overview": "Översikt",
-          "hourly_import": "Timvis nätimport"
+          "hourly_import": "Timvis nätimport",
+          "demand_tariff": "Effektavgiftsestimat"
         }
       },
       "grid": {
@@ -889,6 +903,31 @@
           "hourly_import_timestamp_attribute": "Lämna tomt för HA:s rapporttid. Ange annars ett attribut med tidszonsangiven tidsstämpel som följer varje verklig energirapport.",
           "confirm_lifetime_import": "Bekräfta källans innebörd varje gång du sparar. Byte eller avstängning bryter kontinuiteten och behåller avslutade block."
         }
+      },
+      "demand_tariff": {
+        "title": "Effektavgiftsestimat",
+        "description": "Modell: timmedelvärde, högst en topp per dygn och medelvärdet av tre dygnstoppar per månad. Alla timmar räknas i fast normaltid (UTC+01:00), även under sommaren. Underlaget är bekräftat sparade timblock från vald källa. Nollvärden räknas; luckor fylls inte. Färre än tre toppdygn ger inget belopp. Sammanfattningen visar sparade inställningar: spara och öppna igen för att uppdatera den. Beloppet räknas ännu inte in i kostnadstotalerna. Sommarens månadsgräns behöver verifieras mot nätbolagets mätdata.",
+        "data": {
+          "demand_tariff_enabled": "Aktivera effektavgiftsestimat",
+          "demand_price_per_kw": "Effektpris (SEK/kW och månad)",
+          "demand_vat_included": "Priset inkluderar moms",
+          "demand_vat_rate": "Momssats (%)",
+          "demand_valid_from": "Gäller från månad (ÅÅÅÅ-MM)",
+          "confirm_demand_source": "Jag bekräftar att den valda källan för timvis nätimport gäller denna anläggning",
+          "demand_preview_status": "Status för sparat estimat",
+          "demand_preview_source": "Bekräftad källa för timvis nätimport",
+          "demand_preview_days": "Observerade toppdygn / antal som krävs",
+          "demand_preview_hours": "Täckta avslutade timmar / förväntade timmar",
+          "demand_preview_interpolated": "Timmar med interpolerade gränser",
+          "demand_preview_peaks": "Valda toppar (normaltid, UTC+01:00)",
+          "demand_preview_mean": "Medelvärde av de tre topparna",
+          "demand_preview_amount": "Uppskattad effektavgift inklusive moms"
+        },
+        "data_description": {
+          "demand_price_per_kw": "Noll betyder en känd nollavgift. Ange priset enligt ditt nätavtal.",
+          "demand_valid_from": "Nya eller ändrade priser gäller från denna eller en framtida månad. Tidigare perioder behålls.",
+          "confirm_demand_source": "Äldre mätarepoker blandas inte automatiskt in efter källbyte."
+        }
       }
     },
     "error": {
@@ -919,7 +958,15 @@
       "hourly_import_not_import": "Källan är redan vald för ett annat energiflöde. Välj en mätare för ackumulerad nätimport.",
       "hourly_import_source_unavailable": "En ny källa måste ha ett tillgängligt energivärde innan den kan väljas.",
       "hourly_import_invalid_source": "Välj en ackumulerad energimätare i Wh eller kWh.",
-      "hourly_import_confirmation_required": "Bekräfta att sensorn mäter aktiv nätimport under mätarens livstid."
+      "hourly_import_confirmation_required": "Bekräfta att sensorn mäter aktiv nätimport under mätarens livstid.",
+      "invalid_demand_price": "Ange ett ändligt pris som är noll eller högre.",
+      "invalid_demand_vat": "Ange en ändlig momssats mellan 0 och 100 procent.",
+      "invalid_demand_month": "Ange en månad som ÅÅÅÅ-MM.",
+      "closed_demand_period": "Behåll avslutade prisperioder. Ange denna eller en framtida månad för ett nytt pris.",
+      "demand_hourly_source_required": "Välj och aktivera först en bekräftad livstidsimportkälla under Timvis nätimport. Vänta tills källvalet har sparats.",
+      "demand_source_confirmation_required": "Bekräfta källan för timvis nätimport för denna anläggning.",
+      "invalid_demand_settings": "Sparade effektprisperioder är ogiltiga och har inte skrivits över.",
+      "demand_source_changed": "Källan för timvis nätimport ändrades medan formuläret var öppet. Granska den och bekräfta på nytt."
     }
   },
   "entity": {

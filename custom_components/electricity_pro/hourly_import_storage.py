@@ -17,7 +17,11 @@ from homeassistant.util import dt as dt_util
 from .const import DOMAIN
 from .hourly_import import ImportReading
 from .hourly_import_settings import HourlyImportSettings
-from .hourly_import_history import HourlyImportHistory, ImportBinding
+from .hourly_import_history import (
+    CommittedImportSnapshot,
+    HourlyImportHistory,
+    ImportBinding,
+)
 from .hourly_import_source import HourlyImportSource, import_source_identity
 
 _LOGGER = logging.getLogger(__name__)
@@ -52,6 +56,8 @@ class HourlyImportCollection:
         self._settings: HourlyImportSettings | None = None
         self._store: _HourlyStore | None = None
         self._history: HourlyImportHistory | None = None
+        self._committed: CommittedImportSnapshot | None = None
+        self._writing: CommittedImportSnapshot | None = None
         self._source: HourlyImportSource | None = None
         self._pending: CALLBACK_TYPE | None = None
         self._shutdown: CALLBACK_TYPE | None = None
@@ -64,6 +70,10 @@ class HourlyImportCollection:
     def history(self) -> HourlyImportHistory | None:
         """Working state may include changes not yet confirmed on disk."""
         return self._history
+
+    @property
+    def committed(self) -> CommittedImportSnapshot | None:
+        return None if self.paused else self._committed
 
     @property
     def source(self) -> HourlyImportSource | None:
@@ -101,6 +111,12 @@ class HourlyImportCollection:
             else:
                 self._history = HourlyImportHistory.from_dict(data, now=now)
                 self.saved_revision = data["revision"]
+                self._committed = CommittedImportSnapshot(
+                    self._history.binding,
+                    self._history.epoch,
+                    self.saved_revision,
+                    self._history.blocks,
+                )
                 self._history.bind(binding, now)
         except (
             HomeAssistantError,
@@ -185,6 +201,8 @@ class HourlyImportCollection:
     @callback
     def _saved(self, data: dict[str, Any]) -> None:
         self.saved_revision = max(self.saved_revision, data["revision"])
+        if self._writing is not None and self._writing.revision == data["revision"]:
+            self._committed = self._writing
 
     async def async_flush(self) -> None:
         async with self._lock:
@@ -199,6 +217,12 @@ class HourlyImportCollection:
             # Build detached plain data on the event loop; Store serializes and
             # writes this immutable snapshot in its executor, never live state.
             snapshot = self._history.as_dict()
+            self._writing = CommittedImportSnapshot(
+                self._history.binding,
+                self._history.epoch,
+                self._history.revision,
+                self._history.blocks,
+            )
             await self._store.async_save(snapshot)
             if self.dirty:
                 self._schedule()

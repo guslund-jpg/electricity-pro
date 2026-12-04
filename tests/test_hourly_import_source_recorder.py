@@ -4,6 +4,7 @@ import asyncio
 from collections import Counter
 from contextlib import asynccontextmanager
 from datetime import timedelta
+from decimal import Decimal
 
 import pytest
 from homeassistant.helpers import frame
@@ -22,6 +23,12 @@ from custom_components.electricity_pro.hourly_import_storage import (
     HourlyImportCollection,
 )
 from tests.test_hourly_import_source import ENTITY, START
+from custom_components.electricity_pro.demand_tariff_config import demand_preview
+from custom_components.electricity_pro.demand_tariff import (
+    DemandScope,
+    DemandTariffPeriod,
+    tariff_month,
+)
 
 
 @pytest.fixture(autouse=True)
@@ -109,6 +116,27 @@ async def test_persistent_collection_adds_no_recorder_dml(
                     await collection.async_start()
                 for seconds in range(1, 121):
                     await send(hass, freezer, seconds)
+                    if enabled:
+                        snapshot = collection.committed
+                        if snapshot is not None:
+                            result = demand_preview(
+                                collection,
+                                {
+                                    "demand_tariff_enabled": True,
+                                    "demand_tariff_scope": DemandScope(
+                                        snapshot.binding.source, snapshot.epoch
+                                    ).as_dict(),
+                                    "demand_tariff_periods": [
+                                        DemandTariffPeriod(
+                                            tariff_month(START),
+                                            Decimal(49),
+                                            True,
+                                            Decimal(25),
+                                        ).as_dict()
+                                    ],
+                                },
+                            )
+                            assert result.gross_amount is None
                 await async_wait_recording_done(hass)
                 assert await hass.async_add_executor_job(
                     recorded_source_rows, hass
