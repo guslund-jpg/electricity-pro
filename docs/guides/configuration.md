@@ -428,6 +428,32 @@ then not added to the live value, preventing double counting.
 
 ## Grid-tariff fees
 
+### Public tariff preview (Eltariff)
+
+Under **Configure → Grid → Preview grid tariff (Eltariff)**, select Göteborg
+Energi Nät, Halmstads Energi och Miljö Nät or Falu Elnät, then your current
+consumption tariff. Match its product and fuse size to your agreement.
+Only these three reviewed public endpoints are offered in this first step.
+
+The read-only preview shows known VAT-inclusive transfer and energy-tax rates,
+the fixed fee as published, its monthly equivalent and tariff validity/timezone.
+Annual (`P1Y`) fixed fees are divided by twelve; monthly (`P1M`) fees are not.
+The displayed monthly equivalent is rounded to cents; per-kWh prices retain
+their precision. Known zero is an amount; missing prices, unspecified VAT,
+unsupported units/schedules and invalid data are marked explicitly.
+
+Requests run only after selecting an operator, with no background polling.
+Future, expired, export and other operators' tariffs are excluded. Reopen after
+a local date change to fetch a fresh preview. Demand charges and dynamic price
+curves are outside this preview; additional applicable components are counted
+without calculating them (an unknown count is shown as a dash).
+
+**This does not import or apply prices.** Returning or canceling keeps manual
+grid settings, demand settings, accounting, entities and history unchanged.
+Automatic price updates and dated price application remain separate work.
+
+### Manual charges
+
 The grid-fee fields model variable charges per consumed kWh, including VAT.
 Use the single grid fee when the rate is constant. If the grid operator uses a
 weekday high/low tariff, use the ordinary grid fee as the low-period rate and

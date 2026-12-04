@@ -1,0 +1,147 @@
+{
+  "source": "https://api.goteborgenergi.cloud/gridtariff/v0",
+  "retrieved_on": "2026-12-04",
+  "info": {
+    "name": "Grid Tariff API",
+    "apiVersion": "0.3.2",
+    "implementationVersion": "0.5.1",
+    "tariffDataLastUpdated": "2026-10-19T16:08:31+00:00",
+    "operator": "Göteborg Energi Nät AB",
+    "timeZone": "Europe/Stockholm",
+    "identityProviderUrl": ""
+  },
+  "response": {
+    "tariffs": [
+      {
+        "id": "2d3d3e89-9fb0-4db4-be93-806a0e891fe8",
+        "name": "Småhus och företag, Max 63A",
+        "published": "2025-12-03T12:00:00+01:00",
+        "validPeriod": {
+          "fromIncluding": "2026-01-01",
+          "toExcluding": "2027-01-01"
+        },
+        "timeZone": "Europe/Stockholm",
+        "companyName": "Göteborg Energi Nät AB",
+        "companyOrgNo": "556379-2729",
+        "product": "GNM63",
+        "direction": "consumption",
+        "billingPeriod": "P1M",
+        "fixedPrice": {
+          "id": "7b9a907e-8c6a-4c70-91a1-5a5600c94c41",
+          "name": "Fast pris",
+          "costFunction": "sum(price(c))",
+          "components": [
+            {
+              "id": "88d8f0c3-d87e-494e-b5dd-4eb74dbfc23c",
+              "name": "Fast avgift",
+              "type": "public",
+              "reference": "main",
+              "validPeriod": {
+                "fromIncluding": "2026-01-01",
+                "toExcluding": "2027-01-01"
+              },
+              "price": {
+                "priceExVat": 1968,
+                "priceIncVat": 2460,
+                "currency": "SEK"
+              },
+              "pricedPeriod": "P1Y"
+            }
+          ]
+        },
+        "energyPrice": {
+          "id": "c437774d-2cdf-43a0-ae87-8e7d03d9c885",
+          "name": "Energipris",
+          "costFunction": "sum(energy(c)*price(c))",
+          "components": [
+            {
+              "id": "3cbd0f64-4cf7-424f-8ba7-808f66b9379e",
+              "name": "Elöverföringsavgift",
+              "type": "fixed",
+              "reference": "main",
+              "validPeriod": {
+                "fromIncluding": "2026-01-01",
+                "toExcluding": "2027-01-01"
+              },
+              "price": {
+                "priceExVat": 0.184,
+                "priceIncVat": 0.23,
+                "currency": "SEK"
+              },
+              "unit": "kWh",
+              "spotPriceSettings": null,
+              "recurringPeriods": null
+            },
+            {
+              "id": "7ddd6929-e035-42d7-8a22-81221f2340fb",
+              "name": "Energiskatt",
+              "type": "fixed",
+              "reference": "tax",
+              "validPeriod": {
+                "fromIncluding": "2026-01-01",
+                "toExcluding": "2027-01-01"
+              },
+              "price": {
+                "priceExVat": 0.36,
+                "priceIncVat": 0.45,
+                "currency": "SEK"
+              },
+              "unit": "kWh",
+              "spotPriceSettings": null,
+              "recurringPeriods": null
+            }
+          ]
+        },
+        "powerPrice": {
+          "id": "d8899b8a-4daf-47d7-a7cc-d7eabfa3b743",
+          "name": "Effektpris",
+          "costFunction": "sum(peak(c)*price(c))",
+          "components": [
+            {
+              "id": "3cf91529-6a99-4b44-a3be-6e2eef0928bc",
+              "name": "Effektavgift",
+              "type": "peak",
+              "reference": "main",
+              "validPeriod": {
+                "fromIncluding": "2026-01-01",
+                "toExcluding": "2027-01-01"
+              },
+              "price": {
+                "priceExVat": 39.2,
+                "priceIncVat": 49,
+                "currency": "SEK"
+              },
+              "unit": "kW",
+              "url": null,
+              "peakIdentificationSettings": {
+                "peakFunction": "peak(main)",
+                "peakIdentificationPeriod": "P1D",
+                "peakDuration": "PT1H",
+                "numberOfPeaksForAverageCalculation": 3
+              },
+              "recurringPeriods": [
+                {
+                  "reference": "main",
+                  "frequency": "P1D",
+                  "activePeriods": [
+                    {
+                      "fromIncluding": "00:00:00",
+                      "toExcluding": "00:00:00",
+                      "calendarPatternReferences": {
+                        "include": [
+                          "weekdays",
+                          "weekends"
+                        ],
+                        "exclude": []
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
+  }
+}

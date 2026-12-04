@@ -12,6 +12,10 @@
 
 ### Added
 
+- Add an on-demand Eltariff preview under Grid in English and Swedish for
+  Göteborg, Halmstad and Falu. Show separate VAT-inclusive fixed, transfer and
+  tax rates with explicit missing/unsupported data; normalize annual and monthly
+  fixed fees. Previewing changes no saved prices, accounting or entities. (#165)
 - Add an internal, reader-independent lifetime-import hour-block calculator
   with bounded boundary interpolation, explicit gaps and restartable state.
   Quarter-hour spot pricing remains separate from hourly import measurement.

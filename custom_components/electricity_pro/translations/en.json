@@ -191,6 +191,15 @@
         "partial": "Preliminary estimate with gaps in hour coverage",
         "covered_so_far": "Preliminary estimate; completed hours covered so far"
       }
+    },
+    "eltariff_charge_status": {
+      "options": {
+        "known": "Known amount, including VAT",
+        "missing": "No applicable amount supplied",
+        "unsupported": "This price model or unit is not supported",
+        "invalid": "Invalid or ambiguous price data",
+        "vat_missing": "VAT-inclusive amount missing; VAT is not assumed"
+      }
     }
   },
   "title": "Electricity Pro",
@@ -795,7 +804,8 @@
         "menu_options": {
           "grid": "Grid charges",
           "demand_settings": "Demand charge",
-          "menu": "Back to configuration"
+          "menu": "Back to configuration",
+          "eltariff": "Preview grid tariff (Eltariff)"
         }
       },
       "demand_settings": {
@@ -1017,6 +1027,37 @@
           "demand_valid_from": "New or changed prices start this month or a future month. Earlier periods are retained.",
           "confirm_demand_source": "Earlier meter epochs are not automatically combined after source changes."
         }
+      },
+      "eltariff": {
+        "title": "Preview grid tariff (Eltariff)",
+        "description": "Fetch public tariff information for Göteborg, Halmstad or Falu. This preview does not save prices or change your costs. Manual grid settings remain in use.",
+        "data": {
+          "operator": "Grid operator"
+        }
+      },
+      "eltariff_tariff": {
+        "title": "Choose tariff to preview",
+        "description": "Choose your current consumption contract. Check the product and fuse size against your grid agreement. Future and expired tariffs and export contracts are excluded.",
+        "data": {
+          "tariff_id": "Tariff"
+        }
+      },
+      "eltariff_preview": {
+        "title": "Grid tariff preview",
+        "description": "Read-only information fetched for this visit. Known amounts include VAT. The fixed monthly equivalent is approximate when rounded for display; per-kWh prices retain their precision. P1Y means per year and P1M per month. Validity ends before the displayed end date. Demand charges, dynamic prices and other excluded components are not calculated. Submit to return to Grid without saving.",
+        "data": {
+          "tariff": "Tariff and product",
+          "validity": "Validity and tariff timezone",
+          "fixed_status": "Fixed grid fee: data status",
+          "fixed_amount": "Monthly fixed grid fee equivalent (SEK, approx.)",
+          "fixed_published": "Fixed fee as published",
+          "transfer_status": "Energy transfer: data status",
+          "transfer_amount": "Energy transfer price (SEK/kWh)",
+          "tax_status": "Energy tax: data status",
+          "tax_amount": "Energy tax (SEK/kWh)",
+          "excluded_components": "Tariff components outside this preview",
+          "evaluated_on": "Price date in the tariff timezone"
+        }
       }
     },
     "error": {
@@ -1055,7 +1096,14 @@
       "demand_hourly_source_required": "First select and enable a confirmed lifetime-import source under Grid → Demand charge → Measurements. Wait until the source selection has been saved.",
       "demand_source_confirmation_required": "Confirm the hourly-import source for this installation.",
       "invalid_demand_settings": "Saved demand price periods are invalid; they were not overwritten.",
-      "demand_source_changed": "The hourly-import source changed while this form was open. Review it and confirm again."
+      "demand_source_changed": "The hourly-import source changed while this form was open. Review it and confirm again.",
+      "eltariff_cannot_connect": "The tariff service could not be reached. Retry later; saved prices are unchanged.",
+      "eltariff_authentication": "The public endpoint rejected access. No credentials were sent and no settings changed.",
+      "eltariff_invalid_response": "The tariff response is incomplete or invalid. Saved prices are unchanged.",
+      "eltariff_unsupported_version": "This API version is not supported by the preview.",
+      "eltariff_no_tariffs": "No current consumption tariffs for this operator were found.",
+      "eltariff_invalid_operator": "Choose one of the listed grid operators.",
+      "eltariff_expired": "This tariff is no longer valid. Reopen the preview to fetch current tariffs."
     }
   },
   "exceptions": {
