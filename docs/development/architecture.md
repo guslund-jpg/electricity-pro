@@ -145,7 +145,9 @@ Paths are relative to `custom_components/electricity_pro/`.
 | `forecast_results.py` | Immutable selected forecast results and pure composition of windows, trend and adaptive-price inputs |
 | `nordpool.py`, `workday.py` | HA action adapters for market delivery dates and non-working dates |
 | `energy_flows.py` | Pure protected lifetime counters for independent partial directional totals |
-| `hourly_import.py` | HA-independent lifetime-import hour-block calculation and checkpoint codec; no subscriptions, storage I/O, tariff selection or entities |
+| `import_blocks.py` | Pure shared lifetime-import boundary arithmetic and protections for 15/60-minute UTC intervals |
+| `hourly_import.py` | Hour-block API and original version-1 checkpoint codec, used by the existing collection |
+| `quarter_hour_import.py` | Pure quarter-hour calculation and explicitly identified checkpoint codec; no runtime collection or persistence |
 | `hourly_import_source.py` | HA report adapter with selected-entity listeners, source identity, two-report startup confirmation and freshness validation |
 | `hourly_import_config.py` | Explicit opt-in hour-collection options, source ownership/metadata validation and lifetime-import confirmation |
 | `hourly_import_settings.py` | Confirmed source binding settings shared by options and runtime without importing the UI into collection |
@@ -251,6 +253,55 @@ separate from hourly measurements and existing cost accounting. Current/future
 periods are editable; closed past periods are retained unchanged. The options
 screen is the only result display in this step: no new entities, automatic
 settings, invoice override or contribution to monetary totals is introduced.
+
+### Quarter-hour foundation and storage design (#165)
+
+`QuarterHourImportCalculator` uses the same normalized `ImportReading` contract
+and pure boundary/protection kernel as `HourlyImportCalculator`. Quarter
+boundaries are UTC minutes 00, 15, 30 and 45; imported kWh multiplied by four
+gives mean kW. Decimal precision, the 60-second interpolation limit, known zero,
+gaps, source epochs, high-water protection and replay handling are shared.
+The hour API and its version-1 serialized checkpoint retain their representation.
+Quarter checkpoints explicitly declare `interval_minutes: 15`; hour and quarter
+codecs reject each other's representations.
+
+This is a calculation-only foundation. No HA listener, Store, tariff preview
+or entity activates quarter collection. A later caller should feed both
+calculators the same accepted reports. It must not split an old hour into
+invented quarters or discard a valid hour merely because internal quarter
+boundaries are missing. UTC intervals remain separate from tariff calendars.
+
+The proposed persistent quarter collection needs a separate reviewed format;
+the existing hourly Store stays unchanged. Use keys containing source, meter
+epoch, interval length and UTC start, retaining provenance and interpolation
+flags. Bounded retention can initially match the hour archive's 90 days;
+neither archive promises a year of complete measurements.
+
+For write volume, keep a small active-UTC-day snapshot with the calculator
+checkpoint, binding, revision and that day's quarters. Completed UTC days become
+immutable archive files. At rotation, first atomically acknowledge an active
+snapshot containing the completed day's rows as a pending archive. Then write
+and acknowledge that archive before removing the pending rows in another
+atomic active snapshot. After a crash, pending rows can be retried; exact
+duplicates are idempotent and conflicts must pause collection. Readers must
+deduplicate active/pending/archive rows using the full key and expose only
+successfully committed data. Retention cleanup follows durable rotation.
+
+Routine checkpoints should retain the first five-minute deadline; known
+boundaries and completed quarters can save promptly. No per-report Recorder
+publication or unchanged-history rewrites are needed. A representative local
+HA JSON serialization calculation for 90 full days was about 0.8 MiB for hours,
+3.2 MiB for quarters and 4.0 MiB for both. Rewriting the latter 288 times a day
+would serialize about 1.1 GiB/day. This is a synthetic size estimate, not measured
+HA disk traffic; it motivates bounded active-day writes rather than rewriting
+90 days on each checkpoint.
+
+Before enabling persistence, test real Store acknowledgement, interrupted
+rotation at every stage, replay/conflict recovery, retention, source changes,
+Core restart/shutdown and actual write counts/bytes. Pure tests currently cover
+quarter arithmetic, missing boundaries, startup/restart, duplicates, counter
+dips, DST, month/year rollover and hour-checkpoint compatibility. Eltariff
+adapters, tariff expansion and configuration regrouping remain separate work.
 
 ## Lifecycle and persistence
 

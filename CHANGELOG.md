@@ -30,6 +30,10 @@
   scope, apply monthly price/VAT periods and report incomplete coverage. This
   first model uses fixed UTC+1 days and months, pending comparison with operator
   billing records. It adds no entities or amounts to existing cost totals. (#165)
+- Add a pure quarter-hour import calculator using the shared 15/60-minute
+  boundary kernel. Preserve the existing hour calculation/checkpoint contract
+  and document a bounded active-day storage design. Quarter collection and
+  persistence are not activated. (#165)
 
 ## [1.8.2] - 2026-12-03
 
