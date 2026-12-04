@@ -861,6 +861,12 @@ class ElectricityProOptionsFlow(
     def _demand_defaults(self) -> dict[str, Any]:
         return self._settings_defaults()
 
+    def _eltariff_entry_id(self) -> str:
+        return self.config_entry.entry_id
+
+    def _eltariff_manual_defaults(self) -> dict[str, Any]:
+        return self._settings_defaults()
+
     def _demand_collection(self) -> HourlyImportCollection | None:
         collection = getattr(
             getattr(self.config_entry, "runtime_data", None), "hourly_import", None
@@ -894,7 +900,13 @@ class ElectricityProOptionsFlow(
         """Group charges and optional demand settings without saving a draft."""
         return self.async_show_menu(
             step_id="grid_settings",
-            menu_options=["grid", "eltariff", "demand_settings", "menu"],
+            menu_options=[
+                "grid",
+                "eltariff",
+                "eltariff_saved",
+                "demand_settings",
+                "menu",
+            ],
         )
 
     async def async_step_demand_settings(

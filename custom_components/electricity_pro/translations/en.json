@@ -200,6 +200,17 @@
         "invalid": "Invalid or ambiguous price data",
         "vat_missing": "VAT-inclusive amount missing; VAT is not assumed"
       }
+    },
+    "eltariff_import_status": {
+      "options": {
+        "ready": "Price evidence can be saved after confirmation",
+        "unsupported": "Complete supported price evidence is unavailable",
+        "saved": "Price period saved; calculations are unchanged",
+        "duplicate": "The same price evidence is already saved; no new period was created",
+        "stored": "Saved price periods; not yet used in calculations",
+        "empty": "No saved price periods",
+        "invalid": "Saved evidence could not be read; nothing was overwritten"
+      }
     }
   },
   "title": "Electricity Pro",
@@ -805,7 +816,8 @@
           "grid": "Grid charges",
           "demand_settings": "Demand charge",
           "menu": "Back to configuration",
-          "eltariff": "Preview grid tariff (Eltariff)"
+          "eltariff": "Preview grid tariff (Eltariff)",
+          "eltariff_saved": "Saved Eltariff prices"
         }
       },
       "demand_settings": {
@@ -1030,7 +1042,7 @@
       },
       "eltariff": {
         "title": "Preview grid tariff (Eltariff)",
-        "description": "Fetch public tariff information for Göteborg, Halmstad or Falu. This preview does not save prices or change your costs. Manual grid settings remain in use.",
+        "description": "Fetch public tariff information for Göteborg, Halmstad or Falu. Choose a contract and review the prices. Saving price evidence requires a separate confirmation. Calculations are unchanged.",
         "data": {
           "operator": "Grid operator"
         }
@@ -1044,7 +1056,7 @@
       },
       "eltariff_preview": {
         "title": "Grid tariff preview",
-        "description": "Read-only information fetched for this visit. Known amounts include VAT. The fixed monthly equivalent is approximate when rounded for display; per-kWh prices retain their precision. P1Y means per year and P1M per month. Validity ends before the displayed end date. Demand charges, dynamic prices and other excluded components are not calculated. Submit to return to Grid without saving.",
+        "description": "Review VAT-inclusive prices and compare them with manual charges. P1Y means per year and P1M per month. Monthly equivalents are rounded for display; per-kWh prices retain their precision. Validity ends before the end date. Demand and dynamic prices are excluded. Explicitly check the box to save price evidence for later use. Calculations still use manual charges. Leave the box unchecked to return without saving.",
         "data": {
           "tariff": "Tariff and product",
           "validity": "Validity and tariff timezone",
@@ -1056,7 +1068,26 @@
           "tax_status": "Energy tax: data status",
           "tax_amount": "Energy tax (SEK/kWh)",
           "excluded_components": "Tariff components outside this preview",
-          "evaluated_on": "Price date in the tariff timezone"
+          "evaluated_on": "Price date in the tariff timezone",
+          "manual_fixed_grid_fee_monthly": "Manual fixed grid fee (SEK/month)",
+          "manual_grid_fee_per_kwh": "Manual transfer/low rate (SEK/kWh)",
+          "manual_grid_fee_high_per_kwh": "Manual high-period transfer rate (SEK/kWh)",
+          "manual_energy_tax_per_kwh": "Manual energy tax (SEK/kWh)",
+          "import_status": "Price evidence storage",
+          "price_validity": "Price evidence validity",
+          "save_prices": "Confirm saving these prices; they are not yet used in calculations"
+        }
+      },
+      "eltariff_saved": {
+        "title": "Saved Eltariff prices",
+        "description": "These are saved price periods for later use, not active prices in cost calculations. Manual charges are unchanged. Times use the tariff local timezone; end times are exclusive. Submit to return to Grid.",
+        "data": {
+          "import_status": "Storage status",
+          "period_count": "Saved price periods",
+          "periods": "Saved periods and contracts",
+          "stored_fixed": "Latest saved fixed grid fee (SEK/month, approx.)",
+          "stored_transfer": "Latest saved transfer rate (SEK/kWh)",
+          "stored_tax": "Latest saved energy tax (SEK/kWh)"
         }
       }
     },
@@ -1103,7 +1134,10 @@
       "eltariff_unsupported_version": "This API version is not supported by the preview.",
       "eltariff_no_tariffs": "No current consumption tariffs for this operator were found.",
       "eltariff_invalid_operator": "Choose one of the listed grid operators.",
-      "eltariff_expired": "This tariff is no longer valid. Reopen the preview to fetch current tariffs."
+      "eltariff_expired": "This tariff is no longer valid. Reopen the preview to fetch current tariffs.",
+      "eltariff_storage_invalid": "Saved price evidence is unreadable or invalid and has not been overwritten.",
+      "eltariff_storage_failed": "Saving could not be confirmed. Previously saved evidence and manual charges are unchanged. Retry later.",
+      "eltariff_import_invalid": "This price evidence cannot be saved. Check validity and completeness and fetch the prices again."
     }
   },
   "exceptions": {

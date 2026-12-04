@@ -12,6 +12,10 @@
 
 ### Added
 
+- Add explicit confirmation to save Eltariff base-price evidence and dated
+  periods in an independent atomic store. Preserve source validity, VAT,
+  precision and duplicate identity across restart. Saved prices can be reviewed
+  in English/Swedish but do not change manual charges or calculations. (#165)
 - Add an on-demand Eltariff preview under Grid in English and Swedish for
   Göteborg, Halmstad and Falu. Show separate VAT-inclusive fixed, transfer and
   tax rates with explicit missing/unsupported data; normalize annual and monthly

@@ -6,6 +6,8 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from .eltariff_prices import ImportedComponent, ImportedTerms
+
 
 @dataclass(frozen=True, slots=True)
 class GridOperator:
@@ -59,6 +61,7 @@ class TariffPreview:
     transfer: ChargePreview
     tax: ChargePreview
     excluded_components: int | None
+    import_terms: ImportedTerms | None = None
 
     def valid_at(self, at: datetime) -> bool:
         day = at.astimezone(ZoneInfo(self.timezone)).date()
@@ -171,7 +174,7 @@ def _charge(value: object, day: date, reference: str | None = None) -> ChargePre
 
 
 def _preview(
-    raw: object, operator: GridOperator, info_zone: object, at: datetime
+    raw: object, operator: GridOperator, info: dict[str, Any], at: datetime
 ) -> TariffPreview | None:
     row = _object(raw)
     if (
@@ -180,11 +183,19 @@ def _preview(
     ):
         return None
     start, end = _dates(row.get("validPeriod"))
-    zone = _text(row.get("timeZone") or info_zone)
+    zone = _text(row.get("timeZone") or info.get("timeZone"))
     day = at.astimezone(ZoneInfo(zone)).date()
     if not start <= day < end:
         return None
     energy = row.get("energyPrice")
+    fixed, transfer, tax = (
+        _charge(row.get("fixedPrice"), day),
+        _charge(energy, day, "main"),
+        _charge(energy, day, "tax"),
+    )
+    terms = None
+    if all(c.status == "known" for c in (fixed, transfer, tax)):
+        terms = _import_terms(row, operator, info, at, day, zone)
     return TariffPreview(
         _text(row.get("id")),
         _text(row.get("name")),
@@ -193,11 +204,80 @@ def _preview(
         end,
         zone,
         day,
-        _charge(row.get("fixedPrice"), day),
-        _charge(energy, day, "main"),
-        _charge(energy, day, "tax"),
+        fixed,
+        transfer,
+        tax,
         _excluded_components(row, day),
+        terms,
     )
+
+
+def _import_terms(
+    row: dict[str, Any],
+    operator: GridOperator,
+    info: dict[str, Any],
+    at: datetime,
+    day: date,
+    zone: str,
+) -> ImportedTerms | None:
+    """Retain source evidence and the constant-price window, including future changes."""
+    key = next(
+        (key for key, registered in OPERATORS.items() if registered == operator), None
+    )
+    if key is None:
+        return None
+    try:
+        start, end = _dates(row["validPeriod"])
+        boundaries = {start, end}
+        components = []
+        for group_name in ("fixedPrice", "energyPrice"):
+            group = _object(row[group_name])
+            active = _components(group, day)
+            for source in group["components"]:
+                boundaries.update(_dates(source["validPeriod"]))
+            for source in active:
+                role = (
+                    "fixed"
+                    if group_name == "fixedPrice"
+                    else {"main": "transfer", "tax": "tax"}.get(
+                        _text(source.get("reference"))
+                    )
+                )
+                if role is None:
+                    return None
+                before, until = _dates(source["validPeriod"])
+                price = _object(source["price"])
+                components.append(
+                    ImportedComponent(
+                        role,
+                        _text(source["id"]),
+                        before,
+                        until,
+                        _amount(price["priceExVat"]),
+                        _gross(source),
+                        _text(
+                            source["pricedPeriod"]
+                            if role == "fixed"
+                            else source["unit"]
+                        ),
+                    )
+                )
+        return ImportedTerms(
+            key,
+            _text(info["apiVersion"]),
+            _text(row["id"]),
+            _text(row["product"]),
+            zone,
+            start,
+            end,
+            max(b for b in boundaries if b <= day),
+            min(b for b in boundaries if b > day),
+            tuple(components),
+            _text(row["name"]),
+            at,
+        )
+    except ValueError, KeyError, TypeError, ArithmeticError:
+        return None
 
 
 def _excluded_components(row: dict[str, Any], day: date) -> int | None:
@@ -236,8 +316,7 @@ def tariff_previews(
         previews = tuple(
             preview
             for raw in rows
-            if (preview := _preview(raw, operator, metadata.get("timeZone"), at))
-            is not None
+            if (preview := _preview(raw, operator, metadata, at)) is not None
         )
     except (ValueError, TypeError, ZoneInfoNotFoundError) as error:
         raise EltariffError("invalid_response") from error

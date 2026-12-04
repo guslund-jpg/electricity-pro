@@ -140,7 +140,8 @@ Paths are relative to `custom_components/electricity_pro/`.
 | `timing_score.py`, `base_load.py`, `adaptive_price.py` | Bounded historical calculations and comparable-price summaries |
 | `good_time.py` | Pure fixed/adaptive Good Time decisions and explanations, including forecast refinement |
 | `settings.py` | Shared saved-settings overlay: options override setup data without normalization |
-| `eltariff.py`, `eltariff_api.py`, `eltariff_config.py` | Pure simple-price previews, bounded on-demand public HTTP reads and transient read-only Grid options; no price application or storage |
+| `eltariff.py`, `eltariff_api.py`, `eltariff_config.py` | Pure simple-price previews, bounded on-demand public HTTP reads and explicit Grid import confirmation; no price application |
+| `eltariff_prices.py`, `eltariff_imports.py` | Validated imported price evidence/period codecs and independent acknowledged atomic Store; no runtime pricing or Recorder publication |
 | `device.py` | Fresh shared device metadata with stable entry-scoped identifiers |
 | `forecast.py`, `forecast_insights.py` | Interval contracts, validation, delivery-date cache and scheduling calculations |
 | `forecast_results.py` | Immutable selected forecast results and pure composition of windows, trend and adaptive-price inputs |
