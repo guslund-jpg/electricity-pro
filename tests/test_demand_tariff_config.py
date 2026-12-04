@@ -28,7 +28,7 @@ from custom_components.electricity_pro.hourly_import_storage import (
     HourlyImportCollection,
 )
 from tests.test_demand_tariff import NOW, PRICE, SCOPE, three_days, hour
-from tests.flow_helpers import form_values
+from tests.flow_helpers import form_values, start_grid_section
 
 SUBMIT = {
     DEMAND_ENABLED: True,
@@ -76,11 +76,7 @@ async def open_form(hass, options=None, *, source_ready=True):
     )
     entry.runtime_data = SimpleNamespace(hourly_import=collection)
     manager = hass.config_entries.options
-    menu = await manager.async_init(entry.entry_id)
-    assert "demand_tariff" in menu["menu_options"]
-    result = await manager.async_configure(
-        menu["flow_id"], {"next_step_id": "demand_tariff"}
-    )
+    result = await start_grid_section(manager, entry.entry_id, "demand_tariff")
     return entry, collection, result
 
 

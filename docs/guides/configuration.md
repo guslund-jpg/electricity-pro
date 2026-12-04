@@ -40,18 +40,20 @@ current/voltage inputs, an energy-period override and optional external monthly
 peak-hour readings.
 
 The Configure menu offers Measurements, Market prices (Nord Pool), Electricity
-supplier, Grid charges, Production and export, Hourly grid import, Demand charge
-estimate, Usage insights,
-and Overview. Saving a
-section applies its own edits. The remaining settings retain the existing
+supplier, Grid, Production and export, Usage insights and Overview. **Grid**
+(**Elnät**) groups **Grid charges** and **Demand charge**. The latter offers
+**1. Measurements** and **2. Tariff and estimate**. Save the measurement source
+before opening the tariff form; collection and estimation are enabled separately.
+Each form saves only its own edits. The remaining settings retain the existing
 measurement, market, supplier, grid and optional-source bindings.
 The new screens have English and Swedish text. Publication remains tracked by
 the [changelog](../../CHANGELOG.md).
 
 ## Optional hourly grid import
 
-On `main`, **Configure → Hourly grid import** (**Timvis nätimport**) enables
-optional hour-block collection. It is off by default. Select a lifetime active
+On `main`, **Configure → Grid → Demand charge → 1. Measurements**
+(**Elnät → Effektavgift → 1. Mätunderlag**) enables optional hour-block collection.
+It is off by default. Select a lifetime active
 grid-import counter in Wh/kWh and explicitly confirm its meaning when saving.
 This selection is independent of the existing energy/cost source. Daily totals,
 export and net power are not suitable. Existing offline bindings can be retained.
@@ -69,9 +71,10 @@ starts a new measurement scope. No new dashboard entities are provided.
 
 ## Optional demand charge estimate
 
-On `main`, **Configure → Demand charge estimate** (**Effektavgiftsestimat**)
-offers a separate, off-by-default tariff preview. First configure Hourly grid
-import; then confirm the current source, enter the monthly price in SEK/kW,
+On `main`, **Configure → Grid → Demand charge → 2. Tariff and estimate**
+(**Elnät → Effektavgift → 2. Tariff och estimat**) offers a separate,
+off-by-default tariff preview. First save the measurement source in step 1;
+then confirm the current source, enter the monthly price in SEK/kW,
 its VAT treatment/rate and its first applicable month (`YYYY-MM`). Zero is a
 valid price. Saving changes only this section. Disable the estimate to retain
 the saved tariff periods and hour archive without calculating an amount.

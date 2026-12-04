@@ -886,6 +886,24 @@ class ElectricityProOptionsFlow(
         """Choose the configuration section to edit."""
         return await self.async_step_menu()
 
+    async def async_step_grid_settings(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Group charges and optional demand settings without saving a draft."""
+        return self.async_show_menu(
+            step_id="grid_settings",
+            menu_options=["grid", "demand_settings", "menu"],
+        )
+
+    async def async_step_demand_settings(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Keep measurement confirmation before the separate tariff binding."""
+        return self.async_show_menu(
+            step_id="demand_settings",
+            menu_options=["hourly_import", "demand_tariff", "grid_settings"],
+        )
+
     async def async_step_menu(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
@@ -896,10 +914,8 @@ class ElectricityProOptionsFlow(
                 "measurements",
                 "market_prices",
                 "supplier",
-                "grid",
+                "grid_settings",
                 "energy_flows",
-                "hourly_import",
-                "demand_tariff",
                 "insights",
                 "overview",
             ],

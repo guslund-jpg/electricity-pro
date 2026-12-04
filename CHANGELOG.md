@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Changed
+
+- Group optional demand measurements and tariff settings under Grid → Demand
+  charge in English and Swedish. Retain the existing settings, source
+  confirmations, accounting and storage formats. (#165)
+
 ### Added
 
 - Add an internal, reader-independent lifetime-import hour-block calculator
