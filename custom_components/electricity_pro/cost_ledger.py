@@ -338,6 +338,27 @@ class CostLedger:
             self._discard_next_delta = True
             self._baseline(now, meter, prices)
 
+    def observe_price(
+        self,
+        at: datetime,
+        supplier: Decimal | None,
+        effective: Decimal | None,
+        breakdown: EffectivePriceBreakdown | None,
+    ) -> None:
+        """Insert a consent boundary without inventing a meter observation."""
+        if (
+            self._at is not None
+            and self._meter is not None
+            and self._segments
+            and self._segments[-1][0].timestamp() <= at.timestamp()
+        ):
+            self._append_price(at, self._meter, (supplier, effective, breakdown))
+
+    def expire_effective_price(self, at: datetime) -> None:
+        """Keep supplier pricing, but never carry grid charges past their expiry."""
+        if self._segments:
+            self.observe_price(at, self._segments[-1][1][0], None, None)
+
     def _allocate_delta(
         self,
         now: datetime,

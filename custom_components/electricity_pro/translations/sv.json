@@ -139,6 +139,11 @@
         "empty": "Inga sparade prisperioder",
         "invalid": "Det sparade underlaget kunde inte läsas; inget har skrivits över"
       }
+    },
+    "eltariff_source": {
+      "options": {
+        "manual": "Manuell"
+      }
     }
   },
   "config": {
@@ -653,7 +658,8 @@
           "demand_settings": "Effektavgift",
           "menu": "Tillbaka till konfigurationen",
           "eltariff": "Förhandsgranska nättariff (Eltariff)",
-          "eltariff_saved": "Sparade Eltariff-priser"
+          "eltariff_saved": "Sparade Eltariff-priser",
+          "eltariff_use": "Aktivera sparade nätpriser"
         }
       },
       "demand_settings": {
@@ -1007,7 +1013,7 @@
       },
       "eltariff_saved": {
         "title": "Sparade Eltariff-priser",
-        "description": "Detta är sparade prisperioder för senare användning, inte aktiva priser i kostnadsberäkningen. Manuella avgifter är oförändrade. Tider visas i tariffens lokala tidszon. Sluttiden ingår inte. Bekräfta för att återgå till Elnät.",
+        "description": "Detta är sparade prisunderlag. De börjar användas först efter separat aktivering under Elnät. Tider visas i tariffens lokala tidszon; sluttider är exklusive. Bekräfta för att återgå till Elnät.",
         "data": {
           "import_status": "Sparstatus",
           "period_count": "Antal sparade prisperioder",
@@ -1015,6 +1021,29 @@
           "stored_fixed": "Senast sparad fast nätavgift (SEK/månad, ca)",
           "stored_transfer": "Senast sparat överföringspris (SEK/kWh)",
           "stored_tax": "Senast sparad energiskatt (SEK/kWh)"
+        }
+      },
+      "eltariff_use": {
+        "title": "Välj källa för nätpriser",
+        "description": "Välj en sparad tariff eller återgå till manuella avgifter. Nästa steg visar jämförelsen; inget ändras ännu.",
+        "data": {
+          "source": "Priskälla"
+        }
+      },
+      "eltariff_activate": {
+        "title": "Bekräfta nätpriser",
+        "description": "Bekräfta för att börja använda valet nu. Importerade överföringspriser, energiskatt och fast nätavgift ersätter motsvarande manuella avgifter inklusive hög-/lågtariff. Manuella inställningar finns kvar för återgång. Priserna inkluderar moms. Redan bokförda kostnader bevaras; fast nätavgift periodiseras från bytestidpunkten. Utgångna priser blir saknat underlag utan automatisk återgång. Tariffens tidszon måste matcha HA och valutan vara SEK. Effektavgifter ingår inte.",
+        "data": {
+          "active": "Nuvarande val",
+          "selected": "Nytt val och giltighet",
+          "selected_fixed": "Ny fast nätavgift (SEK/månad, oavrundad)",
+          "selected_transfer": "Nytt överföringspris (SEK/kWh)",
+          "selected_tax": "Ny energiskatt (SEK/kWh)",
+          "confirm": "Bekräfta prisbytet från nu",
+          "manual_fixed_grid_fee_monthly": "Manuell fast nätavgift (SEK/månad)",
+          "manual_grid_fee_per_kwh": "Manuellt överföringspris/lågpris (SEK/kWh)",
+          "manual_grid_fee_high_per_kwh": "Manuellt överföringspris, högperiod (SEK/kWh)",
+          "manual_energy_tax_per_kwh": "Manuell energiskatt (SEK/kWh)"
         }
       }
     },
@@ -1063,8 +1092,10 @@
       "eltariff_invalid_operator": "Välj ett av nätbolagen i listan.",
       "eltariff_expired": "Tariffen gäller inte längre. Öppna förhandsgranskningen igen för att hämta aktuella tariffer.",
       "eltariff_storage_invalid": "Sparat prisunderlag är oläsbart eller ogiltigt och har inte skrivits över.",
-      "eltariff_storage_failed": "Sparandet kunde inte bekräftas. Tidigare sparat underlag och manuella avgifter är oförändrade. Försök igen.",
-      "eltariff_import_invalid": "Prisunderlaget kan inte sparas. Kontrollera giltighet och komplett underlag och hämta priserna på nytt."
+      "eltariff_storage_failed": "Sparandet kunde inte bekräftas. Det tidigare aktiva valet är kvar. Försök igen senare.",
+      "eltariff_import_invalid": "Prisunderlaget kan inte sparas. Kontrollera giltighet och komplett underlag och hämta priserna på nytt.",
+      "eltariff_activation_invalid": "Priserna kan inte aktiveras. Kontrollera giltighet, att tariffens tidszon matchar HA och att aktuell priskälla är i SEK/kWh.",
+      "eltariff_not_loaded": "Ladda Electricity Pro innan du aktiverar sparade nätpriser."
     }
   },
   "entity": {

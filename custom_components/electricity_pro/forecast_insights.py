@@ -82,6 +82,7 @@ def find_cheapest_continuous_window(
     grid_fee_per_kwh: Decimal | None = None,
     grid_fee_at: GridFeeAt | None = None,
     energy_tax_per_kwh: Decimal | None = None,
+    energy_tax_at: GridFeeAt | None = None,
     supplier_markup_per_kwh: Decimal | None = None,
 ) -> ForecastWindowInsight | None:
     """Return the cheapest upcoming continuous window with the exact duration."""
@@ -125,6 +126,7 @@ def find_cheapest_continuous_window(
             grid_fee_per_kwh=grid_fee_per_kwh,
             grid_fee_at=grid_fee_at,
             energy_tax_per_kwh=energy_tax_per_kwh,
+            energy_tax_at=energy_tax_at,
             supplier_markup_per_kwh=supplier_markup_per_kwh,
         )
         candidate = ForecastWindowInsight(
@@ -144,7 +146,12 @@ def find_cheapest_continuous_window(
                     grid_fee_per_kwh=grid_fee_per_kwh,
                     grid_fee_at=grid_fee_at,
                 ),
-                energy_tax_per_kwh is not None,
+                (
+                    energy_tax_at(window[0].start)
+                    if energy_tax_at
+                    else energy_tax_per_kwh
+                )
+                is not None,
                 supplier_markup_per_kwh is not None,
             ),
         )
@@ -169,6 +176,7 @@ def find_price_direction(
     grid_fee_per_kwh: Decimal | None = None,
     grid_fee_at: GridFeeAt | None = None,
     energy_tax_per_kwh: Decimal | None = None,
+    energy_tax_at: GridFeeAt | None = None,
     supplier_markup_per_kwh: Decimal | None = None,
     grid_fee_change_times: tuple[datetime, ...] = (),
 ) -> ForecastDirectionInsight | None:
@@ -219,15 +227,16 @@ def find_price_direction(
                 if grid_fee_at is not None
                 else grid_fee_per_kwh
             )
+            tax = energy_tax_at(segment_start) if energy_tax_at else energy_tax_per_kwh
             if any(
                 value is not None and not value.is_finite()
-                for value in (fee, energy_tax_per_kwh, supplier_markup_per_kwh)
+                for value in (fee, tax, supplier_markup_per_kwh)
             ):
                 return None
             segment_metadata = _scheduling_price_metadata(
                 interval,
                 fee is not None,
-                energy_tax_per_kwh is not None,
+                tax is not None,
                 supplier_markup_per_kwh is not None,
             )
             if metadata is not None and segment_metadata != metadata:
@@ -240,6 +249,7 @@ def find_price_direction(
                 grid_fee_per_kwh=fee,
                 grid_fee_at=None,
                 energy_tax_per_kwh=energy_tax_per_kwh,
+                energy_tax_at=energy_tax_at,
                 supplier_markup_per_kwh=supplier_markup_per_kwh,
             )
             if not price.is_finite():
@@ -284,10 +294,12 @@ def _scheduling_price(
     grid_fee_per_kwh: Decimal | None,
     grid_fee_at: GridFeeAt | None,
     energy_tax_per_kwh: Decimal | None,
+    energy_tax_at: GridFeeAt | None = None,
     supplier_markup_per_kwh: Decimal | None,
 ) -> Decimal:
     """Return the market-derived scheduling price with configured adjustments."""
     grid_fee = grid_fee_at(at) if grid_fee_at is not None else grid_fee_per_kwh
+    tax = energy_tax_at(at) if energy_tax_at is not None else energy_tax_per_kwh
     grid_adjustment = (
         Decimal("0")
         if pricing_metadata.scope.includes(PriceComponent.VARIABLE_GRID_FEE)
@@ -296,7 +308,7 @@ def _scheduling_price(
     tax_adjustment = (
         Decimal("0")
         if pricing_metadata.scope.includes(PriceComponent.ENERGY_TAX)
-        else energy_tax_per_kwh or Decimal("0")
+        else tax or Decimal("0")
     )
     markup_adjustment = (
         Decimal("0")
@@ -324,6 +336,7 @@ def _average_scheduling_price(
     grid_fee_per_kwh: Decimal | None,
     grid_fee_at: GridFeeAt | None,
     energy_tax_per_kwh: Decimal | None,
+    energy_tax_at: GridFeeAt | None = None,
     supplier_markup_per_kwh: Decimal | None,
 ) -> Decimal:
     """Return the duration-weighted average scheduling price for a window."""
@@ -336,6 +349,7 @@ def _average_scheduling_price(
             grid_fee_per_kwh=grid_fee_per_kwh,
             grid_fee_at=grid_fee_at,
             energy_tax_per_kwh=energy_tax_per_kwh,
+            energy_tax_at=energy_tax_at,
             supplier_markup_per_kwh=supplier_markup_per_kwh,
         )
         * interval.resolution_minutes
@@ -352,6 +366,7 @@ def find_next_inexpensive_1h_window(
     grid_fee_per_kwh: Decimal | None = None,
     grid_fee_at: GridFeeAt | None = None,
     energy_tax_per_kwh: Decimal | None = None,
+    energy_tax_at: GridFeeAt | None = None,
     supplier_markup_per_kwh: Decimal | None = None,
     price_is_comparable: bool = True,
 ) -> NextInexpensive1hWindowInsight | None:
@@ -396,6 +411,7 @@ def find_next_inexpensive_1h_window(
             grid_fee_per_kwh=grid_fee_per_kwh,
             grid_fee_at=grid_fee_at,
             energy_tax_per_kwh=energy_tax_per_kwh,
+            energy_tax_at=energy_tax_at,
             supplier_markup_per_kwh=supplier_markup_per_kwh,
         )
         if average_scheduling_price > threshold:
@@ -419,7 +435,12 @@ def find_next_inexpensive_1h_window(
                     grid_fee_per_kwh=grid_fee_per_kwh,
                     grid_fee_at=grid_fee_at,
                 ),
-                energy_tax_per_kwh is not None,
+                (
+                    energy_tax_at(window[0].start)
+                    if energy_tax_at
+                    else energy_tax_per_kwh
+                )
+                is not None,
                 supplier_markup_per_kwh is not None,
             ),
         )

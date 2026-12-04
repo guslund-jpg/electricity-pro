@@ -43,6 +43,7 @@ def calculate_forecast_results(
     tariff_signature: str,
     grid_fee_at: GridFeeAt,
     grid_fee_change_times: Callable[[datetime, datetime], tuple[datetime, ...]],
+    energy_tax_at: GridFeeAt | None = None,
 ) -> ForecastResults:
     """Compose existing calculations without reading HA, clocks or stored data."""
 
@@ -54,6 +55,7 @@ def calculate_forecast_results(
             grid_fee_per_kwh=context.grid_fee_per_kwh,
             grid_fee_at=grid_fee_at,
             energy_tax_per_kwh=context.energy_tax_per_kwh,
+            energy_tax_at=energy_tax_at,
             supplier_markup_per_kwh=context.supplier_markup_per_kwh,
         )
 
@@ -69,7 +71,9 @@ def calculate_forecast_results(
         effective_price_metadata(
             forecast_metadata,
             forecast_grid_fee,
-            context.energy_tax_per_kwh,
+            energy_tax_at(intervals[0].start)
+            if energy_tax_at and intervals
+            else context.energy_tax_per_kwh,
             context.supplier_markup_per_kwh,
         )
         if forecast_metadata is not None
@@ -105,7 +109,9 @@ def calculate_forecast_results(
                     interval.market_price,
                     interval.pricing_metadata,
                     grid_fee_at(interval.start),
-                    context.energy_tax_per_kwh,
+                    energy_tax_at(interval.start)
+                    if energy_tax_at
+                    else context.energy_tax_per_kwh,
                     context.supplier_markup_per_kwh,
                 )
             )
@@ -122,6 +128,7 @@ def calculate_forecast_results(
             grid_fee_per_kwh=context.grid_fee_per_kwh,
             grid_fee_at=grid_fee_at,
             energy_tax_per_kwh=context.energy_tax_per_kwh,
+            energy_tax_at=energy_tax_at,
             supplier_markup_per_kwh=context.supplier_markup_per_kwh,
             price_is_comparable=comparable,
         )
@@ -134,6 +141,7 @@ def calculate_forecast_results(
         grid_fee_per_kwh=context.grid_fee_per_kwh,
         grid_fee_at=grid_fee_at,
         energy_tax_per_kwh=context.energy_tax_per_kwh,
+        energy_tax_at=energy_tax_at,
         supplier_markup_per_kwh=context.supplier_markup_per_kwh,
         grid_fee_change_times=grid_fee_change_times(
             now, now.astimezone(UTC) + timedelta(hours=2)

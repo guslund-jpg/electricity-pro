@@ -448,7 +448,7 @@ a local date change to fetch a fresh preview. Demand charges and dynamic price
 curves are outside this preview; additional applicable components are counted
 without calculating them (an unknown count is shown as a dash).
 
-### Confirmed import for later use
+### Confirmed import and activation
 
 When all three supported base charges are known, the preview offers an unchecked
 **Confirm saving these prices** box. Compare the displayed manual charges,
@@ -464,10 +464,36 @@ Repeated identical evidence keeps its first confirmation/start and writes no
 new period. A changed price/contract closes an overlapping previous saved period
 at the new confirmation time; expired periods and gaps are retained.
 
-**Saved periods are not active prices.** Manual grid/demand settings, accounting,
-entities and existing statistics formats remain unchanged. Actual price
-application and periodization of fixed fees require a separate implementation
-and confirmation; recording evidence does not authorize retroactive charges.
+**Saving evidence does not activate prices.** Use **Grid → Activate saved grid
+prices**, select a saved snapshot, compare the rates and explicitly confirm.
+The selection begins at confirmation, never at the earlier import date. Imported
+VAT-inclusive transfer, energy tax and fixed grid fees replace the corresponding
+manual charges, including the manual high/low transfer schedule. They are never
+added twice to components already included in the base electricity price, and VAT
+is not added to gross rates again. Supplier fees and demand settings are separate.
+Manual amounts/schedules remain saved for an explicit return to Manual.
+
+This first activation supports SEK and the same IANA timezone as HA's cost
+calendar. Each selected snapshot is detached from the import-history periods;
+saving new evidence does not change it. After its actual price-validity end,
+missing rates are marked as incomplete, with no silent manual fallback. Current
+prices, cost rate, local cost accounting and forecast calculations use the same
+selection. Forecast windows cannot extend into an unpriced imported segment.
+
+Already booked variable costs are retained. The fixed grid fee is prorated at
+each change: monthly rate / days in the local month × elapsed local-day fraction,
+including 23/25-hour days. Annual rates are divided by twelve at full precision.
+For a 31-day month changing from 310 to 620 SEK/month at the start of day 15,
+the month's fee is `14 × 10 + 17 × 20 = 480 SEK`, not 620 SEK. Returning to manual
+prices and later manual fixed-fee edits retain the earlier segments too. Unknown
+earlier fixed fees remain partial; no zero-valued history is invented.
+
+Selection and fixed-fee segments share one versioned statistics checkpoint with
+the cost ledger. The new source is published only after an acknowledged atomic
+write. Routine checkpoint delays and Recorder publication rates are unchanged.
+On restart, saved selections and booked amounts are restored; unobserved variable
+consumption during downtime remains unpriced, as before. The initial bound is
+120 selection/fee segments; further changes are rejected without deleting data.
 
 Under **Grid → Saved Eltariff prices**, inspect retained periods in tariff-local
 time and the latest saved amounts, also after reload/restart without API access.

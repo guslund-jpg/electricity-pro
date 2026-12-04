@@ -211,6 +211,11 @@
         "empty": "No saved price periods",
         "invalid": "Saved evidence could not be read; nothing was overwritten"
       }
+    },
+    "eltariff_source": {
+      "options": {
+        "manual": "Manual"
+      }
     }
   },
   "config": {
@@ -816,7 +821,8 @@
           "demand_settings": "Demand charge",
           "menu": "Back to configuration",
           "eltariff": "Preview grid tariff (Eltariff)",
-          "eltariff_saved": "Saved Eltariff prices"
+          "eltariff_saved": "Saved Eltariff prices",
+          "eltariff_use": "Activate saved grid prices"
         }
       },
       "demand_settings": {
@@ -1079,7 +1085,7 @@
       },
       "eltariff_saved": {
         "title": "Saved Eltariff prices",
-        "description": "These are saved price periods for later use, not active prices in cost calculations. Manual charges are unchanged. Times use the tariff local timezone; end times are exclusive. Submit to return to Grid.",
+        "description": "These are saved price snapshots. They are used only after separate activation under Grid. Times use the tariff local timezone; end times are exclusive. Submit to return to Grid.",
         "data": {
           "import_status": "Storage status",
           "period_count": "Saved price periods",
@@ -1087,6 +1093,29 @@
           "stored_fixed": "Latest saved fixed grid fee (SEK/month, approx.)",
           "stored_transfer": "Latest saved transfer rate (SEK/kWh)",
           "stored_tax": "Latest saved energy tax (SEK/kWh)"
+        }
+      },
+      "eltariff_use": {
+        "title": "Choose grid price source",
+        "description": "Select a saved tariff or return to manual charges. The next step shows the comparison; nothing changes yet.",
+        "data": {
+          "source": "Price source"
+        }
+      },
+      "eltariff_activate": {
+        "title": "Confirm grid prices",
+        "description": "Confirm to use this source from now. Imported transfer rates, energy tax and fixed grid fees replace the corresponding manual charges including high/low rates. Manual settings remain available for an explicit return. Prices include VAT. Booked costs are preserved; the fixed grid fee is prorated from the change time. Expired prices become missing data without automatic fallback. The tariff timezone must match HA and currency must be SEK. Demand charges are excluded.",
+        "data": {
+          "active": "Current selection",
+          "selected": "New selection and validity",
+          "selected_fixed": "New fixed grid fee (SEK/month, unrounded)",
+          "selected_transfer": "New transfer rate (SEK/kWh)",
+          "selected_tax": "New energy tax (SEK/kWh)",
+          "confirm": "Confirm price change from now",
+          "manual_fixed_grid_fee_monthly": "Manual fixed grid fee (SEK/month)",
+          "manual_grid_fee_per_kwh": "Manual transfer/low rate (SEK/kWh)",
+          "manual_grid_fee_high_per_kwh": "Manual high-period transfer rate (SEK/kWh)",
+          "manual_energy_tax_per_kwh": "Manual energy tax (SEK/kWh)"
         }
       }
     },
@@ -1135,8 +1164,10 @@
       "eltariff_invalid_operator": "Choose one of the listed grid operators.",
       "eltariff_expired": "This tariff is no longer valid. Reopen the preview to fetch current tariffs.",
       "eltariff_storage_invalid": "Saved price evidence is unreadable or invalid and has not been overwritten.",
-      "eltariff_storage_failed": "Saving could not be confirmed. Previously saved evidence and manual charges are unchanged. Retry later.",
-      "eltariff_import_invalid": "This price evidence cannot be saved. Check validity and completeness and fetch the prices again."
+      "eltariff_storage_failed": "Saving could not be confirmed. The previous active selection is retained. Retry later.",
+      "eltariff_import_invalid": "This price evidence cannot be saved. Check validity and completeness and fetch the prices again.",
+      "eltariff_activation_invalid": "These prices cannot be activated. Check validity, that the tariff timezone matches HA and that the current price source uses SEK/kWh.",
+      "eltariff_not_loaded": "Load Electricity Pro before activating saved grid prices."
     }
   },
   "exceptions": {

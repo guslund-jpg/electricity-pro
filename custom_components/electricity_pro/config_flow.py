@@ -52,7 +52,10 @@ from .pricing import (
     PricingStrategy,
     VatTreatment,
 )
-from .grid_config import GridFlow
+from .grid_config import GridFlow, grid_schema
+from .coordinator import ElectricityProCoordinator
+from .eltariff import EltariffError
+from decimal import Decimal
 from .source_adapters import DiscoveredSource, discover_tibber_sources
 from .settings import resolve_settings
 from .measurement_config import (
@@ -810,6 +813,27 @@ class ElectricityProOptionsFlow(
         return self._settings_defaults()
 
     async def _async_grid_complete(self, values: dict[str, Any]) -> ConfigFlowResult:
+        runtime = self._eltariff_runtime()
+        if (
+            runtime is not None
+            and runtime.grid_prices.periods
+            and runtime.grid_prices.selected is None
+        ):
+            raw = values.get("fixed_grid_fee_monthly")
+            try:
+                await runtime.async_change_grid_prices(
+                    None,
+                    manual_fixed=Decimal(str(raw)) if raw is not None else None,
+                    manual_override=True,
+                )
+            except EltariffError as error:
+                return self.async_show_form(
+                    step_id="grid",
+                    data_schema=self.add_suggested_values_to_schema(
+                        grid_schema(self._grid_mode), values
+                    ),
+                    errors={"base": f"eltariff_{error}"},
+                )
         return self.async_create_entry(
             title="", data={**self.config_entry.options, **values}
         )
@@ -861,6 +885,10 @@ class ElectricityProOptionsFlow(
     def _demand_defaults(self) -> dict[str, Any]:
         return self._settings_defaults()
 
+    def _eltariff_runtime(self) -> ElectricityProCoordinator | None:
+        runtime = getattr(self.config_entry, "runtime_data", None)
+        return runtime if isinstance(runtime, ElectricityProCoordinator) else None
+
     def _eltariff_entry_id(self) -> str:
         return self.config_entry.entry_id
 
@@ -904,6 +932,7 @@ class ElectricityProOptionsFlow(
                 "grid",
                 "eltariff",
                 "eltariff_saved",
+                "eltariff_use",
                 "demand_settings",
                 "menu",
             ],

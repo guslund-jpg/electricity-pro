@@ -73,6 +73,7 @@ async def test_grid_and_demand_back_navigation_never_saves_or_enables_anything(h
         "grid",
         "eltariff",
         "eltariff_saved",
+        "eltariff_use",
         "demand_settings",
         "menu",
     ]
@@ -167,6 +168,7 @@ def test_every_grouped_menu_choice_has_a_translation(filename):
             "grid",
             "eltariff",
             "eltariff_saved",
+            "eltariff_use",
             "demand_settings",
             "menu",
         },
