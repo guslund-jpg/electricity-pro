@@ -25,7 +25,7 @@ are not promised release numbers or delivery dates.
 | **Next** | Strengthen the everyday experience | Clearer setup/documentation, efficient history, dependable calculations and better validation |
 | **Later** | Broaden prices and planning | Richer export-price contracts, assisted tariff setup and advice for flexible loads |
 | **Longer term** | Coordinate the whole home | Storage and household planning using comparable prices, measured flows and explicit constraints |
-| **Paused** | Revisit only with a clearer basis | Demand-charge support and meter-derived monthly peak-hour statistics |
+| **Paused** | Revisit only with a clearer basis | Broader demand-charge billing and meter-derived monthly peak-hour statistics |
 
 <!-- Retain links to earlier roadmap sections without repeating release history. -->
 <!-- markdownlint-disable MD033 -->
@@ -66,6 +66,12 @@ Make the current experience easier to understand, maintain and trust:
   passed live upgrade, reload and restart checks, preserving settings, compared
   history and minute publication.
   [Live verification](docs/validation/v1.8.2.md#published-v182-live-verification)
+- **Reconcile assisted grid setup.** Unreleased `main` has live-verified Göteborg
+  base-price import/activation, manual return and retained hourly collection.
+  Compare the supported fees and hour boundaries with operator/invoice data
+  before extending tariff models or adding demand estimates to totals.
+  [Evidence and remaining limits](docs/validation/grid-tariff-live.md),
+  [tariff follow-up #165](https://github.com/guslund-jpg/electricity-pro/issues/165)
 - **Evidence from real homes.** Gather consented beta results for actual production,
   export and battery measurements. Existing automated and known-zero checks retain
   their limits. [Hardware validation #335](https://github.com/guslund-jpg/electricity-pro/issues/335)
@@ -92,9 +98,10 @@ remains low-priority backlog.
   supplier-provided or market-based compensation. Clear VAT/component declarations,
   signed prices and real settlement evidence are prerequisites.
   [Export pricing #241](https://github.com/guslund-jpg/electricity-pro/issues/241)
-- **Less manual tariff setup.** Explore a versioned Swedish grid-tariff catalogue
-  as a starting suggestion, with user review and manual overrides. Source age and
-  supported tariff components must be clear before implementation.
+- **Broader assisted tariff setup.** Build on the first reviewed Eltariff workflow
+  after operator/invoice reconciliation. Extend supported operators and models,
+  keeping source age, validity, supported components and manual choices explicit.
+  A versioned Swedish tariff catalogue remains a possible source of suggestions.
   [Tariff catalogue #175](https://github.com/guslund-jpg/electricity-pro/issues/175)
 - **Advice for flexible loads.** Move beyond generic cheapest windows toward EV
   charging deadlines and energy targets, and heat-pump comfort/run-time constraints.
@@ -121,9 +128,10 @@ balance. [Storage and whole-home planning #244](https://github.com/guslund-jpg/e
 
 ## Paused — awaiting a clearer basis
 
-- **Demand charges:** revisit supported tariffs, measurement intervals and the
-  relationship between estimates and bills when requirements are clearer.
-  Existing monthly cost components and charts remain available.
+- **Broader demand-charge billing:** keep expansion and invoice replacement
+  gated on clearer tariff rules and billing calendars. Unreleased `main` has
+  hourly collection and a limited tariff preview; it adds no demand amount to
+  current cost totals. Runtime quarter collection is still unimplemented.
   [Demand-charge follow-up #165](https://github.com/guslund-jpg/electricity-pro/issues/165)
 - **Meter-derived monthly peak hours:** wait for a concrete use case and a practical
   measured-hour source. This remains separate from instantaneous peak power and
