@@ -690,6 +690,16 @@ and a separate rounded representation for the dashboard.
 Decimal strings, partial-coverage labels, calculations and one-minute
 publication keep their existing contracts.
 
+`grid_prices.py` retains explicit selection boundaries and a per-period fixed-fee
+calculation version. Restored version-1 periods retain monthly normalization.
+New confirmed imports use each component's original `P1Y`/`P1M` unit with calendar
+year/month day divisors and actual fractions of local DST days. Reactivating an
+unchanged old import starts a new period; later duplicates do not. Version-2 grid
+checkpoints preserve both methods, while old readers reject the new format rather
+than silently reprice it. Source evidence, the cost ledger, closed archives and
+Recorder publication contracts are unchanged. Invoice net/VAT rounding remains
+separate from exact accrual and shared monetary display rounding.
+
 For fixed-rate export, `export_observation.py` pairs the directional counter's
 latest accepted increment with its two HA receipt timestamps. It selects one
 saved export-price period covering the interval and delegates arithmetic to

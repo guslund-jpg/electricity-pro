@@ -21,7 +21,7 @@ from custom_components.electricity_pro.eltariff_imports import EltariffImports
 from custom_components.electricity_pro.grid_prices import GridPrices
 from custom_components.electricity_pro.pricing import PriceCompleteness
 from tests.flow_helpers import form_values
-from tests.test_grid_prices import local, tariff, ZONE
+from tests.test_grid_prices import annual_tariff, local, tariff, ZONE
 
 
 @pytest.fixture
@@ -124,6 +124,124 @@ async def test_reload_preserves_bookings_and_selected_rates_even_after_new_impor
         save.assert_not_called()
     await runtime.async_activate_eltariff(1)
     assert runtime.grid_prices.selected.gross_amounts()["fixed"] == D(930)
+
+
+async def test_annual_price_changes_and_reload_preserve_booked_costs(
+    hass, setup_electricity_pro, freezer
+):
+    entry = await setup(hass, setup_electricity_pro, freezer)
+    runtime = entry.runtime_data
+    at = local(15, 12) + timedelta(minutes=1)
+    await meter(hass, freezer, at, 101)
+    before = runtime._read().results
+    identities = {s.entity_id for s in hass.states.async_all("sensor")}
+    settings = deepcopy((dict(entry.data), dict(entry.options)))
+    await EltariffImports(hass, entry.entry_id).async_confirm(annual_tariff(), at)
+    await runtime.async_activate_eltariff(1)
+    assert (
+        runtime.data.results.household_variable_month == before.household_variable_month
+    )
+    assert (
+        runtime.data.results.household_fixed_grid_month
+        == before.household_fixed_grid_month
+    )
+    old_fee = before.household_fixed_grid_month
+    freezer.move_to(at + timedelta(days=1))
+    before_change = runtime._read().results
+    assert (before_change.household_fixed_grid_month - old_fee).quantize(
+        D(".00000001")
+    ) == (D(2460) / 365).quantize(D(".00000001"))
+    await runtime.async_change_grid_prices(annual_tariff("3650"))
+    assert (
+        runtime.data.results.household_fixed_grid_month
+        == before_change.household_fixed_grid_month
+    )
+    # Re-establish the source after the deliberate day-long measurement gap.
+    await meter(hass, freezer, at + timedelta(days=1), 102)
+    await meter(hass, freezer, at + timedelta(days=1, minutes=1), 103)
+    booked = runtime.data.results
+    assert booked.household_variable_month == D("1.55") + D("1.93")
+    periods = runtime.grid_prices
+    await runtime._async_save_statistics()
+    stored = json.loads(Path(runtime._store.path).read_text())["data"]
+    assert stored["grid_prices"]["version"] == 2
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    restored = entry.runtime_data
+    assert restored.grid_prices == periods
+    assert (
+        restored.data.results.household_variable_month
+        == booked.household_variable_month
+    )
+    assert (
+        restored.data.results.household_fixed_grid_month
+        == booked.household_fixed_grid_month
+    )
+    assert restored._statistics_data()["local_costs"] == stored["local_costs"]
+    assert (entry.data, entry.options) == settings
+    assert {s.entity_id for s in hass.states.async_all("sensor")} == identities
+    with patch.object(
+        restored._store, "async_save", wraps=restored._store.async_save
+    ) as save:
+        await restored.async_change_grid_prices(annual_tariff("3650"))
+        save.assert_not_called()
+
+
+async def test_fresh_core_restores_annual_selection_and_real_accounting_checkpoint(
+    hass, hass_tmp_config_dir, setup_electricity_pro, freezer
+):
+    from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+    from custom_components.electricity_pro.coordinator import ElectricityProCoordinator
+    from tests.test_eltariff_imports import core
+
+    entry = await setup(hass, setup_electricity_pro, freezer)
+    runtime = entry.runtime_data
+    await meter(hass, freezer, local(15, 12) + timedelta(minutes=1), 101)
+    await runtime.async_change_grid_prices(annual_tariff())
+    await meter(hass, freezer, local(15, 12) + timedelta(minutes=2), 102)
+    before = runtime.data.results
+    selected = runtime.grid_prices
+    states = [
+        s for s in hass.states.async_all() if s.entity_id.startswith("sensor.test_")
+    ]
+    key = runtime._store.key
+    await runtime._async_save_statistics()
+    checkpoint = json.loads(Path(runtime._store.path).read_text())["data"]
+    assert before.household_variable_month == D("1.55") + D("1.93")
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    async with core(hass_tmp_config_dir) as restarted:
+        await restarted.config.async_set_time_zone(str(ZONE))
+        fresh_entry = MockConfigEntry(
+            domain=entry.domain,
+            entry_id=entry.entry_id,
+            data=dict(entry.data),
+            options=dict(entry.options),
+        )
+        fresh_entry.add_to_hass(restarted)
+        for state in states:
+            restarted.states.async_set(
+                state.entity_id, state.state, dict(state.attributes)
+            )
+        fresh = ElectricityProCoordinator(restarted, fresh_entry)
+        await fresh.async_start()
+        assert fresh.grid_prices == selected
+        assert (
+            fresh.data.results.household_variable_month
+            == before.household_variable_month
+        )
+        assert (
+            fresh.data.results.household_fixed_grid_month
+            == before.household_fixed_grid_month
+        )
+        assert fresh._statistics_data()["local_costs"] == checkpoint["local_costs"]
+        saved = await Store(restarted, 1, key).async_load()
+        assert saved["grid_prices"] == selected.as_dict()
+        with patch.object(
+            fresh._store, "async_save", wraps=fresh._store.async_save
+        ) as save:
+            await fresh.async_change_grid_prices(annual_tariff())
+            save.assert_not_called()
 
 
 async def test_expiry_splits_last_meter_delta_and_month_rollover_keeps_gap(

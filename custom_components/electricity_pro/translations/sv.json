@@ -1032,11 +1032,11 @@
       },
       "eltariff_activate": {
         "title": "Bekräfta nätpriser",
-        "description": "Bekräfta för att börja använda valet nu. Importerade överföringspriser, energiskatt och fast nätavgift ersätter motsvarande manuella avgifter inklusive hög-/lågtariff. Manuella inställningar finns kvar för återgång. Priserna inkluderar moms. Redan bokförda kostnader bevaras; fast nätavgift periodiseras från bytestidpunkten. Utgångna priser blir saknat underlag utan automatisk återgång. Tariffens tidszon måste matcha HA och valutan vara SEK. Effektavgifter ingår inte.",
+        "description": "Bekräfta för att börja använda valet nu. Importerade överföringspriser, energiskatt och fast nätavgift ersätter motsvarande manuella avgifter inklusive hög-/lågtariff. Manuella inställningar finns kvar för återgång. Priserna inkluderar moms. Redan bokförda kostnader bevaras; fast nätavgift periodiseras från bytestidpunkten. Vid ny bekräftelse periodiseras årsavgifter efter kalenderårets dagar; månadsbeloppet är ett jämförelsevärde. Utgångna priser blir saknat underlag utan automatisk återgång. Tariffens tidszon måste matcha HA och valutan vara SEK. Effektavgifter ingår inte.",
         "data": {
           "active": "Nuvarande val",
           "selected": "Nytt val och giltighet",
-          "selected_fixed": "Ny fast nätavgift (SEK/månad, oavrundad)",
+          "selected_fixed": "Ny fast nätavgift (månadsjämförelse, SEK, oavrundad)",
           "selected_transfer": "Nytt överföringspris (SEK/kWh)",
           "selected_tax": "Ny energiskatt (SEK/kWh)",
           "confirm": "Bekräfta prisbytet från nu",

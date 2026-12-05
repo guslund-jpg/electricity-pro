@@ -6,6 +6,11 @@
 
 ### Fixed
 
+- Accrue newly activated Eltariff annual fixed grid fees by calendar-year days
+  instead of a monthly equivalent. Keep earlier fee segments and booked history,
+  including after price changes and restart. Monthly/manual fees and shared
+  monetary rounding are unchanged. (#165)
+
 - Localize manual Eltariff source choices and review values in the user's
   frontend language. Clarify that saved-price status describes storage, not
   activation. Verify all Grid menu labels in English and Swedish. (#165)

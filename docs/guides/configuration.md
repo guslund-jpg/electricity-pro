@@ -441,7 +441,8 @@ Only these three reviewed public endpoints are offered in this first step.
 
 The read-only preview shows known VAT-inclusive transfer and energy-tax rates,
 the fixed fee as published, its monthly equivalent and tariff validity/timezone.
-Annual (`P1Y`) fixed fees are divided by twelve; monthly (`P1M`) fees are not.
+Annual (`P1Y`) fixed fees are divided by twelve for this comparison only;
+monthly (`P1M`) fees are not.
 The displayed monthly equivalent is rounded to cents; per-kWh prices retain
 their precision. Known zero is an amount; missing prices, unspecified VAT,
 unsupported units/schedules and invalid data are marked explicitly.
@@ -484,13 +485,31 @@ missing rates are marked as incomplete, with no silent manual fallback. Current
 prices, cost rate, local cost accounting and forecast calculations use the same
 selection. Forecast windows cannot extend into an unpriced imported segment.
 
-Already booked variable costs are retained. The fixed grid fee is prorated at
-each change: monthly rate / days in the local month × elapsed local-day fraction,
-including 23/25-hour days. Annual rates are divided by twelve at full precision.
+Already booked variable costs are retained. On a new confirmed activation,
+annual (`P1Y`) fixed components accrue as annual price / calendar-year days
+(365 or 366) × elapsed local calendar days. Monthly (`P1M`) components and
+manual fees retain monthly rate / month days × elapsed local-day fraction.
+Mixed annual/monthly components accrue separately, including fractions of
+23/25-hour days. The displayed monthly equivalent is a comparison amount.
 For a 31-day month changing from 310 to 620 SEK/month at the start of day 15,
 the month's fee is `14 × 10 + 17 × 20 = 480 SEK`, not 620 SEK. Returning to manual
 prices and later manual fixed-fee edits retain the earlier segments too. Unknown
 earlier fixed fees remain partial; no zero-valued history is invented.
+
+Existing saved selections retain the earlier monthly-normalized calculation
+until explicitly reactivated, even if the source price is unchanged. Reactivation
+starts a new calculation segment; it never reprices earlier days or closed months.
+Reload/restart preserves both methods and their exact cutover. Repeating an
+already-current activation is a no-op. New source-period selections use grid-price
+checkpoint version 2; version 1 remains readable with its original meaning.
+
+Accrual retains full Decimal precision and the existing display rounding.
+For example, 2,460 SEK/year over 91 days in 2026 accrues 613.315068… SEK,
+displayed as 613.32. The supplied Göteborg invoice shows 613.31, reproducible by
+rounding the net line before VAT. Provider-specific invoice rounding remains a
+separate reconciliation rule; this estimate does not promise invoice-cent equality.
+The 365-day basis matches that invoice; the 366-day leap-year model has automated
+coverage and still needs operator billing verification.
 
 Selection and fixed-fee segments share one versioned statistics checkpoint with
 the cost ledger. The new source is published only after an acknowledged atomic

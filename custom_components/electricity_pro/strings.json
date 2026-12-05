@@ -1104,11 +1104,11 @@
       },
       "eltariff_activate": {
         "title": "Confirm grid prices",
-        "description": "Confirm to use this source from now. Imported transfer rates, energy tax and fixed grid fees replace the corresponding manual charges including high/low rates. Manual settings remain available for an explicit return. Prices include VAT. Booked costs are preserved; the fixed grid fee is prorated from the change time. Expired prices become missing data without automatic fallback. The tariff timezone must match HA and currency must be SEK. Demand charges are excluded.",
+        "description": "Confirm to use this source from now. Imported transfer rates, energy tax and fixed grid fees replace the corresponding manual charges including high/low rates. Manual settings remain available for an explicit return. Prices include VAT. Booked costs are preserved; the fixed grid fee is prorated from the change time. New confirmations accrue annual fees by calendar-year days; the monthly equivalent is for comparison. Expired prices become missing data without automatic fallback. The tariff timezone must match HA and currency must be SEK. Demand charges are excluded.",
         "data": {
           "active": "Current selection",
           "selected": "New selection and validity",
-          "selected_fixed": "New fixed grid fee (SEK/month, unrounded)",
+          "selected_fixed": "New fixed grid fee (monthly equivalent, SEK, unrounded)",
           "selected_transfer": "New transfer rate (SEK/kWh)",
           "selected_tax": "New energy tax (SEK/kWh)",
           "confirm": "Confirm price change from now",

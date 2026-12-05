@@ -1,6 +1,6 @@
 """Explicit grid-price selections and calendar accrual, independent of HA I/O."""
 
-from calendar import monthrange
+from calendar import isleap, monthrange
 from dataclasses import dataclass
 from datetime import UTC, datetime, time, timedelta
 from decimal import Decimal
@@ -34,6 +34,28 @@ class GridPeriod:
     start: datetime
     terms: ImportedTerms | None
     manual_fixed: Decimal | None
+    fixed_accrual_version: int = 1
+
+    def __post_init__(self) -> None:
+        if (
+            type(self.fixed_accrual_version) is not int
+            or self.fixed_accrual_version not in (1, 2)
+            or (self.fixed_accrual_version == 2 and self.terms is None)
+        ):
+            raise ValueError("Invalid fixed grid accrual version")
+
+    def daily_fee(self, local: datetime, monthly: Decimal) -> Decimal:
+        """Keep old segments monthly; new imports retain each source period."""
+        month_days = Decimal(monthrange(local.year, local.month)[1])
+        if self.fixed_accrual_version == 1 or self.terms is None:
+            return monthly / month_days
+        year_days = Decimal(366 if isleap(local.year) else 365)
+        amounts = {"P1Y": Decimal(0), "P1M": Decimal(0)}
+        for component in self.terms.components:
+            if component.role == "fixed":
+                amounts[component.unit] += component.gross
+        # Sum like units before division to retain the old monthly precision.
+        return amounts["P1Y"] / year_days + amounts["P1M"] / month_days
 
     def as_dict(self) -> dict[str, Any]:
         return {
@@ -42,6 +64,11 @@ class GridPeriod:
             "manual_fixed": str(self.manual_fixed)
             if self.manual_fixed is not None
             else None,
+            **(
+                {"fixed_accrual_version": self.fixed_accrual_version}
+                if self.fixed_accrual_version != 1
+                else {}
+            ),
         }
 
     @classmethod
@@ -54,10 +81,14 @@ class GridPeriod:
         )
         if fee is not None and (not fee.is_finite() or fee < 0):
             raise ValueError("Invalid fixed grid fee")
+        version = row.get("fixed_accrual_version", 1)
+        if type(version) is not int:
+            raise ValueError("Invalid fixed grid accrual version")
         return cls(
             _instant(row["start"]),
             ImportedTerms.from_dict(row["terms"]) if row["terms"] is not None else None,
             fee,
+            version,
         )
 
 
@@ -146,9 +177,11 @@ class GridPrices:
             raise ValueError("Grid price changes cannot go backwards")
         if not self.periods and terms is None:
             return self
+        accrual_version = 2 if terms is not None else 1
         if (
             self.periods
             and self.selected == terms
+            and self.periods[-1].fixed_accrual_version == accrual_version
             and (terms is not None or self.periods[-1].manual_fixed == manual_fixed)
         ):
             return self
@@ -166,7 +199,7 @@ class GridPrices:
         return GridPrices(
             self.timezone,
             self.revision + 1,
-            (*periods, GridPeriod(at, terms, manual_fixed)),
+            (*periods, GridPeriod(at, terms, manual_fixed, accrual_version)),
         )
 
     def fixed_fees(
@@ -196,12 +229,12 @@ class GridPrices:
             known = True
             # Calendar-day position is continuous across 23/24/25-hour local days.
             amount = (
-                fee
-                / Decimal(monthrange(local.year, local.month)[1])
-                * (
-                    _month_position(right.astimezone(local.tzinfo))
-                    - _month_position(left.astimezone(local.tzinfo))
-                )
+                period.daily_fee(local, fee)
+                if period is not None
+                else fee / Decimal(monthrange(local.year, local.month)[1])
+            ) * (
+                _month_position(right.astimezone(local.tzinfo))
+                - _month_position(left.astimezone(local.tzinfo))
             )
             month += amount
             if left >= day_start:
@@ -223,7 +256,10 @@ class GridPrices:
 
     def as_dict(self) -> dict[str, Any]:
         return {
-            "version": 1,
+            # An old reader must reject source-period accrual, not reprice it.
+            "version": 2
+            if any(p.fixed_accrual_version == 2 for p in self.periods)
+            else 1,
             "timezone": self.timezone,
             "revision": self.revision,
             "periods": [p.as_dict() for p in self.periods],
@@ -234,7 +270,7 @@ class GridPrices:
         row = stored_record(value)
         if (
             type(row.get("version")) is not int
-            or row["version"] != 1
+            or row["version"] not in (1, 2)
             or row["timezone"] != timezone
         ):
             raise ValueError("Invalid grid price checkpoint")
@@ -249,6 +285,10 @@ class GridPrices:
         periods = tuple(GridPeriod.from_dict(p) for p in raw)
         if (
             any(a.start >= b.start for a, b in pairwise(periods))
+            or (
+                row["version"] == 1
+                and any(p.fixed_accrual_version != 1 for p in periods)
+            )
             or any(
                 p.terms is not None
                 and (
