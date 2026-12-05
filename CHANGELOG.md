@@ -23,6 +23,11 @@
 
 ### Added
 
+- Add a response-only HA action for read-only grid invoice reconciliation,
+  with saved-source discovery, explicit VAT/rounding input and gap-aware JSON
+  results. Preserve accounts, history and write cadence; include English/Swedish
+  labels and validation errors. (#165)
+
 - Prepare read-only net invoice rows from committed import hours, active
   Eltariff price periods and explicit VAT evidence. Report measurement/price
   gaps and ambiguous within-hour changes without inventing consumption or

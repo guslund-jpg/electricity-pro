@@ -48,8 +48,8 @@ if every declared net is known. `complete` means the declared rows have known ne
 and VAT, not independent proof of meter coverage or that every bill row was
 provided. The helper does not retrieve tariffs, rebuild earlier measurements or
 certify operator rules. Historical bookkeeping and current HA totals remain
-unchanged. Runtime data retrieval and any UI integration need separate scope;
-the pure preparation helper below accepts explicitly supplied snapshots.
+unchanged. The [read-only HA action](../reference/invoice-reconciliation.md)
+supplies captured snapshots to the pure preparation helper below.
 
 ## Read-only grid input adapter
 
@@ -96,5 +96,11 @@ fixed fees. Existing 90-day / 2,160-hour retention can leave a gap in a quarterl
 invoice; this adapter neither extends it nor reconstructs discarded measurements.
 `complete` describes only declared rows with known net and VAT. It does not
 certify operator meter accuracy, prove a full bill was supplied or settle the
-operator's rounding policy. Runtime wiring and wider live-source coverage remain
-separate work.
+operator's rounding policy. `invoice_action.py` parses bounded action requests
+and serializes detached JSON responses. The coordinator only captures saved
+inputs; the response-only action in `__init__.py` validates a loaded owned entry
+and translates errors. Discovery exposes saved scopes and grid-price metadata;
+comparison requires explicit source/epoch, rows, VAT evidence and profile.
+Neither path requests a refresh/save or publishes state. During grid-price
+activation it returns a retry error. Live-source/operator coverage and any
+dashboard integration remain separate work.

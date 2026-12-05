@@ -1207,6 +1207,30 @@
     },
     "flow_energy_reading_required": {
       "message": "A valid fresh lifetime energy reading is required"
+    },
+    "invoice_request_invalid": {
+      "message": "Invalid invoice request; check periods, rows, VAT and rounding profile"
+    },
+    "invoice_source_invalid": {
+      "message": "Select one of the saved import source/epoch pairs"
+    },
+    "invoice_prices_changing": {
+      "message": "A grid price change is in progress; retry after it completes"
+    }
+  },
+  "services": {
+    "reconcile_grid_invoice": {
+      "name": "Reconcile grid invoice (read-only)",
+      "description": "Compare declared invoice rows with saved import hours and active grid prices. Returns a response only; no booking or saving. Omit invoice input to list saved sources and price metadata.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Electricity Pro configuration"
+        },
+        "invoice": {
+          "name": "Invoice input",
+          "description": "Explicit periods, source/epoch, currency, rows, VAT evidence and rounding profile. Use decimal strings for money and VAT and timestamps with offsets. Leave empty to discover sources; see the invoice action documentation."
+        }
+      }
     }
   }
 }
