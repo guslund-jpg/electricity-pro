@@ -1,6 +1,7 @@
 """One reviewed API choice across installation, options and restart recovery."""
 
 from copy import deepcopy
+import asyncio
 from datetime import timedelta
 from pathlib import Path
 from unittest.mock import patch
@@ -439,4 +440,54 @@ async def test_current_api_can_return_to_saved_manual_prices(
     result = await manager.async_configure(result["flow_id"], {"confirm": True})
     assert entry.runtime_data.grid_prices.selected is None
     assert entry.options == saved
+    manager.async_abort(result["flow_id"])
+
+
+@pytest.mark.parametrize("method", ["api", "manual"])
+async def test_options_cannot_replace_a_draft_while_startup_is_committing(
+    hass, freezer, http_session, method
+):
+    await pending_sources(hass, freezer)
+    entry = pending_entry(hass)
+    manager = hass.config_entries.options
+    result = await manager.async_init(entry.entry_id)
+    result = await manager.async_configure(
+        result["flow_id"], {"next_step_id": "grid_settings"}
+    )
+    if method == "manual":
+        result = await manager.async_configure(result["flow_id"], {"choice": "manual"})
+    else:
+        serve(http_session)
+        result = await manager.async_configure(result["flow_id"], {"choice": "refresh"})
+        result = await manager.async_configure(
+            result["flow_id"], {"tariff_id": form_values(result)["tariff_id"]}
+        )
+    from custom_components.electricity_pro.coordinator import _StatisticsStore
+
+    original = _StatisticsStore.async_save
+    entered = asyncio.Event()
+    release = asyncio.Event()
+
+    async def hold(store, data):
+        entered.set()
+        await release.wait()
+        await original(store, data)
+
+    with patch.object(_StatisticsStore, "async_save", hold):
+        task = asyncio.create_task(hass.config_entries.async_setup(entry.entry_id))
+        try:
+            await entered.wait()
+            before = deepcopy((dict(entry.data), dict(entry.options)))
+            if method == "manual":
+                result = await confirm_grid(manager, result, {"grid_fee_per_kwh": 0.1})
+            else:
+                result = await manager.async_configure(
+                    result["flow_id"], {"decision": "use"}
+                )
+            assert result["errors"] == {"base": "eltariff_not_loaded"}
+            assert (entry.data, entry.options) == before
+        finally:
+            release.set()
+            assert await task
+    assert entry.runtime_data.grid_prices.revision == 1
     manager.async_abort(result["flow_id"])

@@ -853,7 +853,12 @@ class ElectricityProOptionsFlow(
         runtime = self._eltariff_runtime()
         if (
             INITIAL_GRID_TARIFF in self.config_entry.data
-            and self.config_entry.state is not ConfigEntryState.LOADED
+            and self.config_entry.state
+            in (
+                ConfigEntryState.NOT_LOADED,
+                ConfigEntryState.SETUP_ERROR,
+                ConfigEntryState.SETUP_RETRY,
+            )
         ):
             if runtime is not None and runtime.grid_prices.periods:
                 raise EltariffError("not_loaded")
@@ -879,6 +884,12 @@ class ElectricityProOptionsFlow(
         return await self.async_step_grid_choice()
 
     async def _async_grid_manual(self) -> ConfigFlowResult:
+        if self.config_entry.state in (
+            ConfigEntryState.SETUP_IN_PROGRESS,
+            ConfigEntryState.UNLOAD_IN_PROGRESS,
+        ):
+            self._grid_choice_error = "eltariff_not_loaded"
+            return await self.async_step_grid_choice()
         if (
             INITIAL_GRID_TARIFF in self.config_entry.data
             and self.config_entry.state is not ConfigEntryState.LOADED
@@ -890,6 +901,12 @@ class ElectricityProOptionsFlow(
         return await self.async_step_grid()
 
     async def _async_grid_complete(self, values: dict[str, Any]) -> ConfigFlowResult:
+        if self.config_entry.state in (
+            ConfigEntryState.SETUP_IN_PROGRESS,
+            ConfigEntryState.UNLOAD_IN_PROGRESS,
+        ):
+            self._grid_choice_error = "eltariff_not_loaded"
+            return await self.async_step_grid_choice()
         if (
             INITIAL_GRID_TARIFF in self.config_entry.data
             and self.config_entry.state is not ConfigEntryState.LOADED
