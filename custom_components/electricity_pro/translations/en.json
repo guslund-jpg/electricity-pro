@@ -935,7 +935,7 @@
       },
       "grid": {
         "title": "Grid charges",
-        "description": "Choose which grid charges you want to configure. Changing the tariff type displays its fields before saving. Use amounts from your grid agreement or bill, including VAT, in the same currency as your prices. Blank means unknown; enter 0 only for an actual zero charge. Components declared as already included under Electricity supplier are not added twice to live prices. These amounts can still apply to Nord Pool forecasts.",
+        "description": "Choose which grid charges you want to configure. Changing the tariff type displays its fields before saving. Use amounts from your grid agreement or bill, including VAT, in the same currency as your prices. Blank means unknown; enter 0 only for an actual zero charge. Components declared as already included under Electricity supplier are not added twice to live prices. These amounts can still apply to Nord Pool forecasts. Changes remain drafts until you save. Cancel keeps the current price source and amounts.",
         "data": {
           "grid_mode": "Grid tariff",
           "grid_fee_per_kwh": "Variable grid fee per kWh (including VAT)",

@@ -460,6 +460,15 @@ and validity, with **Fetch current charges**, **Change operator or tariff** and
 offered; changed prices need review and confirmation. There is no background
 polling. Expired prices become incomplete; they do not silently revert to manual.
 
+**Enter charges manually** opens editable fields with your saved manual amounts.
+Choosing a tariff type or editing values remains a draft while API prices stay
+active. Saving valid values switches to manual charges from that point, after
+the price checkpoint is acknowledged. Cancel or a failed save retains the API
+selection and saved settings; a failed save keeps the draft available for retry.
+Earlier booked amounts and price periods are retained. The separate Advanced
+tools still allow explicit return to saved manual prices or editing dormant
+manual values without activating them.
+
 Unavailable or unsupported tariffs offer retry, another selection or manual
 entry. The existing active source stays in use if a new activation fails; saved
 evidence may remain inactive for a retry. **Configure later** retains explicit

@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import replace
 from datetime import date, datetime, time
 from decimal import Decimal, InvalidOperation
+from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
@@ -66,10 +67,15 @@ class ElectricityProEntityProvider:
         hass: HomeAssistant,
         entry: ConfigEntry,
         grid_fee_at: Callable[[datetime], Decimal | None] | None = None,
+        *,
+        grid_settings: Mapping[str, Any] | None = None,
     ) -> None:
         """Initialize the entity provider."""
         self._hass = hass
-        settings = resolve_settings(entry.data, entry.options)
+        settings = {
+            **resolve_settings(entry.data, entry.options),
+            **(grid_settings or {}),
+        }
         self.flow_sources = FlowSources(hass, settings)
         self._local_timezone = dt_util.get_default_time_zone()
         self._grid_fee_at = grid_fee_at
@@ -119,7 +125,7 @@ class ElectricityProEntityProvider:
         self._energy_tax_per_kwh = self._normalize_adjustment(
             settings.get(CONF_ENERGY_TAX_PER_KWH)
         )
-        self._scheduled_grid_tariff = _scheduled_grid_tariff(entry)
+        self._scheduled_grid_tariff = _scheduled_grid_tariff(entry, grid_settings)
         self._good_price_threshold = self._normalize_adjustment(
             settings.get(CONF_GOOD_PRICE_THRESHOLD)
         )
@@ -558,9 +564,11 @@ class ElectricityProEntityProvider:
         return volts
 
 
-def _scheduled_grid_tariff(entry: ConfigEntry) -> HighLowGridTariff | None:
+def _scheduled_grid_tariff(
+    entry: ConfigEntry, grid_settings: Mapping[str, Any] | None = None
+) -> HighLowGridTariff | None:
     """Build an optional high/low grid tariff from entry settings."""
-    values = resolve_settings(entry.data, entry.options)
+    values = {**resolve_settings(entry.data, entry.options), **(grid_settings or {})}
     low_fee = ElectricityProEntityProvider._normalize_adjustment(
         values.get(CONF_GRID_FEE_PER_KWH)
     )

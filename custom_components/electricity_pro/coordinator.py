@@ -13,7 +13,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, TypedDict
 
-from homeassistant.config_entries import ConfigEntry
+from homeassistant.config_entries import ConfigEntry, ConfigEntryState
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, UnitOfEnergy
 from homeassistant.core import (
     Event,
@@ -55,6 +55,7 @@ from .calculations import (
     effective_price_metadata,
 )
 from .cost_ledger import CostLedger, VariableCostSummary
+from .grid_config import GRID_KEYS, grid_errors, grid_mode
 from .exceptions import ActionValidationError
 from .monthly_cost_archive import MonthlyVariableCost, MonthlyVariableCostArchive
 from .directional_flow_tracker import (
@@ -513,6 +514,7 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
         *,
         manual_fixed: Decimal | None = None,
         manual_override: bool = False,
+        manual_settings: dict[str, Any] | None = None,
     ) -> None:
         """Acknowledge one coherent cost checkpoint before publishing the new source."""
         async with self._grid_change_lock:
@@ -522,6 +524,37 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
                 CoreState.stopped,
             ):
                 raise EltariffError("storage_failed")
+            provider = None
+            if manual_settings is not None:
+                manual_settings = dict(manual_settings)
+                if (
+                    terms is not None
+                    or set(manual_settings) != set(GRID_KEYS)
+                    or grid_errors(manual_settings, grid_mode(manual_settings))
+                ):
+                    raise EltariffError("activation_invalid")
+                provider = ElectricityProEntityProvider(
+                    self.hass, self._entry, grid_settings=manual_settings
+                )
+                workday = manual_settings.get(CONF_GRID_FEE_WORKDAY_ENTITY)
+                await self._async_refresh_non_working_dates(
+                    dt_util.now(),
+                    provider=provider,
+                    workday_entity=workday if isinstance(workday, str) else None,
+                )
+                manual_override = True
+                manual_fixed = provider.manual_fixed_grid_fee
+                if self.hass.state in (
+                    CoreState.stopping,
+                    CoreState.final_write,
+                    CoreState.stopped,
+                ):
+                    raise EltariffError("storage_failed")
+                if (
+                    self._entry.state is not ConfigEntryState.LOADED
+                    or getattr(self._entry, "runtime_data", None) is not self
+                ):
+                    raise EltariffError("not_loaded")
             before = self._read()
             now = dt_util.now().astimezone(self._local_timezone)
             manual = (
@@ -533,7 +566,7 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
                 proposed = self.grid_prices.change(now, terms, manual)
             except ValueError as error:
                 raise EltariffError("activation_invalid") from error
-            if proposed == self.grid_prices:
+            if proposed == self.grid_prices and manual_settings is None:
                 return
             if (
                 terms is not None
@@ -556,6 +589,15 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
                 task.result()
                 if self.grid_prices != proposed:
                     raise EltariffError("storage_failed")
+                if provider is not None and manual_settings is not None:
+                    # Publish the edited amounts only after the price checkpoint
+                    # is acknowledged, even when the saving task was cancelled.
+                    provider.grid_prices = proposed
+                    self._provider = provider
+                    self.hass.config_entries.async_update_entry(
+                        self._entry,
+                        options={**self._entry.options, **manual_settings},
+                    )
                 # Resolve at consent, even if the disk write crosses expiry.
                 # The old source reading still covers the open meter interval.
                 context = replace(
@@ -959,11 +1001,18 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
         self._recalculate_forecast_insights()
         self.async_set_updated_data(self._read())
 
-    async def _async_refresh_non_working_dates(self, now: datetime) -> bool:
+    async def _async_refresh_non_working_dates(
+        self,
+        now: datetime,
+        *,
+        provider: ElectricityProEntityProvider | None = None,
+        workday_entity: str | None = None,
+    ) -> bool:
         """Refresh the cached local dates excluded from high grid tariffs."""
-        entity_id = self._workday_entity_id
+        entity_id = self._workday_entity_id if provider is None else workday_entity
+        target = self._provider if provider is None else provider
         if entity_id is None:
-            self._provider.set_grid_tariff_excluded_dates(frozenset())
+            target.set_grid_tariff_excluded_dates(frozenset())
             return True
 
         local_today = now.astimezone(self._local_timezone).date()
@@ -983,10 +1032,10 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
                 entity_id,
                 err,
             )
-            self._provider.set_grid_tariff_excluded_dates(frozenset())
+            target.set_grid_tariff_excluded_dates(frozenset())
             return False
 
-        self._provider.set_grid_tariff_excluded_dates(excluded_dates)
+        target.set_grid_tariff_excluded_dates(excluded_dates)
         return True
 
     async def _async_forecast_tick(self, now: datetime) -> None:

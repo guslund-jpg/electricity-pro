@@ -770,6 +770,7 @@ class ElectricityProOptionsFlow(
         """Initialize the options flow."""
         self._pending_forecast_settings: dict[str, Any] | None = None
         self._supplier_open = False
+        self._grid_manual_from_api = False
 
     def _measurement_defaults(self) -> dict[str, Any]:
         return resolve_settings(self.config_entry.data, self.config_entry.options)
@@ -895,9 +896,7 @@ class ElectricityProOptionsFlow(
             and self.config_entry.state is not ConfigEntryState.LOADED
         ):
             return await self.async_step_grid()
-        if self._grid_active_terms() is not None:
-            self._activation_index = None
-            return await self.async_step_eltariff_activate()
+        self._grid_manual_from_api = self._grid_active_terms() is not None
         return await self.async_step_grid()
 
     async def _async_grid_complete(self, values: dict[str, Any]) -> ConfigFlowResult:
@@ -915,17 +914,23 @@ class ElectricityProOptionsFlow(
             data.pop(INITIAL_GRID_TARIFF)
             self.hass.config_entries.async_update_entry(self.config_entry, data=data)
         runtime = self._eltariff_runtime()
-        if (
+        if self._grid_manual_from_api or (
             runtime is not None
             and runtime.grid_prices.periods
             and runtime.grid_prices.selected is None
         ):
             raw = values.get("fixed_grid_fee_monthly")
             try:
+                if (
+                    runtime is None
+                    or self.config_entry.state is not ConfigEntryState.LOADED
+                ):
+                    raise EltariffError("not_loaded")
                 await runtime.async_change_grid_prices(
                     None,
                     manual_fixed=Decimal(str(raw)) if raw is not None else None,
                     manual_override=True,
+                    manual_settings=values if self._grid_manual_from_api else None,
                 )
             except EltariffError as error:
                 return self.async_show_form(
