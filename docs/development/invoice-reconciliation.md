@@ -48,4 +48,53 @@ if every declared net is known. `complete` means the declared rows have known ne
 and VAT, not independent proof of meter coverage or that every bill row was
 provided. The helper does not retrieve tariffs, rebuild earlier measurements or
 certify operator rules. Historical bookkeeping and current HA totals remain
-unchanged; automatic data preparation and any UI integration need separate scope.
+unchanged. Runtime data retrieval and any UI integration need separate scope;
+the pure preparation helper below accepts explicitly supplied snapshots.
+
+## Read-only grid input adapter
+
+`grid_invoice_input.prepare_grid_invoice` prepares fixed, transfer and energy-tax
+net rows for the comparison helper. It has no HA, Store, Recorder, ledger or
+network calls. It does not activate tariffs, save results, alter retention or
+add an action/UI. Supply frozen inputs:
+
+- An invoice period and every expected `GridInvoiceRow`, with an explicit charge
+  role and service period. A supported row includes all active components of its
+  role; overlapping rows of the same role are rejected to prevent double counting.
+  Split rows explicitly when the bill does, including VAT changes. Unsupported
+  expected rows, such as demand charges, remain missing rather than disappear.
+- One acknowledged `CommittedImportSnapshot` and an explicitly confirmed
+  `(source, meter_epoch)` scope. Other sources/epochs are not combined. Identical
+  duplicate hours count once; conflicting duplicates are reported as missing.
+  Pass `None` when there is no measurement snapshot.
+- The active `GridPrices` checkpoint and an aware `as_of` timestamp. Saved but
+  inactive source prices are not adopted. Manual periods with only gross amounts,
+  expired prices and currency mismatches cannot supply net values. Open service
+  periods are withheld rather than extrapolated.
+- Explicit `GridVatEvidence` identifying the operator, tariff, component, service
+  interval, VAT percentage and evidence reference. Its rate must agree with the
+  saved net/gross prices. No country default or gross/net ratio supplies VAT;
+  zero amounts still need a declaration. Missing/conflicting evidence leaves VAT
+  unknown while preserving any independently known net amount.
+
+Variable net is measured imported kWh multiplied by the applicable original net
+rate. Only whole committed hours within the declared row are used. Hour-aligned
+price changes use each hour's rate. A rate change inside an hour leaves that row
+incomplete unless the net rate is unchanged: time-proportional allocation would
+invent consumption. Partial-hour invoice boundaries similarly remain gaps.
+Fixed net follows the selected period's original `P1Y`/`P1M` units and calculation
+version, including preserved version-1 periods. New annual periods use calendar
+year days; monthly periods use calendar month days. Fractions use the actual
+23/24/25-hour local day. Neither path rounds to invoice cents; comparison applies
+the separately chosen rounding profile once per billing row.
+
+The immutable result supplies `invoice_lines`, input revisions, `as_of`, scope,
+per-row issues and measurement quality: expected/known/priced hours, observed kWh,
+interpolated boundaries and HA-receipt timestamp counts. A known zero differs
+from a missing hour. Missing energy does not invalidate independently known
+fixed fees. Existing 90-day / 2,160-hour retention can leave a gap in a quarterly
+invoice; this adapter neither extends it nor reconstructs discarded measurements.
+`complete` describes only declared rows with known net and VAT. It does not
+certify operator meter accuracy, prove a full bill was supplied or settle the
+operator's rounding policy. Runtime wiring and wider live-source coverage remain
+separate work.

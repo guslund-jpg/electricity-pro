@@ -136,6 +136,7 @@ Paths are relative to `custom_components/electricity_pro/`.
 | `household_cost.py` | Calendar-based fixed-fee accrual and missing-fee metadata |
 | `cost_display.py` | Decimal display rounding and signed reconciliation between displayed cost lines and their total |
 | `invoice_reconciliation.py` | Pure comparison of declared net invoice rows, periods and explicit VAT/rounding profiles; no runtime booking or I/O |
+| `grid_invoice_input.py` | Read-only net invoice input from committed import hours, active grid prices and explicit VAT evidence; reports gaps without booking or I/O |
 | `monthly_cost_archive.py` | Cost-month archive, twelve-month retention and chart rows with explicit coverage/gaps |
 | `variable_cost_statistics.py` | Ordered monthly component snapshots and acknowledgement state for Recorder publication |
 | `timing_score.py`, `base_load.py`, `adaptive_price.py` | Bounded historical calculations and comparable-price summaries |
@@ -700,6 +701,17 @@ checkpoints preserve both methods, while old readers reject the new format rathe
 than silently reprice it. Source evidence, the cost ledger, closed archives and
 Recorder publication contracts are unchanged. Invoice net/VAT rounding remains
 separate from exact accrual and shared monetary display rounding.
+
+`grid_invoice_input.py` prepares declared fixed/transfer/tax net billing rows
+from an immutable committed import snapshot and the active `GridPrices` periods.
+It requires one explicit source/epoch scope and separately supplied VAT evidence;
+manual gross-only periods, missing hours and ambiguous within-hour price changes
+remain incomplete. Fixed net fees retain each selected period's calculation
+version and original annual/monthly units. Results include source revisions,
+measurement gaps and timestamp/interpolation quality. This helper has no runtime
+caller or storage/publication path. It feeds the separate
+[invoice comparison contract](invoice-reconciliation.md#read-only-grid-input-adapter),
+without changing existing accounts, retention or saved formats.
 
 For fixed-rate export, `export_observation.py` pairs the directional counter's
 latest accepted increment with its two HA receipt timestamps. It selects one

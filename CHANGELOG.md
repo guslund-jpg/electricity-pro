@@ -23,6 +23,11 @@
 
 ### Added
 
+- Prepare read-only net invoice rows from committed import hours, active
+  Eltariff price periods and explicit VAT evidence. Report measurement/price
+  gaps and ambiguous within-hour changes without inventing consumption or
+  changing bookkeeping, history or runtime publication. (#165)
+
 - Add a pure, read-only invoice comparison helper with explicit net-line
   rounding, VAT grouping, billing periods and visible differences. Preserve
   unknown inputs, exact source amounts and existing bookkeeping/history;
