@@ -20,6 +20,7 @@ from custom_components.electricity_pro.eltariff import EltariffError
 from custom_components.electricity_pro.eltariff_imports import EltariffImports
 from custom_components.electricity_pro.grid_prices import GridPrices
 from custom_components.electricity_pro.pricing import PriceCompleteness
+from tests.flow_helpers import grid_advanced
 from tests.flow_helpers import form_values
 from tests.test_grid_prices import annual_tariff, local, tariff, ZONE
 
@@ -403,6 +404,7 @@ async def open_activation(hass, entry, source):
     result = await manager.async_configure(
         result["flow_id"], {"next_step_id": "grid_settings"}
     )
+    result = await grid_advanced(manager, result)
     result = await manager.async_configure(
         result["flow_id"], {"next_step_id": "eltariff_use"}
     )
@@ -429,13 +431,13 @@ async def test_flow_explicit_confirmation_and_return_manual_keep_settings(
     result = await manager.async_configure(
         result["flow_id"], {"confirm": True, "selected_transfer": "0"}
     )
-    assert result["step_id"] == "grid_settings"
+    assert result["step_id"] == "grid_choice"
     assert entry.runtime_data.grid_prices.selected == tariff()
     manager.async_abort(result["flow_id"])
     freezer.move_to(local(16))
     manager, result = await open_activation(hass, entry, "manual")
     result = await manager.async_configure(result["flow_id"], {"confirm": True})
-    assert result["step_id"] == "grid_settings"
+    assert result["step_id"] == "grid_choice"
     assert entry.runtime_data.grid_prices.selected is None
     assert (entry.data, entry.options) == before
     manager.async_abort(result["flow_id"])
@@ -521,7 +523,7 @@ async def test_flow_validation_and_write_failure_leave_confirmation_pending(
     assert form_values(result)["confirm"] is False
     assert entry.runtime_data.grid_prices.selected is None
     result = await manager.async_configure(result["flow_id"], {"confirm": True})
-    assert result["step_id"] == "grid_settings"
+    assert result["step_id"] == "grid_choice"
     manager.async_abort(result["flow_id"])
 
 

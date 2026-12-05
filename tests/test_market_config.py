@@ -105,6 +105,8 @@ async def test_setup_resolves_market_before_vat_and_inherits_currency(
     assert values["price_vat_rate"] == 25
     # Accepting the displayed default saves it without a separate country/review step.
     result = await manager.async_configure(result["flow_id"], values)
+    if result.get("step_id") == "grid_choice":
+        result = await manager.async_configure(result["flow_id"], {"choice": "manual"})
     assert result["step_id"] == "grid"
     result = await confirm_grid(manager, result)
     if result.get("step_id") == "energy_flows":
@@ -134,6 +136,8 @@ async def test_multi_country_area_determines_subsequent_editable_vat(
     assert form_values(result)["price_vat_rate"] == 25.5
     values = {**form_values(result), "price_vat_rate": 12.3}
     result = await manager.async_configure(result["flow_id"], values)
+    if result.get("step_id") == "grid_choice":
+        result = await manager.async_configure(result["flow_id"], {"choice": "manual"})
     assert result["step_id"] == "grid"
     result = await confirm_grid(manager, result)
     if result.get("step_id") == "energy_flows":

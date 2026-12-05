@@ -15,6 +15,7 @@ from custom_components.electricity_pro.eltariff_api import (
     MAX_RESPONSE_BYTES,
     async_tariff_previews,
 )
+from tests.flow_helpers import grid_advanced
 from tests.flow_helpers import form_values
 from tests.test_eltariff import NOW, provider_data
 
@@ -131,6 +132,7 @@ async def open_preview(hass):
     result = await manager.async_configure(
         result["flow_id"], {"next_step_id": "grid_settings"}
     )
+    result = await grid_advanced(manager, result)
     result = await manager.async_configure(
         result["flow_id"], {"next_step_id": "eltariff"}
     )
@@ -171,8 +173,8 @@ async def test_preview_return_and_cancellation_never_save_or_reload(
                 result["flow_id"],
                 {"fixed_amount": "0 SEK", "transfer_status": "missing"},
             )
-            assert result["type"] is FlowResultType.MENU
-            assert result["step_id"] == "grid_settings"
+            assert result["type"] is FlowResultType.FORM
+            assert result["step_id"] == "grid_choice"
             assert http_session.get.call_count == 2
             manager.async_abort(result["flow_id"])
             reload.assert_not_called()

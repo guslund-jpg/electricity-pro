@@ -10,6 +10,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
+from pathlib import Path
 from typing import Any, TypedDict
 
 from homeassistant.config_entries import ConfigEntry
@@ -21,7 +22,7 @@ from homeassistant.core import (
     CoreState,
     callback,
 )
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ConfigEntryError
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import (
     async_track_state_change_event,
@@ -71,6 +72,7 @@ from .invoice_action import invoice_action_response
 from .flow_sources import CHANNELS
 from .flow_compatibility import PowerInput
 from .grid_prices import GridPrices
+from .grid_selection import INITIAL_GRID_TARIFF, initial_terms, validate_selection
 from .eltariff import EltariffError
 from .eltariff_imports import EltariffImports
 from .eltariff_prices import ImportedTerms
@@ -340,7 +342,15 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
 
     async def async_start(self) -> None:
         """Start listening for provider source changes."""
+        initial = self._entry.data.get(INITIAL_GRID_TARIFF)
+        had_statistics = (
+            await self.hass.async_add_executor_job(Path(self._store.path).exists)
+            if initial is not None
+            else False
+        )
         await self._async_restore_statistics()
+        if initial is not None:
+            await self._async_initialize_grid_tariff(had_statistics)
         self._entry.async_on_unload(self._async_save_statistics)
         await self.hourly_import.async_start()
         self._entry.async_on_unload(self.hourly_import.async_stop)
@@ -409,6 +419,62 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
     @property
     def grid_prices(self) -> GridPrices:
         return self._provider.grid_prices
+
+    async def _async_initialize_grid_tariff(self, had_statistics: bool) -> None:
+        """Consume a confirmed setup draft once, before the first priced reading."""
+        if not self.grid_prices.periods:
+            if had_statistics:
+                raise ConfigEntryError(
+                    "Initial grid tariff cannot replace existing statistics"
+                )
+            try:
+                terms = initial_terms(dict(self._entry.data))
+                if terms is None:
+                    raise ValueError("Missing initial tariff")
+                at = datetime.fromisoformat(
+                    self._entry.data[INITIAL_GRID_TARIFF]["confirmed_at"]
+                )
+                if at.utcoffset() is None:
+                    raise ValueError("Initial tariff confirmation needs an offset")
+                validate_selection(terms, at, str(self._local_timezone))
+                validate_selection(terms, dt_util.utcnow(), str(self._local_timezone))
+                unit = self._provider.read().readings.current_price_unit
+                if unit is not None and _currency_from_price_unit(unit) != "SEK":
+                    raise ValueError("Imported grid prices require SEK")
+                await EltariffImports(self.hass, self._entry.entry_id).async_confirm(
+                    terms, at
+                )
+                proposed = self.grid_prices.change(at, terms, None)
+                self._pending_grid_prices = proposed
+                snapshot = self._statistics_data()
+                snapshot["grid_prices"] = proposed.as_dict()
+                task = asyncio.create_task(self._store.async_save(snapshot))
+                interrupted = False
+                while not task.done():
+                    try:
+                        await asyncio.shield(task)
+                    except asyncio.CancelledError:
+                        interrupted = True
+                task.result()
+                if self.grid_prices != proposed:
+                    raise ValueError("Initial tariff write was not acknowledged")
+                if interrupted:
+                    raise asyncio.CancelledError
+            except (
+                HomeAssistantError,
+                OSError,
+                ValueError,
+                KeyError,
+                TypeError,
+            ) as error:
+                raise ConfigEntryError(
+                    "Grid tariff setup could not be completed; retry or select grid prices again"
+                ) from error
+            finally:
+                self._pending_grid_prices = None
+        data = dict(self._entry.data)
+        data.pop(INITIAL_GRID_TARIFF)
+        self.hass.config_entries.async_update_entry(self._entry, data=data)
 
     def reconcile_grid_invoice_response(self, request: object) -> dict[str, Any]:
         """Capture acknowledged inputs in one loop turn without triggering I/O."""

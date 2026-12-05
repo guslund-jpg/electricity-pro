@@ -13,8 +13,9 @@ below when you need help with a field.
    windows. You can continue without it.
 3. **Electricity supplier:** review the live price, its included components and
    VAT. Add supplier fees from your agreement or bill where appropriate.
-4. **Grid charges:** add the grid fees and energy tax you know. Leave unknown
-   amounts blank; enter zero only for an actual zero charge.
+4. **Grid charges:** on unreleased `main`, choose your grid operator and tariff,
+   review the fetched charges and confirm. Manual entry and Configure later
+   remain available. Released versions retain the earlier manual setup screen.
 5. **Production and export / Usage insights:** configure only the optional
    sources and advice relevant to your home.
 
@@ -432,9 +433,46 @@ then not added to the live value, preventing double counting.
 
 ## Grid-tariff fees
 
+### Assisted setup and settings
+
+On unreleased `main`, **Grid / Elnät** uses the same journey in new installations
+and **Configure → Grid**: **operator → tariff → review → confirm**. Supported
+operators are Göteborg, Halmstad and Falu. Choose the tariff matching your
+agreement; the app does not infer a contract from the cheapest price.
+
+The review shows VAT-inclusive fixed, transfer and energy-tax fees, original
+annual/monthly fixed units, a monthly comparison amount, validity/timezone and
+the number of additional excluded components. Demand charges and other special
+fees remain separate. Supported charges need no manual amount entry, hourly
+import source, invoice data or Developer tools. No extra VAT is applied to
+already gross prices or grid components already included by the supplier source.
+
+**Use these charges** is one confirmation. In new installations the choice stays
+a draft until final setup confirmation; cancellation creates no tariff files.
+Prices are initialized before the first cost reading. In settings, one
+confirmation saves the reviewed evidence and activates a prospective price
+period through the existing guarded write path. Old booked amounts and manual
+values are retained. The API amounts are not copied into manual settings.
+
+When API prices are selected, the Grid screen shows the current tariff, amounts
+and validity, with **Fetch current charges**, **Change operator or tariff** and
+**Enter charges manually**. Refresh preselects the same tariff ID if still
+offered; changed prices need review and confirmation. There is no background
+polling. Expired prices become incomplete; they do not silently revert to manual.
+
+Unavailable or unsupported tariffs offer retry, another selection or manual
+entry. The existing active source stays in use if a new activation fails; saved
+evidence may remain inactive for a retry. **Configure later** retains explicit
+unknown charges. A failed initial setup keeps its confirmed draft for retry or
+an explicit replacement/manual choice; it never prices with a half-saved source.
+
+**Advanced and demand charge** holds the separate demand controls and raw
+preview/saved-period tools. The read-only invoice action is an optional
+[diagnostic tool](../reference/invoice-reconciliation.md), not a setup requirement.
+
 ### Public tariff preview (Eltariff)
 
-Under **Configure → Grid → Preview grid tariff (Eltariff)**, select Göteborg
+Under **Configure → Grid → Advanced and demand charge → Preview grid tariff (Eltariff)**, select Göteborg
 Energi Nät, Halmstads Energi och Miljö Nät or Falu Elnät, then your current
 consumption tariff. Match its product and fuse size to your agreement.
 Only these three reviewed public endpoints are offered in this first step.

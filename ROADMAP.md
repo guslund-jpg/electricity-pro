@@ -66,10 +66,12 @@ Make the current experience easier to understand, maintain and trust:
   passed live upgrade, reload and restart checks, preserving settings, compared
   history and minute publication.
   [Live verification](docs/validation/v1.8.2.md#published-v182-live-verification)
-- **Reconcile assisted grid setup.** Unreleased `main` has live-verified Göteborg
-  base-price import/activation, manual return and retained hourly collection.
-  Compare the supported fees and hour boundaries with operator/invoice data
-  before extending tariff models or adding demand estimates to totals.
+- **Simplify grid setup.** Unreleased `main` shares operator selection, tariff
+  review and confirmation across first installation and settings, building on
+  the earlier live-verified Göteborg base-price workflow. Verify the new-user
+  journey with real installations: supported base charges should require no
+  manual amount entry, hourly collection or invoice input. Invoice comparison
+  remains optional verification, not a prerequisite for simpler setup.
   [Evidence and remaining limits](docs/validation/grid-tariff-live.md),
   [tariff follow-up #165](https://github.com/guslund-jpg/electricity-pro/issues/165)
 - **Evidence from real homes.** Gather consented beta results for actual production,
@@ -98,8 +100,8 @@ remains low-priority backlog.
   supplier-provided or market-based compensation. Clear VAT/component declarations,
   signed prices and real settlement evidence are prerequisites.
   [Export pricing #241](https://github.com/guslund-jpg/electricity-pro/issues/241)
-- **Broader assisted tariff setup.** Build on the first reviewed Eltariff workflow
-  after operator/invoice reconciliation. Extend supported operators and models,
+- **Broader assisted tariff setup.** Build on the reviewed Eltariff workflow
+  and its shared user journey. Extend supported operators and models,
   keeping source age, validity, supported components and manual choices explicit.
   A versioned Swedish tariff catalogue remains a possible source of suggestions.
   [Tariff catalogue #175](https://github.com/guslund-jpg/electricity-pro/issues/175)

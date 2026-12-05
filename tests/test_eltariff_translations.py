@@ -7,6 +7,7 @@ from homeassistant.helpers.translation import async_get_translations
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.electricity_pro.const import DOMAIN
+from tests.flow_helpers import grid_advanced
 from tests.flow_helpers import form_values
 from tests.test_eltariff_activation import (
     hass_config_dir as hass_config_dir,
@@ -33,6 +34,7 @@ async def test_manual_picker_and_review_use_frontend_language_not_core_language(
     result = await manager.async_configure(
         result["flow_id"], {"next_step_id": "grid_settings"}
     )
+    result = await grid_advanced(manager, result)
     result = await manager.async_configure(
         result["flow_id"], {"next_step_id": "eltariff_use"}
     )
@@ -77,6 +79,7 @@ async def test_grid_menu_and_both_submenus_resolve_all_labels_in_ha(
             result = await manager.async_configure(
                 result["flow_id"], {"next_step_id": next_step}
             )
+            result = await grid_advanced(manager, result)
         prefix = f"component.{DOMAIN}.options.step.{result['step_id']}"
         assert labels[f"{prefix}.title"].strip()
         assert labels[f"{prefix}.description"].strip()
@@ -100,6 +103,7 @@ async def test_saved_price_status_is_neutral_even_while_prices_are_active(
     result = await manager.async_configure(
         result["flow_id"], {"next_step_id": "grid_settings"}
     )
+    result = await grid_advanced(manager, result)
     result = await manager.async_configure(
         result["flow_id"], {"next_step_id": "eltariff_saved"}
     )

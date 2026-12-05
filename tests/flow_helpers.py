@@ -100,7 +100,11 @@ async def start_grid(manager, entry_id):
 async def start_grid_section(manager, entry_id, step):
     """Follow visible Grid/Demand menu choices to an existing leaf form."""
     result = await manager.async_init(entry_id)
-    route = ["grid_settings"]
+    result = await manager.async_configure(
+        result["flow_id"], {"next_step_id": "grid_settings"}
+    )
+    result = await grid_advanced(manager, result)
+    route = []
     if step != "grid":
         route.append("demand_settings")
     for next_step in [*route, step]:
@@ -108,6 +112,13 @@ async def start_grid_section(manager, entry_id, step):
         result = await manager.async_configure(
             result["flow_id"], {"next_step_id": next_step}
         )
+    return result
+
+
+async def grid_advanced(manager, result):
+    """Enter the secondary controls when testing an existing advanced leaf."""
+    if result.get("step_id") == "grid_choice":
+        return await manager.async_configure(result["flow_id"], {"choice": "advanced"})
     return result
 
 
@@ -156,6 +167,8 @@ async def confirm_production(manager, result, values=None):
 
 async def confirm_grid(manager, result, values=None):
     """Select the tariff, then submit the fields actually displayed for it."""
+    if result.get("step_id") == "grid_choice":
+        result = await manager.async_configure(result["flow_id"], {"choice": "manual"})
     values = values or {}
     submitted = form_values(result)
     mode = values.get("grid_mode", submitted["grid_mode"])
@@ -179,7 +192,7 @@ async def confirm_grid(manager, result, values=None):
     return await manager.async_configure(result["flow_id"], submitted)
 
 
-async def confirm_supplier(manager, result, values=None):
+async def confirm_supplier(manager, result, values=None, *, manual_grid=True):
     """Accept displayed supplier values, optionally changing or clearing some."""
     submitted = form_values(result)
     fields = {marker.schema for marker in result["data_schema"].schema}
@@ -190,7 +203,10 @@ async def confirm_supplier(manager, result, values=None):
             submitted.pop(key, None)
         else:
             submitted[key] = value
-    return await manager.async_configure(result["flow_id"], submitted)
+    result = await manager.async_configure(result["flow_id"], submitted)
+    if manual_grid and result.get("step_id") == "grid_choice":
+        return await manager.async_configure(result["flow_id"], {"choice": "manual"})
+    return result
 
 
 async def confirm_market(manager, result, values=None):
@@ -290,7 +306,7 @@ async def configure_settings(manager, result, values):
 
 async def _confirm_settings_followups(manager, result):
     """Complete automatic follow-up screens in the existing confirmation order."""
-    if result.get("step_id") == "grid" and not result.get("errors"):
+    if result.get("step_id") in ("grid_choice", "grid") and not result.get("errors"):
         result = await confirm_grid(manager, result)
     if result.get("step_id") == "energy_flows" and not result.get("errors"):
         result = await confirm_production(manager, result)

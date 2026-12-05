@@ -20,7 +20,12 @@ from custom_components.electricity_pro.hourly_import_settings import (
     HOURLY_IMPORT_REVISION,
     HOURLY_IMPORT_TIMESTAMP,
 )
-from tests.flow_helpers import confirm_grid, form_values, start_grid_section
+from tests.flow_helpers import (
+    confirm_grid,
+    form_values,
+    start_grid_section,
+    grid_advanced,
+)
 
 SAVED = {
     "fixed_grid_fee_monthly": 0,
@@ -55,7 +60,8 @@ def entry(hass):
 async def choose(manager, result, step):
     assert result["type"] is FlowResultType.MENU
     assert step in result["menu_options"]
-    return await manager.async_configure(result["flow_id"], {"next_step_id": step})
+    result = await manager.async_configure(result["flow_id"], {"next_step_id": step})
+    return await grid_advanced(manager, result)
 
 
 async def test_grid_and_demand_back_navigation_never_saves_or_enables_anything(hass):

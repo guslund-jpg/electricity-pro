@@ -23,6 +23,11 @@
 
 ### Added
 
+- Share operator → tariff → review → confirm across installation and Grid
+  settings in English/Swedish. Use supported API fees without transcribing
+  amounts; preserve manual choices, saved history and confirmed price boundaries.
+  Initialize new-install prices once before accounting starts. (#165)
+
 - Add a response-only HA action for read-only grid invoice reconciliation,
   with saved-source discovery, explicit VAT/rounding input and gap-aware JSON
   results. Preserve accounts, history and write cadence; include English/Swedish

@@ -13,6 +13,7 @@ from custom_components.electricity_pro.eltariff_imports import (
     _ImportStore,
 )
 from custom_components.electricity_pro.provider import ElectricityProEntityProvider
+from tests.flow_helpers import grid_advanced
 from tests.flow_helpers import form_values
 from tests.test_eltariff import NOW
 from tests.test_eltariff_config import http_session as http_session, serve, open_preview
@@ -79,6 +80,7 @@ async def test_confirmation_saves_original_prices_without_options_reload_or_inpu
         saved = await EltariffImports(hass, entry.entry_id).async_periods()
         assert saved[0].confirmed_at == NOW
         result = await manager.async_configure(result["flow_id"], {})
+        result = await grid_advanced(manager, result)
         result = await manager.async_configure(
             result["flow_id"], {"next_step_id": "eltariff_saved"}
         )
@@ -103,6 +105,7 @@ async def test_reopening_and_confirming_same_api_evidence_keeps_first_start(
         result = await manager.async_configure(
             result["flow_id"], {"next_step_id": "grid_settings"}
         )
+        result = await grid_advanced(manager, result)
         result = await manager.async_configure(
             result["flow_id"], {"next_step_id": "eltariff"}
         )
@@ -167,6 +170,7 @@ async def test_saved_history_errors_never_replace_existing_data_or_call_api(
     result = await manager.async_configure(
         result["flow_id"], {"next_step_id": "grid_settings"}
     )
+    result = await grid_advanced(manager, result)
     result = await manager.async_configure(
         result["flow_id"], {"next_step_id": "eltariff_saved"}
     )
