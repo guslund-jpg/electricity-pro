@@ -135,7 +135,7 @@
         "unsupported": "Komplett prisunderlag som stöds saknas",
         "saved": "Prisperioden är sparad; beräkningen är oförändrad",
         "duplicate": "Samma prisunderlag är redan sparat; ingen ny period skapades",
-        "stored": "Sparade prisperioder; används ännu inte i beräkningen",
+        "stored": "Sparade prisperioder",
         "empty": "Inga sparade prisperioder",
         "invalid": "Det sparade underlaget kunde inte läsas; inget har skrivits över"
       }
@@ -1008,7 +1008,7 @@
           "manual_energy_tax_per_kwh": "Manuell energiskatt (SEK/kWh)",
           "import_status": "Sparande av prisunderlag",
           "price_validity": "Prisunderlagets giltighet",
-          "save_prices": "Bekräfta att spara dessa priser; de används ännu inte i beräkningen"
+          "save_prices": "Bekräfta att spara priserna; aktivering görs separat"
         }
       },
       "eltariff_saved": {

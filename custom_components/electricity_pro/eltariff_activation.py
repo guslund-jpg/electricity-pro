@@ -5,13 +5,11 @@ from typing import Any
 import probatio as vol
 from homeassistant.config_entries import ConfigEntryBaseFlow, ConfigFlowResult
 from homeassistant.helpers import selector
-from homeassistant.helpers.translation import async_get_translations
 
 from .coordinator import ElectricityProCoordinator
 from .eltariff import EltariffError
 from .eltariff_imports import EltariffImports
 from .eltariff_prices import ImportedPeriod
-from .const import DOMAIN
 
 
 class EltariffActivationFlow(ConfigEntryBaseFlow):
@@ -26,17 +24,6 @@ class EltariffActivationFlow(ConfigEntryBaseFlow):
 
     def _eltariff_runtime(self) -> ElectricityProCoordinator | None:
         raise NotImplementedError
-
-    async def _async_manual_label(self) -> str:
-        translations = await async_get_translations(
-            self.hass,
-            str(self.context.get("language") or self.hass.config.language),
-            "selector",
-            {DOMAIN},
-        )
-        return translations.get(
-            f"component.{DOMAIN}.selector.eltariff_source.options.manual", "Manual"
-        )
 
     async def async_step_grid_settings(
         self, user_input: dict[str, Any] | None = None
@@ -69,7 +56,7 @@ class EltariffActivationFlow(ConfigEntryBaseFlow):
                 errors["base"] = f"eltariff_{error}"
                 self._activation_periods = ()
         options: list[selector.SelectOptionDict] = [
-            {"value": "manual", "label": await self._async_manual_label()}
+            {"value": "manual", "label": "Manual"}
         ]
         for index, period in enumerate(self._activation_periods):
             terms = period.terms
@@ -85,7 +72,9 @@ class EltariffActivationFlow(ConfigEntryBaseFlow):
             data_schema=vol.Schema(
                 {
                     vol.Required("source"): selector.SelectSelector(
-                        selector.SelectSelectorConfig(options=options)
+                        selector.SelectSelectorConfig(
+                            options=options, translation_key="eltariff_source"
+                        )
                     )
                 }
             ),
@@ -114,13 +103,24 @@ class EltariffActivationFlow(ConfigEntryBaseFlow):
                 selector.TextSelectorConfig(read_only=True)
             )
 
+        def selection(key: str, label: str | None) -> None:
+            if label is not None:
+                text(key, label)
+            else:
+                fields[vol.Optional(key, default="manual")] = selector.SelectSelector(
+                    selector.SelectSelectorConfig(
+                        read_only=True,
+                        options=["manual"],
+                        translation_key="eltariff_source",
+                    )
+                )
+
         selected = runtime.grid_prices.selected if runtime is not None else None
-        manual_label = await self._async_manual_label()
-        text(
+        selection(
             "active",
             f"{selected.name} ({selected.product}; {selected.valid_from}–{selected.valid_until})"
             if selected
-            else manual_label,
+            else None,
         )
         manual = self._eltariff_manual_defaults()
         for key in (
@@ -141,7 +141,7 @@ class EltariffActivationFlow(ConfigEntryBaseFlow):
             for role, amount in terms.gross_amounts().items():
                 text(f"selected_{role}", str(amount))
         else:
-            text("selected", manual_label)
+            selection("selected", None)
         fields[vol.Optional("confirm", default=False)] = selector.BooleanSelector()
         return self.async_show_form(
             step_id="eltariff_activate", data_schema=vol.Schema(fields), errors=errors

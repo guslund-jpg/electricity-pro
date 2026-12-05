@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Fixed
+
+- Localize manual Eltariff source choices and review values in the user's
+  frontend language. Clarify that saved-price status describes storage, not
+  activation. Verify all Grid menu labels in English and Swedish. (#165)
+
 ### Changed
 
 - Group optional demand measurements and tariff settings under Grid → Demand
