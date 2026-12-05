@@ -38,6 +38,8 @@ Look up a specific question in the [sensor catalogue](reference/sensors.md),
   [synthetic test system](../examples/testing/README.md).
 - [Architecture](development/architecture.md) and
   [architecture decisions](adr/README.md).
+- [Read-only invoice reconciliation](development/invoice-reconciliation.md):
+  net/VAT periods, explicit candidate rounding and comparison limits.
 - [Product vision](development/vision.md), [design principles](development/design-principles.md)
   and the [proposal template](development/design-proposal-template.md).
 

@@ -23,6 +23,11 @@
 
 ### Added
 
+- Add a pure, read-only invoice comparison helper with explicit net-line
+  rounding, VAT grouping, billing periods and visible differences. Preserve
+  unknown inputs, exact source amounts and existing bookkeeping/history;
+  no automatic HA integration or operator-policy certification. (#165)
+
 - Add separately confirmed activation of saved Eltariff grid prices in English
   and Swedish, with explicit return to manual charges. Preserve booked costs,
   prorate fixed grid fees across changes and restore the selection atomically;
