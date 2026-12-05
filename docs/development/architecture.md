@@ -117,6 +117,7 @@ Paths are relative to `custom_components/electricity_pro/`.
 | `market_config.py` | Native Nord Pool entry, bidding-area and currency review before supplier configuration |
 | `supplier_config.py` | Shared supplier declarations, VAT/markup assistance, fixed fees and optional daily cost source |
 | `grid_config.py` | Grid amounts, high/low schedule, Workday source and draft validation |
+| `grid_selection.py` | Shared operator/tariff/review journey, explicit API confirmation and transient installation draft |
 | `production_config.py`, `insight_config.py` | Optional measured-flow declarations and fixed/adaptive usage preferences |
 | `review_config.py` | Read-only final setup draft and options overview with configured price-component coverage |
 | `source_adapters.py` | Guided discovery and provider-specific configuration assistance |
@@ -410,6 +411,28 @@ The displayed selector payload is ignored: it cannot overwrite the assembled
 setup draft or saved settings. Native selectors carry English/Swedish labels and
 choices through Home Assistant's frontend translations. No review-only fields
 are persisted.
+
+`GridSelectionFlow` is the primary Grid path in installation and options. The
+same public client and immutable tariff terms supply operator selection, tariff
+selection and a review; manual amounts stay in `GridFlow`. Raw preview/evidence
+and demand controls remain in the secondary `grid_advanced` menu. Options reuse
+the existing import confirmation and acknowledged prospective price-change path.
+A failed activation can leave inactive evidence, but cannot select unacknowledged
+prices; retries deduplicate that evidence. The final configuration review derives
+API amounts in a detached display view rather than copying them into manual keys.
+
+New installations keep `initial_grid_tariff` only in the setup draft until final
+confirmation. The created entry carries exact terms and a confirmation instant.
+Before listeners, cost observations or entities start, the coordinator validates
+the selection, confirms its evidence and acknowledges the initial price checkpoint.
+It then removes the one-time entry field. A crash after the checkpoint but before
+field removal restores the existing price sequence instead of reactivating it.
+An existing statistics file without a valid price sequence is never overwritten
+by this bootstrap. Failure retains the draft for retry or an explicit options
+replacement/manual choice. The entry update listener is attached after startup
+so consuming that one-time field cannot trigger a recursive reload. Ledger,
+hour-block and price checkpoint formats are unchanged; no background fetching
+or new Recorder entities are introduced.
 
 Component coverage delegates to the existing pricing/VAT calculations and
 complete-source guard. Live declarations and raw Nord Pool forecasts are reviewed
