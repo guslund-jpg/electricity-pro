@@ -49,6 +49,10 @@ measurement, market, supplier, grid and optional-source bindings.
 The new screens have English and Swedish text. Publication remains tracked by
 the [changelog](../../CHANGELOG.md).
 
+After an integration update, reload the whole HA page if configuration menus
+appear blank or retain older text. An already open tab can retain cached
+translations; reopening only the Configure dialog may not refresh them.
+
 ## Optional hourly grid import
 
 On `main`, **Configure → Grid → Demand charge → 1. Measurements**

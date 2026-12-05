@@ -207,7 +207,7 @@
         "unsupported": "Complete supported price evidence is unavailable",
         "saved": "Price period saved; calculations are unchanged",
         "duplicate": "The same price evidence is already saved; no new period was created",
-        "stored": "Saved price periods; not yet used in calculations",
+        "stored": "Saved price periods",
         "empty": "No saved price periods",
         "invalid": "Saved evidence could not be read; nothing was overwritten"
       }
@@ -1080,7 +1080,7 @@
           "manual_energy_tax_per_kwh": "Manual energy tax (SEK/kWh)",
           "import_status": "Price evidence storage",
           "price_validity": "Price evidence validity",
-          "save_prices": "Confirm saving these prices; they are not yet used in calculations"
+          "save_prices": "Confirm saving these prices; activation is separate"
         }
       },
       "eltariff_saved": {
