@@ -49,6 +49,9 @@ identifies released functionality. See the [roadmap](../ROADMAP.md) for directio
 
 ### Active verification
 
+- [Unreleased grid-tariff live verification](validation/grid-tariff-live.md):
+  Göteborg base-price activation/manual return, English/Swedish dialogs and
+  retained hourly collection; operator/invoice and broader tariff checks remain.
 - [English/Swedish wording and guided-flow review](validation/translation-review-sv.md)
   and its [remaining frontend coverage](validation/translation-review-sv.md#efter-avvecklingen-av-äldre-installationsflöden--28-november-2026).
 - [Energy-flow test plan](validation/energy-flow-test-plan.md); real export and
