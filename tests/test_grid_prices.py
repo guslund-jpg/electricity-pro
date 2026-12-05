@@ -34,6 +34,32 @@ def tariff(fixed="620", end=date(2027, 1, 1), **kwargs):
     )
 
 
+def annual_tariff(fixed="2460", year=2026, end_year=None):
+    start, end = date(year, 1, 1), date(end_year or year + 1, 1, 1)
+    source = terms()
+    return replace(
+        source,
+        fetched_at=local(1, month=1, year=year).astimezone(UTC),
+        tariff_from=start,
+        tariff_until=end,
+        valid_from=start,
+        valid_until=end,
+        components=tuple(
+            replace(
+                c,
+                valid_from=start,
+                valid_until=end,
+                **(
+                    {"gross": D(fixed), "net": D(fixed) / D("1.25"), "unit": "P1Y"}
+                    if c.role == "fixed"
+                    else {}
+                ),
+            )
+            for c in source.components
+        ),
+    )
+
+
 def test_month_change_example_retains_old_rate_instead_of_repricing_month():
     prices = GridPrices(str(ZONE)).change(local(15), tariff(), D(310))
     fees = prices.fixed_fees(
@@ -97,7 +123,7 @@ def test_mid_dst_day_change_uses_actual_fraction_and_survives_round_trip(
     ).today.quantize(D(".01")) == D(15)
 
 
-def test_month_rollover_uses_new_month_days_and_annual_precision():
+def test_month_rollover_retains_annual_day_rate_without_month_normalization():
     source = replace(terms("halmstad"), fetched_at=local(1))
     prices = GridPrices(str(ZONE)).change(local(15), source, D(31))
     feb = local(2, month=2, year=2027)
@@ -111,7 +137,7 @@ def test_month_rollover_uses_new_month_days_and_annual_precision():
         ),
     )
     prices = GridPrices(str(ZONE)).change(local(15), source, D(31))
-    assert prices.fixed_fees(feb, D(0), None).grid_month == D(1225) / 12 / 28
+    assert prices.fixed_fees(feb, D(0), None).grid_month == D(1225) / 365
     assert prices.fixed_fees(local(1, month=1, year=2027), D(0), None).month == 0
     assert prices.fixed_fees(feb, D(0), None).missing == ()
 
