@@ -135,6 +135,7 @@ Paths are relative to `custom_components/electricity_pro/`.
 | `cost_ledger.py` | Protected import-meter deltas, observed price segments, daily/monthly cost and component allocation |
 | `household_cost.py` | Calendar-based fixed-fee accrual and missing-fee metadata |
 | `cost_display.py` | Decimal display rounding and signed reconciliation between displayed cost lines and their total |
+| `invoice_reconciliation.py` | Pure comparison of declared net invoice rows, periods and explicit VAT/rounding profiles; no runtime booking or I/O |
 | `monthly_cost_archive.py` | Cost-month archive, twelve-month retention and chart rows with explicit coverage/gaps |
 | `variable_cost_statistics.py` | Ordered monthly component snapshots and acknowledgement state for Recorder publication |
 | `timing_score.py`, `base_load.py`, `adaptive_price.py` | Bounded historical calculations and comparable-price summaries |
