@@ -67,12 +67,13 @@ Make the current experience easier to understand, maintain and trust:
   history and minute publication.
   [Live verification](docs/validation/v1.8.2.md#published-v182-live-verification)
 - **Simplify grid setup.** Unreleased `main` shares operator selection, tariff
-  review and confirmation across first installation and settings, building on
-  the earlier live-verified Göteborg base-price workflow. Verify the new-user
-  journey with real installations: supported base charges should require no
+  review and confirmation across first installation and settings. The Göteborg
+  settings journey passed live Swedish/English, refresh/manual-return and
+  reload/restart checks. New installation and Halmstad/Falu retain automated
+  evidence; broaden real-installation coverage. Supported base charges need no
   manual amount entry, hourly collection or invoice input. Invoice comparison
-  remains optional verification, not a prerequisite for simpler setup.
-  [Evidence and remaining limits](docs/validation/grid-tariff-live.md),
+  remains optional, and release preparation is a separate decision.
+  [Evidence and remaining limits](docs/validation/grid-tariff-live.md#pr-561-shared-setup-live-verification),
   [tariff follow-up #165](https://github.com/guslund-jpg/electricity-pro/issues/165)
 - **Evidence from real homes.** Gather consented beta results for actual production,
   export and battery measurements. Existing automated and known-zero checks retain
