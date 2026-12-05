@@ -6,6 +6,10 @@
 
 ### Fixed
 
+- Open editable manual grid charges directly from an active API tariff. Keep
+  that tariff while editing or cancelling, and apply the reviewed manual values
+  only after a successful save, preserving booked costs and price history. (#165)
+
 - Accrue newly activated Eltariff annual fixed grid fees by calendar-year days
   instead of a monthly equivalent. Keep earlier fee segments and booked history,
   including after price changes and restart. Monthly/manual fees and shared

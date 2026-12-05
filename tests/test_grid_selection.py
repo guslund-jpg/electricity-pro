@@ -420,7 +420,7 @@ async def test_options_activation_failure_retains_current_prices_and_retries_onc
     manager.async_abort(result["flow_id"])
 
 
-async def test_current_api_can_return_to_saved_manual_prices(
+async def test_current_api_opens_editable_manual_draft_without_changing_source(
     hass, freezer, setup_electricity_pro
 ):
     from tests.test_eltariff_activation import setup
@@ -435,12 +435,12 @@ async def test_current_api_can_return_to_saved_manual_prices(
         root["flow_id"], {"next_step_id": "grid_settings"}
     )
     result = await manager.async_configure(result["flow_id"], {"choice": "manual"})
-    assert result["step_id"] == "eltariff_activate"
-    assert form_values(result)["manual_fixed_grid_fee_monthly"] == "310"
-    result = await manager.async_configure(result["flow_id"], {"confirm": True})
-    assert entry.runtime_data.grid_prices.selected is None
+    assert result["step_id"] == "grid"
+    assert form_values(result)["fixed_grid_fee_monthly"] == 310
+    assert entry.runtime_data.grid_prices.selected is not None
     assert entry.options == saved
     manager.async_abort(result["flow_id"])
+    assert entry.runtime_data.grid_prices.selected is not None
 
 
 @pytest.mark.parametrize("method", ["api", "manual"])

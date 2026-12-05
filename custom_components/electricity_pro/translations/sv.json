@@ -771,7 +771,7 @@
       },
       "grid": {
         "title": "Nätavgifter",
-        "description": "Välj vilka elnätsavgifter du vill ange. När du byter tariff visas dess fält innan du sparar. Använd belopp från ditt elnätsavtal eller din faktura, inklusive moms, i samma valuta som elpriserna. Tomt betyder okänt; ange bara 0 om avgiften faktiskt är noll. Delar som anges som redan inkluderade under Elhandel läggs inte till igen i aktuella priser. Beloppen kan fortfarande användas för Nord Pool-prognoser.",
+        "description": "Välj vilka elnätsavgifter du vill ange. När du byter tariff visas dess fält innan du sparar. Använd belopp från ditt elnätsavtal eller din faktura, inklusive moms, i samma valuta som elpriserna. Tomt betyder okänt; ange bara 0 om avgiften faktiskt är noll. Delar som anges som redan inkluderade under Elhandel läggs inte till igen i aktuella priser. Beloppen kan fortfarande användas för Nord Pool-prognoser. Ändringarna är utkast tills du sparar. Avbryt behåller nuvarande priskälla och belopp.",
         "data": {
           "grid_mode": "Elnätstariff",
           "grid_fee_per_kwh": "Rörlig elnätsavgift per kWh (inklusive moms)",
