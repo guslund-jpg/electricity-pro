@@ -24,6 +24,7 @@ from .const import (
     DOMAIN,
     PLATFORMS,
     SERVICE_GET_MARKET_PRICE_FORECAST,
+    SERVICE_RECONCILE_GRID_INVOICE,
 )
 from .coordinator import ElectricityProCoordinator
 from .exceptions import ActionValidationError
@@ -100,6 +101,27 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         SERVICE_GET_MARKET_PRICE_FORECAST,
         async_get_market_price_forecast,
         schema=_GET_MARKET_PRICE_FORECAST_SCHEMA,
+        supports_response=SupportsResponse.ONLY,
+    )
+
+    async def async_reconcile_grid_invoice(call: ServiceCall) -> ServiceResponse:
+        """Return a read-only comparison or discover saved source scopes."""
+        coordinator = _action_coordinator(hass, call.data[ATTR_CONFIG_ENTRY_ID])
+        try:
+            return coordinator.reconcile_grid_invoice_response(call.data.get("invoice"))
+        except ValueError as err:
+            raise _action_validation_error(err) from err
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_RECONCILE_GRID_INVOICE,
+        async_reconcile_grid_invoice,
+        schema=vol.Schema(
+            {
+                vol.Required(ATTR_CONFIG_ENTRY_ID): cv.string,
+                vol.Optional("invoice"): dict,
+            }
+        ),
         supports_response=SupportsResponse.ONLY,
     )
 

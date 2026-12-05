@@ -137,6 +137,7 @@ Paths are relative to `custom_components/electricity_pro/`.
 | `cost_display.py` | Decimal display rounding and signed reconciliation between displayed cost lines and their total |
 | `invoice_reconciliation.py` | Pure comparison of declared net invoice rows, periods and explicit VAT/rounding profiles; no runtime booking or I/O |
 | `grid_invoice_input.py` | Read-only net invoice input from committed import hours, active grid prices and explicit VAT evidence; reports gaps without booking or I/O |
+| `invoice_action.py` | Bounded read-only HA invoice request parsing and detached JSON responses; discovery and comparison without booking, saves or publication |
 | `monthly_cost_archive.py` | Cost-month archive, twelve-month retention and chart rows with explicit coverage/gaps |
 | `variable_cost_statistics.py` | Ordered monthly component snapshots and acknowledgement state for Recorder publication |
 | `timing_score.py`, `base_load.py`, `adaptive_price.py` | Bounded historical calculations and comparable-price summaries |
@@ -708,8 +709,12 @@ It requires one explicit source/epoch scope and separately supplied VAT evidence
 manual gross-only periods, missing hours and ambiguous within-hour price changes
 remain incomplete. Fixed net fees retain each selected period's calculation
 version and original annual/monthly units. Results include source revisions,
-measurement gaps and timestamp/interpolation quality. This helper has no runtime
-caller or storage/publication path. It feeds the separate
+measurement gaps and timestamp/interpolation quality. A response-only
+`reconcile_grid_invoice` action captures acknowledged snapshots through the
+coordinator, without refreshing/saving or publishing state. `invoice_action.py`
+handles bounded parsing and detached JSON, including discovery of source scopes
+and prices. A pending price activation returns a retry error. The pure helper
+feeds the separate
 [invoice comparison contract](invoice-reconciliation.md#read-only-grid-input-adapter),
 without changing existing accounts, retention or saved formats.
 

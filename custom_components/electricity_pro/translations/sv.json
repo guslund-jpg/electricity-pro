@@ -1206,6 +1206,30 @@
     },
     "flow_energy_reading_required": {
       "message": "Det krävs ett giltigt och aktuellt värde för ackumulerad energi under mätarens livstid"
+    },
+    "invoice_request_invalid": {
+      "message": "Ogiltigt fakturaunderlag; kontrollera perioder, rader, moms och avrundningsprofil"
+    },
+    "invoice_source_invalid": {
+      "message": "Välj en av de sparade kombinationerna av importkälla och mätarepok"
+    },
+    "invoice_prices_changing": {
+      "message": "Ett byte av nätpris pågår; försök igen när det är klart"
+    }
+  },
+  "services": {
+    "reconcile_grid_invoice": {
+      "name": "Stäm av nätfaktura (endast läsning)",
+      "description": "Jämför angivna fakturarader med sparade importtimmar och aktiva nätpriser. Returnerar bara ett svar; ingen bokföring eller sparning. Utelämna fakturaunderlaget för att visa sparade källor och prisuppgifter.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Electricity Pro-konfiguration"
+        },
+        "invoice": {
+          "name": "Fakturaunderlag",
+          "description": "Ange perioder, källa/mätarepok, valuta, rader, momsunderlag och avrundningsprofil. Belopp och moms anges som decimalsträngar och tider med UTC-offset. Lämna tomt för att visa källor; se dokumentationen för fakturaåtgärden."
+        }
+      }
     }
   }
 }

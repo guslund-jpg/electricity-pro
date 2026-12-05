@@ -31,6 +31,8 @@ export compensation remain experimental; see each guide's coverage limits.
 Look up a specific question in the [sensor catalogue](reference/sensors.md),
 [source contract](reference/source-contract.md) or
 [forecast retrieval reference](reference/forecast-retrieval.md).
+The [read-only invoice action](reference/invoice-reconciliation.md) compares
+explicitly declared grid invoice rows with saved measurements and active prices.
 
 ## Development and decisions
 

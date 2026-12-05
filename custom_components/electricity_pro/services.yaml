@@ -69,6 +69,27 @@ reset_monthly_energy:
       required: true
       selector:
         boolean:
+reconcile_grid_invoice:
+  name: Reconcile grid invoice (read-only)
+  description: >-
+    Compare declared invoice rows with saved import hours and active grid
+    prices. Returns a response only; no booking or saving. Omit the invoice
+    object to list saved source scopes and price metadata.
+  fields:
+    config_entry_id:
+      name: Electricity Pro configuration
+      required: true
+      selector:
+        config_entry:
+          integration: electricity_pro
+    invoice:
+      name: Invoice input
+      description: >-
+        Explicit periods, source/epoch, currency, rows, VAT evidence and rounding
+        profile. Use decimal strings for money and VAT; timestamps need offsets.
+        Leave empty to discover sources. See the invoice action documentation.
+      selector:
+        object:
 get_market_price_forecast:
   name: Get market price forecast
   description: >-

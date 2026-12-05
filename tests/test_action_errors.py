@@ -31,6 +31,9 @@ ERROR_KEYS = {
     "energy_reading_required_to_reset",
     "flow_source_mismatch",
     "flow_energy_reading_required",
+    "invoice_request_invalid",
+    "invoice_source_invalid",
+    "invoice_prices_changing",
 }
 
 
