@@ -32,6 +32,11 @@
 
 ### Added
 
+- Show the existing demand-charge estimate and status separately in all six
+  dashboards. Use committed hours, preserve known zero and expose gaps/missing
+  data. Keep cost totals, cost charts and storage formats unchanged; publish
+  changed previews without per-power-report writes or statistical sums. (#165)
+
 - Share operator → tariff → review → confirm across installation and Grid
   settings in English/Swedish. Use supported API fees without transcribing
   amounts; preserve manual choices, saved history and confirmed price boundaries.

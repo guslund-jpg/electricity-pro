@@ -43,6 +43,9 @@ from custom_components.electricity_pro.demand_tariff import (
     DemandTariffPeriod,
 )
 from custom_components.electricity_pro.demand_tariff_config import demand_preview
+from custom_components.electricity_pro.demand_publication import (
+    DemandEstimatePublication,
+)
 
 SETTINGS = {
     HOURLY_IMPORT_ENTITY: ENTITY,
@@ -527,15 +530,26 @@ async def test_three_day_estimate_survives_real_store_restore_without_preview_wr
         result = demand_preview(collection, values)
         assert result.displayed_amount == "343.00"
         assert len(result.peaks) == 3
+        publication = DemandEstimatePublication(hass, "hourly-test", collection, values)
+        publication.start()
+        assert publication.result == result
         count = len(writes)
         for _ in range(20):
             assert demand_preview(collection, values) == result
         assert len(writes) == count
+        publication.stop()
     finally:
         await collection.async_stop()
-    restored = await start(hass)
-    try:
-        assert demand_preview(restored, values) == result
-        assert len(writes) == count
-    finally:
-        await restored.async_stop()
+    async with real_core(hass.config.config_dir) as fresh:
+        restored = await start(fresh)
+        try:
+            assert demand_preview(restored, values) == result
+            publication = DemandEstimatePublication(
+                fresh, "hourly-test", restored, values
+            )
+            publication.start()
+            assert publication.result == result
+            publication.stop()
+            assert len(writes) == count
+        finally:
+            await restored.async_stop()

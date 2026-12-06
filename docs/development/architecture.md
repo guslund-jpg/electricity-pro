@@ -162,6 +162,7 @@ Paths are relative to `custom_components/electricity_pro/`.
 | `hourly_import_storage.py` | Independent atomic Store, acknowledged revisions, five-minute write coalescing and collection lifecycle |
 | `demand_tariff.py` | Pure fixed-normal-time daily peak selection, monthly price/VAT periods and provisional demand results |
 | `demand_tariff_config.py` | Opt-in tariff settings and read-only previews from confirmed, committed hour snapshots |
+| `demand_preview.py`, `demand_publication.py` | Shared read-only demand preview and change-deduplicated display publication from committed hours/calendar ticks; no booking or saves |
 | `directional_flow_tracker.py` | Directional counters, source scope, transient measured/derived values and compatibility diagnostics |
 | `export_tracker.py` | Export observation, booking, histories, acknowledged publications and paused checkpoint ownership |
 | `export_observation.py`, `export_compensation.py` | Accepted export intervals, effective saved-price selection and pure signed compensation arithmetic |
@@ -254,8 +255,8 @@ to reconstruct a missed grid-operator billing interval.
 
 No helpers/exclusions are installed automatically. Tests exercise real atomic
 Store files, source/entry lifecycle, fault injection and local SQLite Recorder
-writes with synthetic reports; they do not certify live hardware. No new HA
-entities or cost contributions are activated. Existing cost checkpoints and
+writes with synthetic reports; they do not certify live hardware. Collection
+alone creates no entities or cost contributions. Existing cost checkpoints and
 accounting remain unchanged.
 
 The separate demand preview reads an immutable `CommittedImportSnapshot` from
@@ -276,8 +277,16 @@ an explicit initial profile assumption awaiting operator billing comparison.
 Monthly price/VAT periods and the confirmed scope live in config-entry options,
 separate from hourly measurements and existing cost accounting. Current/future
 periods are editable; closed past periods are retained unchanged. The options
-screen is the only result display in this step: no new entities, automatic
+screen shares `demand_preview.py` with the separate demand display. No automatic
 settings, invoice override or contribution to monetary totals is introduced.
+
+`demand_publication.py` reads committed snapshots after acknowledged writes,
+scope invalidation/storage pause and UTC hour ticks (including fixed-UTC+1 month
+boundaries). It never flushes the collector. Equality suppresses unchanged
+results, without revision/clock-only metadata or live-power subscriptions.
+Two sensors retain configured entity identities when disabled, expose status
+separately from unavailable money and have no statistical state class. Their
+history does not participate in cost booking, charts or saved formats.
 
 ### Quarter-hour foundation and storage design (#165)
 

@@ -11,6 +11,7 @@ from homeassistant.const import EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import CALLBACK_TYPE, Event, HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.event import async_call_later
+from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
@@ -53,6 +54,7 @@ class HourlyImportCollection:
         self._hass = hass
         self._values = dict(settings)
         self._key = f"{DOMAIN}.{entry_id}.hourly_import"
+        self.changed_signal = f"{DOMAIN}_{entry_id}_hourly_import_snapshot"
         self._settings: HourlyImportSettings | None = None
         self._store: _HourlyStore | None = None
         self._history: HourlyImportHistory | None = None
@@ -153,6 +155,7 @@ class HourlyImportCollection:
             self._source.stop()
         self._cancel_pending()
         _LOGGER.warning(message)
+        async_dispatcher_send(self._hass, self.changed_signal)
 
     @callback
     def _observe(self, reading: ImportReading) -> None:
@@ -173,6 +176,8 @@ class HourlyImportCollection:
         except ValueError:
             self._pause("Conflicting hourly import history; collection paused")
             return
+        if rebound:
+            async_dispatcher_send(self._hass, self.changed_signal)
         if self.dirty:
             self._schedule(immediate=immediate)
 
@@ -203,6 +208,7 @@ class HourlyImportCollection:
         self.saved_revision = max(self.saved_revision, data["revision"])
         if self._writing is not None and self._writing.revision == data["revision"]:
             self._committed = self._writing
+            async_dispatcher_send(self._hass, self.changed_signal)
 
     async def async_flush(self) -> None:
         async with self._lock:

@@ -72,7 +72,7 @@ The independent HA storage file retains up to 90 days / 2,160 closed UTC hours.
 Routine changes save every five minutes; known hour boundaries and orderly
 shutdown save promptly. A hard crash can lose unsaved boundaries and leave gaps.
 Disabling collection preserves saved hours; changing or re-enabling a source
-starts a new measurement scope. No new dashboard entities are provided.
+starts a new measurement scope. Collection alone enables no demand display.
 
 ## Optional demand charge estimate
 
@@ -108,9 +108,17 @@ uses that clock for month boundaries; summer billing-month assignment still
 needs comparison with the operator's records. It does not implement the
 operator's optional time-of-use tariff or retrieve billing data from its API.
 
-The preview adds no sensors, dashboard cards or Recorder writes and does not
-contribute to existing daily/monthly costs. Invoice reconciliation and adding
-the estimate exactly once to cost totals remain separate follow-up work.
+On unreleased `main`, configured demand settings also expose a separate amount
+and status sensor. All six dashboard examples show them under **Energy and costs**,
+after the monthly summary, while the feature is enabled. Known zero remains
+numeric; missing input never becomes zero. More info shows the source, selected
+peaks, VAT-inclusive price, coverage and fixed-UTC+1 model. Clean keeps a compact
+status and the explicit **Not included in total cost** note.
+
+Only changed committed-input/calendar results publish history. There is no
+statistical sum or new Store format; the display contributes to neither existing
+daily/monthly costs nor the stacked cost chart. Invoice reconciliation and adding
+the estimate to totals remain separate, paused follow-up work.
 
 ## Market prices screen
 

@@ -155,6 +155,17 @@ remain visible during an outage. Export power alone does not enable these groups
 Known-zero manual checks and the remaining nonzero/hardware gaps are retained in
 the [v1.8 verification record](../../docs/validation/v1.8.md).
 
+### Demand charge estimate (unreleased, experimental)
+
+With demand settings enabled, all six examples show a separate provisional group
+after the monthly summary in **Energy and costs**. The amount and status use the
+existing three-day hourly peak estimate, with an explicit **Not included in total
+cost** note. Missing amounts are hidden while their status stays visible; known
+zero remains visible. More info exposes peaks, price, coverage and the UTC+1 model.
+The entire group hides when disabled. Clean keeps only the compact value/status
+and separation note; Standard needs no extra cards.
+[Setup and limits](../../docs/guides/configuration.md#optional-demand-charge-estimate)
+
 ## Card requirements
 
 Standard needs no extra frontend cards. Both Enhanced variants need the same

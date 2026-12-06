@@ -101,7 +101,7 @@ def operational_cards(config):
 def test_clean_retains_all_enhanced_values_chart_code_and_visibility(examples):
     _, original, clean = examples
     assert operational_cards(clean) == operational_cards(original)
-    assert sum(operational_cards(clean).values()) == 52
+    assert sum(operational_cards(clean).values()) == 54
     assert (
         sum(card["type"] == "custom:apexcharts-card" for _, card, _ in leaves(clean))
         == 5
@@ -114,7 +114,7 @@ def test_clean_retains_all_enhanced_values_chart_code_and_visibility(examples):
     ]
 
 
-def test_clean_has_compact_period_groups_and_no_explanatory_cards(examples):
+def test_clean_has_compact_groups_and_only_a_short_demand_separation_note(examples):
     suffix, _, clean = examples
 
     def walk(value):
@@ -127,10 +127,18 @@ def test_clean_has_compact_period_groups_and_no_explanatory_cards(examples):
                 yield from walk(child)
 
     assert clean["title"] == "Electricity Pro Enhanced Clean"
-    assert all(
-        card.get("type") != "markdown" and "subtitle" not in card
-        for card in walk(clean)
-    )
+    assert all("subtitle" not in card for card in walk(clean))
+    notes = [card for card in walk(clean) if card.get("type") == "markdown"]
+    assert notes == [
+        {
+            "type": "markdown",
+            "content": (
+                "Ingår inte i total kostnad."
+                if suffix
+                else "Not included in total cost."
+            ),
+        }
+    ]
     energy = next(view for view in clean["views"] if view["path"] == "energy")
     groups = [card for card in energy["cards"] if card["type"] == "grid"]
     assert [len(card["cards"]) for card in groups] == [8, 7]

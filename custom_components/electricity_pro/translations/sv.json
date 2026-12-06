@@ -1263,6 +1263,105 @@
   },
   "entity": {
     "sensor": {
+        "demand_charge_estimate_this_month": {
+          "name": "Uppskattad effektavgift denna månad",
+          "state_attributes": {
+            "month": {
+              "name": "Beräkningsmånad"
+            },
+            "model": {
+              "name": "Modell",
+              "state": {
+                "three_daily_hour_peaks_fixed_utc_plus_1": "Tre dygnstoppar, fast normaltid (UTC+1)"
+              }
+            },
+            "included_in_cost_totals": {
+              "name": "Ingår i kostnadstotaler"
+            },
+            "source_entity": {
+              "name": "Importkälla"
+            },
+            "observed_days": {
+              "name": "Observerade toppdygn"
+            },
+            "required_days": {
+              "name": "Toppdygn som krävs"
+            },
+            "known_hours": {
+              "name": "Täckta avslutade timmar"
+            },
+            "expected_hours": {
+              "name": "Förväntade avslutade timmar"
+            },
+            "interpolated_hours": {
+              "name": "Timmar med interpolerade gränser"
+            },
+            "mean_kw": {
+              "name": "Medelvärde av tre toppar (kW)"
+            },
+            "gross_price_per_kw": {
+              "name": "Pris inklusive moms (SEK/kW)"
+            },
+            "peaks": {
+              "name": "Valda topptimmar"
+            }
+          }
+        },
+        "demand_charge_status": {
+          "name": "Status för effektavgiftsestimat",
+          "state": {
+            "disabled": "Avstängt",
+            "source_not_ready": "Mätunderlag saknas",
+            "source_changed": "Bekräfta ny källa",
+            "storage_paused": "Lagring pausad",
+            "invalid_settings": "Ogiltiga inställningar",
+            "no_price": "Pris saknas",
+            "insufficient_days": "Väntar på tre toppdygn",
+            "partial": "Preliminärt – mätluckor",
+            "covered_so_far": "Preliminärt – täckning hittills"
+          },
+          "state_attributes": {
+            "month": {
+              "name": "Beräkningsmånad"
+            },
+            "model": {
+              "name": "Modell",
+              "state": {
+                "three_daily_hour_peaks_fixed_utc_plus_1": "Tre dygnstoppar, fast normaltid (UTC+1)"
+              }
+            },
+            "included_in_cost_totals": {
+              "name": "Ingår i kostnadstotaler"
+            },
+            "source_entity": {
+              "name": "Importkälla"
+            },
+            "observed_days": {
+              "name": "Observerade toppdygn"
+            },
+            "required_days": {
+              "name": "Toppdygn som krävs"
+            },
+            "known_hours": {
+              "name": "Täckta avslutade timmar"
+            },
+            "expected_hours": {
+              "name": "Förväntade avslutade timmar"
+            },
+            "interpolated_hours": {
+              "name": "Timmar med interpolerade gränser"
+            },
+            "mean_kw": {
+              "name": "Medelvärde av tre toppar (kW)"
+            },
+            "gross_price_per_kw": {
+              "name": "Pris inklusive moms (SEK/kW)"
+            },
+            "peaks": {
+              "name": "Valda topptimmar"
+            }
+          }
+        },
       "current_power": { "name": "Aktuell effekt" },
       "current_supplier_price": { "name": "Aktuellt elhandelspris" },
       "effective_price": { "name": "Effektivt elpris" },

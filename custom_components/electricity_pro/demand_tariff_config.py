@@ -17,13 +17,15 @@ from .demand_tariff import (
     DemandResult,
     DemandScope,
     DemandTariffPeriod,
-    calculate_demand,
-    demand_settings,
     input_month,
     price_for_month,
     tariff_month,
     tariff_periods,
     updated_tariff_periods,
+)
+from .demand_preview import (
+    demand_preview as demand_preview,
+    ready_snapshot as ready_snapshot,
 )
 from .hourly_import_history import CommittedImportSnapshot
 from .hourly_import_storage import HourlyImportCollection
@@ -33,39 +35,6 @@ _VAT_INCLUDED = "demand_vat_included"
 _VAT_RATE = "demand_vat_rate"
 _FROM = "demand_valid_from"
 _CONFIRM = "confirm_demand_source"
-
-
-def ready_snapshot(
-    collection: HourlyImportCollection | None,
-) -> CommittedImportSnapshot | None:
-    if collection is None or collection.committed is None or collection.history is None:
-        return None
-    committed = collection.committed
-    history = collection.history
-    if (committed.binding, committed.epoch) != (history.binding, history.epoch):
-        return None
-    return committed
-
-
-def demand_preview(
-    collection: HourlyImportCollection | None,
-    values: dict[str, Any],
-) -> DemandResult:
-    now = dt_util.utcnow()
-    if values.get(DEMAND_ENABLED) is not True:
-        return DemandResult(tariff_month(now), "disabled")
-    if collection is not None and collection.paused:
-        return DemandResult(tariff_month(now), "storage_paused")
-    snapshot = ready_snapshot(collection)
-    if snapshot is None:
-        return DemandResult(tariff_month(now), "source_not_ready")
-    try:
-        scope, periods = demand_settings(values)
-        if scope != DemandScope(snapshot.binding.source, snapshot.epoch):
-            return DemandResult(tariff_month(now), "source_changed")
-        return calculate_demand(snapshot.blocks, scope, periods, now)
-    except KeyError, ValueError, TypeError, ArithmeticError:
-        return DemandResult(tariff_month(now), "invalid_settings")
 
 
 def _number(value: object, *, maximum: Decimal | None = None) -> Decimal:
