@@ -66,16 +66,12 @@ Make the current experience easier to understand, maintain and trust:
   passed live upgrade, reload and restart checks, preserving settings, compared
   history and minute publication.
   [Live verification](docs/validation/v1.8.2.md#published-v182-live-verification)
-- **Simplify grid setup.** Unreleased `main` shares operator selection, tariff
-  review and confirmation across first installation and settings. The Göteborg
-  settings journey passed live Swedish/English, refresh/manual-return and
-  reload/restart checks. Live checks also confirm that users can edit manual fees
-  before leaving API prices and cancel without changing them. Browser review of
-  the new edit screen in both languages remains open. New installation and
-  Halmstad/Falu retain automated evidence; continue user testing and broaden
-  real-installation coverage. Supported base charges need no manual amount entry,
-  hourly collection or invoice input. Invoice comparison
-  remains optional, and release preparation is a separate decision.
+- **Keep grid setup simple.** Retain the shared operator → tariff → review →
+  confirm journey for Göteborg, Halmstad and Falu, alongside editable manual
+  charges. Continue bounded user testing and maintenance of this existing support;
+  browser review of manual editing in both languages remains open. Supported base
+  charges need no hourly collection or invoice input. Broader tariff work is
+  [paused](#paused--awaiting-a-clearer-basis); release preparation is separate.
   [Evidence and remaining limits](docs/validation/grid-tariff-live.md#pr-561-shared-setup-live-verification),
   [manual editing checks](docs/validation/grid-tariff-live.md#pr-563-direct-manual-editing-live-verification),
   [tariff follow-up #165](https://github.com/guslund-jpg/electricity-pro/issues/165)
@@ -105,11 +101,6 @@ remains low-priority backlog.
   supplier-provided or market-based compensation. Clear VAT/component declarations,
   signed prices and real settlement evidence are prerequisites.
   [Export pricing #241](https://github.com/guslund-jpg/electricity-pro/issues/241)
-- **Broader assisted tariff setup.** Build on the reviewed Eltariff workflow
-  and its shared user journey. Extend supported operators and models,
-  keeping source age, validity, supported components and manual choices explicit.
-  A versioned Swedish tariff catalogue remains a possible source of suggestions.
-  [Tariff catalogue #175](https://github.com/guslund-jpg/electricity-pro/issues/175)
 - **Advice for flexible loads.** Move beyond generic cheapest windows toward EV
   charging deadlines and energy targets, and heat-pump comfort/run-time constraints.
   Start with explainable recommendations; device control requires a separate design.
@@ -135,10 +126,20 @@ balance. [Storage and whole-home planning #244](https://github.com/guslund-jpg/e
 
 ## Paused — awaiting a clearer basis
 
+- **Broader assisted tariff setup:** pause additional operators and tariff models.
+  Preserve today's supported API/manual setup and shared normalization. Reassess
+  regulatory and API readiness after Ei's report, due **12 April 2027**; that is a
+  proposal deadline, not a promise of final rules or a harmonized API. Prioritize
+  **Mölndal Energi Nät** if a documented tariff API becomes available and passes
+  support review. Invoice-cent matching remains optional.
+  [Ei's project and timetable](https://ei.se/om-oss/projekt/pagaende/regeringsuppdrag-om-effektavgifter),
+  [tariff follow-up #165](https://github.com/guslund-jpg/electricity-pro/issues/165),
+  [tariff catalogue #175](https://github.com/guslund-jpg/electricity-pro/issues/175)
 - **Broader demand-charge billing:** keep expansion and invoice replacement
   gated on clearer tariff rules and billing calendars. Unreleased `main` has
   hourly collection and a limited tariff preview; it adds no demand amount to
-  current cost totals. Runtime quarter collection is still unimplemented.
+  current cost totals. Runtime quarter collection/persistence also stays paused;
+  retain existing hourly collection and the pure quarter-hour foundation.
   [Demand-charge follow-up #165](https://github.com/guslund-jpg/electricity-pro/issues/165)
 - **Meter-derived monthly peak hours:** wait for a concrete use case and a practical
   measured-hour source. This remains separate from instantaneous peak power and
