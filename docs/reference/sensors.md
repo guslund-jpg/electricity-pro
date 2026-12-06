@@ -364,6 +364,27 @@ with history in Swedish/English Standard and Enhanced on Core 2026.11.2.
 Nonzero/signed and missing-data UI cases retain automated coverage only.
 See the [beta validation record](../validation/v1.8.md).
 
+## Demand charge estimate (unreleased, experimental)
+
+Configured demand settings expose `demand_charge_estimate_this_month` (SEK,
+monetary, two display decimals) and `demand_charge_status` (enum). Neither has a
+statistical state class. The amount uses the same final rounding and committed
+hours as the options preview; it is not included in daily/monthly costs or the
+variable-cost chart. No new persisted format or historical billing is created.
+
+Fewer than three peak days, missing prices, changed/unready sources and paused
+storage expose a status without an amount. Known zero is numeric. Partial hour
+coverage can produce a qualified provisional amount, not a complete bill.
+Attributes include the month, source, peaks/mean, VAT-inclusive rate, coverage
+and the fixed-UTC+1 model. Scope/epoch changes invalidate old evidence; source
+silence alone does not erase previously committed hours. Month rollover does
+not carry the previous month's amount into the new month.
+
+Updates follow relevant committed-input and calendar changes, not power reports.
+Unchanged snapshots do not create new history. All six examples show a separate
+monthly group while enabled; turning the feature off hides it without resetting
+stored hours or tariff periods. User entity-registry choices remain respected.
+
 ## Daily and monthly statistics
 
 Average Power Today and Average Market Price Today are implemented and listed
@@ -595,7 +616,7 @@ interval.
 
 ## Not implemented / future work
 
-Power factor, phase imbalance, projected demand charges, budget forecasts,
+Power factor, phase imbalance, full-month demand-charge forecasts, budget forecasts,
 whole-day consumption prediction and automatic device control are not current
 entities. Neither are calculated household balances, self-consumption or
 self-sufficiency ratios, supplier/market-based export compensation and battery

@@ -59,6 +59,7 @@ from .forecast_insights import ForecastWindowInsight
 from .monthly_cost_archive import MonthlyVariableCost, monthly_cost_chart_rows
 from .pricing import PricingMetadata, VariableCostComponent
 from .data import ElectricityProData
+from .demand_tariff import DEMAND_ENABLED, DEMAND_STATUSES
 from .flow_sources import CHANNELS
 from .settings import resolve_settings
 from .statistics import remaining_cost_today
@@ -887,6 +888,11 @@ async def async_setup_entry(
         entities.append(
             ElectricityProFlowCompatibilitySensor(entry.runtime_data, entry)
         )
+    if DEMAND_ENABLED in settings:
+        entities.extend(
+            ElectricityProDemandEstimateSensor(entry, status=status)
+            for status in (False, True)
+        )
     existing_window = er.async_get(hass).async_get_entity_id(
         "sensor", DOMAIN, f"{entry.entry_id}_{_NEXT_INEXPENSIVE_1H_WINDOW_KEY}"
     )
@@ -913,6 +919,63 @@ class ElectricityProNamedSensor(
         """Use the original English name when Home Assistant generates an ID."""
         name = self.entity_description.name
         return name if isinstance(name, str) else super().suggested_object_id
+
+
+class ElectricityProDemandEstimateSensor(ElectricityProNamedSensor):
+    """Expose the existing read-only estimate without summing it into costs."""
+
+    def __init__(self, entry: ElectricityProConfigEntry, *, status: bool) -> None:
+        super().__init__(entry.runtime_data)
+        self._status = status
+        key = "demand_charge_status" if status else "demand_charge_estimate_this_month"
+        self.entity_description = SensorEntityDescription(
+            key=key,
+            name="Demand charge status"
+            if status
+            else "Demand charge estimate this month",
+            translation_key=key,
+        )
+        self._attr_unique_id = f"{entry.entry_id}_{key}"
+        self._attr_device_info = device_info_for_entry(entry.entry_id)
+        self.internal_integration_suggested_object_id = f"{DOMAIN}_{key}"
+        self._attr_device_class = (
+            SensorDeviceClass.ENUM if status else SensorDeviceClass.MONETARY
+        )
+        if status:
+            self._attr_options = list(DEMAND_STATUSES)
+        else:
+            self._attr_native_unit_of_measurement = "SEK"
+            self._attr_suggested_display_precision = 2
+
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        self.async_on_remove(
+            async_dispatcher_connect(
+                self.hass,
+                self.coordinator.demand_estimate.signal,
+                self.async_write_ha_state,
+            )
+        )
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """The dedicated publication owns demand updates, not power observations."""
+
+    @property
+    def native_value(self) -> Decimal | str | None:
+        result = self.coordinator.demand_estimate.result
+        if self._status:
+            return result.status
+        value = result.displayed_amount
+        return None if value is None else Decimal(value)
+
+    @property
+    def available(self) -> bool:
+        return self._status or self.native_value is not None
+
+    @property
+    def extra_state_attributes(self) -> dict[str, object]:
+        return self.coordinator.demand_estimate.attributes
 
 
 class ElectricityProMonthlyCostHistorySensor(ElectricityProNamedSensor):

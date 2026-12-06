@@ -739,6 +739,48 @@ views:
       - type: conditional
         conditions:
           - condition: state
+            entity: sensor.electricity_pro_demand_charge_status
+            state_not: unknown
+          - condition: state
+            entity: sensor.electricity_pro_demand_charge_status
+            state_not: unavailable
+          - condition: state
+            entity: sensor.electricity_pro_demand_charge_status
+            state_not: disabled
+        card:
+          type: vertical-stack
+          cards:
+            - type: custom:mushroom-title-card
+              title: Effektavgift – preliminärt
+            - type: conditional
+              conditions:
+                - condition: state
+                  entity: sensor.electricity_pro_demand_charge_estimate_this_month
+                  state_not: unknown
+                - condition: state
+                  entity: sensor.electricity_pro_demand_charge_estimate_this_month
+                  state_not: unavailable
+              card:
+                type: custom:mushroom-entity-card
+                entity: sensor.electricity_pro_demand_charge_estimate_this_month
+                name: Effektavgift denna månad (ca)
+                icon: mdi:transmission-tower
+                tap_action:
+                  action: more-info
+                icon_color: amber
+            - type: custom:mushroom-entity-card
+              entity: sensor.electricity_pro_demand_charge_status
+              name: Estimatets status
+              icon: mdi:transmission-tower
+              tap_action:
+                action: more-info
+              icon_color: amber
+            - type: markdown
+              content: Ingår inte i total kostnad.
+
+      - type: conditional
+        conditions:
+          - condition: state
             entity: sensor.electricity_pro_monthly_variable_cost_history
             state_not: unavailable
           - condition: state

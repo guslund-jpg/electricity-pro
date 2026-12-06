@@ -69,6 +69,7 @@ from .export_statistics import ExportStatistics
 from .export_tracker import ExportTracker
 from .history_storage import stored_list, stored_record
 from .hourly_import_storage import HourlyImportCollection
+from .demand_publication import DemandEstimatePublication
 from .invoice_action import invoice_action_response
 from .flow_sources import CHANNELS
 from .flow_compatibility import PowerInput
@@ -286,6 +287,12 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
         self.hourly_import = HourlyImportCollection(
             hass, entry.entry_id, resolve_settings(entry.data, entry.options)
         )
+        self.demand_estimate = DemandEstimatePublication(
+            hass,
+            entry.entry_id,
+            self.hourly_import,
+            resolve_settings(entry.data, entry.options),
+        )
         self._local_costs = CostLedger()
         self._monthly_variable_cost_archive = MonthlyVariableCostArchive()
         self._local_timezone = dt_util.get_default_time_zone()
@@ -355,6 +362,8 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
         self._entry.async_on_unload(self._async_save_statistics)
         await self.hourly_import.async_start()
         self._entry.async_on_unload(self.hourly_import.async_stop)
+        self.demand_estimate.start()
+        self._entry.async_on_unload(self.demand_estimate.stop)
         local_today = dt_util.now().astimezone(self._local_timezone).date()
         self._finalize_restored_timing_days(local_today)
         self._finalize_restored_base_load_days(local_today)

@@ -1,6 +1,105 @@
 {
   "entity": {
     "sensor": {
+        "demand_charge_estimate_this_month": {
+          "name": "Demand charge estimate this month",
+          "state_attributes": {
+            "month": {
+              "name": "Calculation month"
+            },
+            "model": {
+              "name": "Model",
+              "state": {
+                "three_daily_hour_peaks_fixed_utc_plus_1": "Three daily peaks, fixed normal time (UTC+1)"
+              }
+            },
+            "included_in_cost_totals": {
+              "name": "Included in cost totals"
+            },
+            "source_entity": {
+              "name": "Import source"
+            },
+            "observed_days": {
+              "name": "Observed peak days"
+            },
+            "required_days": {
+              "name": "Required peak days"
+            },
+            "known_hours": {
+              "name": "Covered completed hours"
+            },
+            "expected_hours": {
+              "name": "Expected completed hours"
+            },
+            "interpolated_hours": {
+              "name": "Hours with interpolated boundaries"
+            },
+            "mean_kw": {
+              "name": "Mean of three peaks (kW)"
+            },
+            "gross_price_per_kw": {
+              "name": "Price including VAT (SEK/kW)"
+            },
+            "peaks": {
+              "name": "Selected peak hours"
+            }
+          }
+        },
+        "demand_charge_status": {
+          "name": "Demand charge status",
+          "state": {
+            "disabled": "Disabled",
+            "source_not_ready": "Source not ready",
+            "source_changed": "Confirm new source",
+            "storage_paused": "Storage paused",
+            "invalid_settings": "Invalid settings",
+            "no_price": "Price missing",
+            "insufficient_days": "Waiting for three peak days",
+            "partial": "Provisional – measurement gaps",
+            "covered_so_far": "Provisional – coverage so far"
+          },
+          "state_attributes": {
+            "month": {
+              "name": "Calculation month"
+            },
+            "model": {
+              "name": "Model",
+              "state": {
+                "three_daily_hour_peaks_fixed_utc_plus_1": "Three daily peaks, fixed normal time (UTC+1)"
+              }
+            },
+            "included_in_cost_totals": {
+              "name": "Included in cost totals"
+            },
+            "source_entity": {
+              "name": "Import source"
+            },
+            "observed_days": {
+              "name": "Observed peak days"
+            },
+            "required_days": {
+              "name": "Required peak days"
+            },
+            "known_hours": {
+              "name": "Covered completed hours"
+            },
+            "expected_hours": {
+              "name": "Expected completed hours"
+            },
+            "interpolated_hours": {
+              "name": "Hours with interpolated boundaries"
+            },
+            "mean_kw": {
+              "name": "Mean of three peaks (kW)"
+            },
+            "gross_price_per_kw": {
+              "name": "Price including VAT (SEK/kW)"
+            },
+            "peaks": {
+              "name": "Selected peak hours"
+            }
+          }
+        },
       "current_power": { "name": "Current power" },
       "current_supplier_price": { "name": "Current supplier price" },
       "effective_price": { "name": "Effective price" },

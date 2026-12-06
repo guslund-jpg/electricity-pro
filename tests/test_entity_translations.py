@@ -19,6 +19,7 @@ from pytest_homeassistant_custom_component.common import (
 
 from custom_components.electricity_pro.const import CONF_POWER_ENTITY, DOMAIN
 from custom_components.electricity_pro.device import device_info_for_entry
+from custom_components.electricity_pro.demand_tariff import DEMAND_ENABLED
 from custom_components.electricity_pro.pricing import (
     PriceComponent,
     PriceComponentScope,
@@ -97,6 +98,11 @@ async def test_fresh_install_translates_names_but_keeps_default_ids(
         ],
         include_flow_sources=True,
     )
+    # Include the explicitly configured, off-by-default demand display as well.
+    hass.config_entries.async_update_entry(
+        entry, options={**entry.options, DEMAND_ENABLED: False}
+    )
+    await hass.async_block_till_done()
     registry = er.async_get(hass)
     english = _entity_names("translations/en.json")
     swedish = _entity_names("translations/sv.json")
