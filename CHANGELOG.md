@@ -21,6 +21,11 @@
 
 ### Changed
 
+- Normalize Eltariff base-price evidence through one pure parser and explicit
+  support assessment. Göteborg, Halmstad and Falu share a reviewed reference
+  profile; unknown energy roles cannot be imported. Preserve their prices,
+  accounting and saved formats, with demand fees still handled separately. (#165)
+
 - Group optional demand measurements and tariff settings under Grid → Demand
   charge in English and Swedish. Retain the existing settings, source
   confirmations, accounting and storage formats. (#165)

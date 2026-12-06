@@ -144,6 +144,7 @@ Paths are relative to `custom_components/electricity_pro/`.
 | `timing_score.py`, `base_load.py`, `adaptive_price.py` | Bounded historical calculations and comparable-price summaries |
 | `good_time.py` | Pure fixed/adaptive Good Time decisions and explanations, including forecast refinement |
 | `settings.py` | Shared saved-settings overlay: options override setup data without normalization |
+| `tariff_normalization.py` | Pure detached base-price facts and explicit support assessment using reviewed reference-role profiles; no company-specific calculation or I/O |
 | `eltariff.py`, `eltariff_api.py`, `eltariff_config.py` | Pure simple-price previews, bounded on-demand public HTTP reads and explicit Grid import confirmation; no price application |
 | `eltariff_prices.py`, `eltariff_imports.py` | Validated imported price evidence/period codecs and independent acknowledged atomic Store; no runtime pricing or Recorder publication |
 | `device.py` | Fresh shared device metadata with stable entry-scoped identifiers |
@@ -169,6 +170,24 @@ Paths are relative to `custom_components/electricity_pro/`.
 | `flow_compatibility.py` | Boundary, declaration, freshness and timestamp-alignment diagnostic |
 | `sensor.py`, `binary_sensor.py` | Entities, metadata, availability and some calculation orchestration |
 | `strings.json`, `translations/en.json`, `translations/sv.json`, `manifest.json`, `brand/` | UI text, integration metadata and branding |
+
+### Eltariff base-price normalization (#165)
+
+`tariff_normalization.py` detaches active component facts before assigning
+economic roles. API `type: fixed` describes a constant energy rate, not a fixed
+subscription fee; the [energy schema](https://github.com/RI-SE/Eltariff-API/blob/de96d3a213ea456eebf4cdab36f8c36397e0a5b4/specification/energy.schema.json)
+defines `reference` as a free calculation identifier, not a standard tax/transfer
+enum. A reviewed `RoleProfile` declares that meaning. Göteborg,
+Halmstad and Falu explicitly share `constant-main-tax-v1` (`main` → transfer,
+`tax` → tax), with no company-specific calculation branch or implicit default.
+
+Support assessment accepts only the existing constant SEK/kWh and monthly/annual
+fixed-fee subset with explicit net/gross evidence. Unknown additive energy roles,
+contradictory units, schedules, external/spot prices and unknown cost functions
+cannot produce importable base prices. Expressions are never evaluated. Demand
+components remain separately counted/excluded. Canonical `ImportedTerms` and
+saved periods retain their existing formats and values; restoring them does not
+consult current role profiles. This adds no operators or tariff models.
 
 ### Hourly import foundation (#165)
 
