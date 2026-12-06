@@ -2,11 +2,25 @@
 
 from dataclasses import dataclass
 from datetime import date, datetime
-from decimal import Decimal, InvalidOperation
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from .eltariff_prices import ImportedComponent, ImportedTerms
+from .eltariff_prices import ImportedTerms
+from .tariff_normalization import (
+    CHARGE_STATUSES as CHARGE_STATUSES,
+    ChargePreview as ChargePreview,
+    EltariffError as EltariffError,
+    MAIN_TAX_PROFILE,
+    BasePriceSupport,
+    NormalizedGroup,
+    RoleProfile,
+    active_components,
+    assess_base_prices,
+    date_interval as _dates,
+    normalize_group,
+    record as _object,
+    text as _text,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -14,6 +28,7 @@ class GridOperator:
     name: str
     base_url: str
     org_no: str
+    role_profile: RoleProfile | None = None
 
 
 OPERATORS = {
@@ -21,31 +36,22 @@ OPERATORS = {
         "Göteborg Energi Nät",
         "https://api.goteborgenergi.cloud/gridtariff/v0",
         "556379-2729",
+        MAIN_TAX_PROFILE,
     ),
     "halmstad": GridOperator(
         "Halmstads Energi och Miljö Nät",
         "https://api-corp.hem.se/common-information/v1/grid-tariff",
         "556330-3980",
+        MAIN_TAX_PROFILE,
     ),
     "falu": GridOperator(
         "Falu Elnät",
         "https://api.grid-tariff.bitv.is/pub/falu-elnat/v0",
         "556002-8473",
+        MAIN_TAX_PROFILE,
     ),
 }
 VERSIONS = {"0.2.0", "0.3.1", "0.3.2", "0.4.0"}
-CHARGE_STATUSES = ("known", "missing", "unsupported", "invalid", "vat_missing")
-
-
-class EltariffError(ValueError):
-    """A bounded, translated failure; never expose response bodies in the UI."""
-
-
-@dataclass(frozen=True, slots=True)
-class ChargePreview:
-    status: str
-    amount: Decimal | None = None
-    published: tuple[str, ...] = ()
 
 
 @dataclass(frozen=True, slots=True)
@@ -68,111 +74,6 @@ class TariffPreview:
         return day == self.evaluated_on and self.valid_from <= day < self.valid_to
 
 
-def _object(value: object) -> dict[str, Any]:
-    if not isinstance(value, dict):
-        raise EltariffError("invalid_response")
-    return value
-
-
-def _text(value: object) -> str:
-    if not isinstance(value, str) or not value.strip() or len(value) > 500:
-        raise EltariffError("invalid_response")
-    return value
-
-
-def _dates(value: object) -> tuple[date, date]:
-    interval = _object(value)
-    start = date.fromisoformat(_text(interval.get("fromIncluding")))
-    end = date.fromisoformat(_text(interval.get("toExcluding")))
-    if start >= end:
-        raise EltariffError("invalid_response")
-    return start, end
-
-
-def _amount(value: object) -> Decimal:
-    if isinstance(value, bool) or not isinstance(value, (str, int, float, Decimal)):
-        raise EltariffError("invalid_response")
-    amount = Decimal(str(value))
-    if not amount.is_finite() or amount < 0:
-        raise EltariffError("invalid_response")
-    return amount
-
-
-def _gross(component: dict[str, Any]) -> Decimal:
-    price = _object(component.get("price"))
-    if price.get("currency") != "SEK":
-        raise EltariffError("unsupported")
-    if price.get("priceIncVat") is None:
-        raise EltariffError("vat_missing")
-    gross = _amount(price["priceIncVat"])
-    if _amount(price.get("priceExVat")) > gross:
-        raise EltariffError("invalid_response")
-    return gross
-
-
-def _components(group: dict[str, Any], day: date) -> list[dict[str, Any]]:
-    rows = group.get("components")
-    if not isinstance(rows, list) or len(rows) > 100:
-        raise EltariffError("invalid_response")
-    result, seen = [], set()
-    for raw in rows:
-        row = _object(raw)
-        identity = _text(row.get("id"))
-        if identity in seen:
-            raise EltariffError("invalid_response")
-        seen.add(identity)
-        start, end = _dates(row.get("validPeriod"))
-        if start <= day < end:
-            result.append(row)
-    return result
-
-
-def _simple_amount(row: dict[str, Any], *, fixed: bool) -> tuple[Decimal, str | None]:
-    if (
-        row.get("recurringPeriods") not in (None, [])
-        or row.get("url") is not None
-        or row.get("spotPriceSettings") not in (None, {})
-    ):
-        raise EltariffError("unsupported")
-    if fixed:
-        period = row.get("pricedPeriod")
-        if row.get("type") != "public" or period not in ("P1M", "P1Y"):
-            raise EltariffError("unsupported")
-        gross = _gross(row)
-        return gross / (12 if period == "P1Y" else 1), f"{gross} SEK / {period}"
-    if row.get("type") != "fixed" or row.get("unit") != "kWh":
-        raise EltariffError("unsupported")
-    return _gross(row), None
-
-
-def _charge(value: object, day: date, reference: str | None = None) -> ChargePreview:
-    if value is None:
-        return ChargePreview("missing")
-    try:
-        group = _object(value)
-        rows = _components(group, day)
-        fixed = reference is None
-        function = "".join(_text(group.get("costFunction")).split())
-        expected = "sum(price(c))" if fixed else "sum(energy(c)*price(c))"
-        single_fixed = fixed and len(rows) == 1 and function == rows[0].get("reference")
-        if function != expected and not single_fixed:
-            return ChargePreview("unsupported")
-        chosen = rows if fixed else [r for r in rows if r.get("reference") == reference]
-        if not chosen:
-            return ChargePreview("missing")
-        amounts = [_simple_amount(row, fixed=fixed) for row in chosen]
-        return ChargePreview(
-            "known",
-            sum((amount for amount, _ in amounts), Decimal(0)),
-            tuple(source for _, source in amounts if source is not None),
-        )
-    except EltariffError as error:
-        status = str(error)
-        return ChargePreview(status if status in CHARGE_STATUSES else "invalid")
-    except ValueError, TypeError, InvalidOperation:
-        return ChargePreview("invalid")
-
-
 def _preview(
     raw: object, operator: GridOperator, info: dict[str, Any], at: datetime
 ) -> TariffPreview | None:
@@ -187,15 +88,14 @@ def _preview(
     day = at.astimezone(ZoneInfo(zone)).date()
     if not start <= day < end:
         return None
-    energy = row.get("energyPrice")
-    fixed, transfer, tax = (
-        _charge(row.get("fixedPrice"), day),
-        _charge(energy, day, "main"),
-        _charge(energy, day, "tax"),
+    fixed = normalize_group("fixedPrice", row.get("fixedPrice"), day)
+    energy = normalize_group("energyPrice", row.get("energyPrice"), day)
+    support = assess_base_prices(fixed, energy, operator.role_profile)
+    terms = (
+        _import_terms(row, operator, info, at, day, zone, support)
+        if support.status == "supported"
+        else None
     )
-    terms = None
-    if all(c.status == "known" for c in (fixed, transfer, tax)):
-        terms = _import_terms(row, operator, info, at, day, zone)
     return TariffPreview(
         _text(row.get("id")),
         _text(row.get("name")),
@@ -204,10 +104,10 @@ def _preview(
         end,
         zone,
         day,
-        fixed,
-        transfer,
-        tax,
-        _excluded_components(row, day),
+        support.fixed,
+        support.transfer,
+        support.tax,
+        _excluded_components(energy, row.get("powerPrice"), day, operator.role_profile),
         terms,
     )
 
@@ -219,6 +119,7 @@ def _import_terms(
     at: datetime,
     day: date,
     zone: str,
+    support: BasePriceSupport,
 ) -> ImportedTerms | None:
     """Retain source evidence and the constant-price window, including future changes."""
     key = next(
@@ -228,40 +129,9 @@ def _import_terms(
         return None
     try:
         start, end = _dates(row["validPeriod"])
-        boundaries = {start, end}
-        components = []
-        for group_name in ("fixedPrice", "energyPrice"):
-            group = _object(row[group_name])
-            active = _components(group, day)
-            for source in group["components"]:
-                boundaries.update(_dates(source["validPeriod"]))
-            for source in active:
-                role = (
-                    "fixed"
-                    if group_name == "fixedPrice"
-                    else {"main": "transfer", "tax": "tax"}.get(
-                        _text(source.get("reference"))
-                    )
-                )
-                if role is None:
-                    return None
-                before, until = _dates(source["validPeriod"])
-                price = _object(source["price"])
-                components.append(
-                    ImportedComponent(
-                        role,
-                        _text(source["id"]),
-                        before,
-                        until,
-                        _amount(price["priceExVat"]),
-                        _gross(source),
-                        _text(
-                            source["pricedPeriod"]
-                            if role == "fixed"
-                            else source["unit"]
-                        ),
-                    )
-                )
+        boundaries = {start, end, *support.boundaries}
+        if support.components is None:
+            return None
         return ImportedTerms(
             key,
             _text(info["apiVersion"]),
@@ -272,7 +142,7 @@ def _import_terms(
             end,
             max(b for b in boundaries if b <= day),
             min(b for b in boundaries if b > day),
-            tuple(components),
+            support.components,
             _text(row["name"]),
             at,
         )
@@ -280,22 +150,23 @@ def _import_terms(
         return None
 
 
-def _excluded_components(row: dict[str, Any], day: date) -> int | None:
-    """Count applicable omitted components; malformed groups are not a known zero."""
+def _excluded_components(
+    energy: NormalizedGroup,
+    power: object,
+    day: date,
+    profile: RoleProfile | None,
+) -> int | None:
+    """Count omitted facts without treating a free reference as an economic role."""
+    if energy.boundaries is None:
+        return None
     try:
-        energy = (
-            _components(_object(row["energyPrice"]), day)
-            if row.get("energyPrice") is not None
-            else []
+        power_rows = (
+            active_components(_object(power), day)[0] if power is not None else []
         )
-        power = (
-            _components(_object(row["powerPrice"]), day)
-            if row.get("powerPrice") is not None
-            else []
-        )
-        return sum(c.get("reference") not in ("main", "tax") for c in energy) + len(
-            power
-        )
+        return sum(
+            profile is None or profile.energy_role(c.reference) is None
+            for c in energy.components
+        ) + len(power_rows)
     except ValueError, TypeError:
         return None
 
