@@ -69,11 +69,15 @@ Make the current experience easier to understand, maintain and trust:
 - **Simplify grid setup.** Unreleased `main` shares operator selection, tariff
   review and confirmation across first installation and settings. The Göteborg
   settings journey passed live Swedish/English, refresh/manual-return and
-  reload/restart checks. New installation and Halmstad/Falu retain automated
-  evidence; broaden real-installation coverage. Supported base charges need no
-  manual amount entry, hourly collection or invoice input. Invoice comparison
+  reload/restart checks. Live checks also confirm that users can edit manual fees
+  before leaving API prices and cancel without changing them. Browser review of
+  the new edit screen in both languages remains open. New installation and
+  Halmstad/Falu retain automated evidence; continue user testing and broaden
+  real-installation coverage. Supported base charges need no manual amount entry,
+  hourly collection or invoice input. Invoice comparison
   remains optional, and release preparation is a separate decision.
   [Evidence and remaining limits](docs/validation/grid-tariff-live.md#pr-561-shared-setup-live-verification),
+  [manual editing checks](docs/validation/grid-tariff-live.md#pr-563-direct-manual-editing-live-verification),
   [tariff follow-up #165](https://github.com/guslund-jpg/electricity-pro/issues/165)
 - **Evidence from real homes.** Gather consented beta results for actual production,
   export and battery measurements. Existing automated and known-zero checks retain
