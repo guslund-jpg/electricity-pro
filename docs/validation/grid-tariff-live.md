@@ -1,7 +1,8 @@
 # Unreleased grid-tariff live verification
 
-**5 December 2026, Europe/Stockholm (CET).** These are merged development
-changes after published v1.8.2, not a new release. The manifest still says
+**Live runs: 5 December 2026, Europe/Stockholm (CET). Updated 6 December.**
+These are merged development changes after published v1.8.2, not a new release.
+The manifest still says
 **1.8.2**. The test instance retained **HA Core 2026.11.3** and its dashboards.
 
 | Installed source | Scope and evidence window |
@@ -9,6 +10,56 @@ changes after published v1.8.2, not a new release. The manifest still says
 | `a2bb6a5` | #550–#554: before reading, recovery copies, installation, base-price activation/manual return, reload/restart and hour closure; 07:12–08:00 CET |
 | `b65bd12` | #555: fresh scoped recovery copy, installation/Core restart and English/Swedish dialog review without saving prices or settings; 08:32–08:39 CET |
 | `f208e79` | #561: shared tariff selection, refresh/manual return, reload/restart and preservation; 19:56–20:18 CET |
+| `ff3e865` | #563: fresh scoped recovery copies, installation/Core restart, direct manual editing, draft/cancel, save-only switching and restoration; 21:21–21:30 CET |
+
+## PR #563: direct manual editing live verification
+
+Installed [PR #563](https://github.com/guslund-jpg/electricity-pro/pull/563) from
+`ff3e865`. Verification used the **real HA options-flow REST endpoints**, with
+independent SSH readback of stored settings, price periods and entity states,
+and read-only Recorder comparisons. This was **not a new browser-rendered
+Swedish/English visual review**.
+
+A new full HA backup was refused by Supervisor because free space was too low.
+Instead, fresh scoped code/configuration/registry/integration-store copies passed
+all **102 file hash checks**. A consistent Recorder export restored locally with
+gzip integrity and SQLite `quick_check` passing. No existing backups were deleted.
+All **84 installed component files** matched the candidate inventory.
+
+| Check | Observed result for #563 |
+| --- | --- |
+| Direct editing | Grid → Enter charges manually opened editable amount, schedule and Workday fields directly while the Göteborg API tariff stayed active; original manual values were offered |
+| Draft/cancel | Changing tariff type and transfer amount in the draft left API selection, saved settings, effective price, revision and price-period count unchanged. Aborting preserved them; reopening offered the original manual values |
+| Save-only switch | Saving transfer 0.125 → 0.126 SEK/kWh created exactly one manual period, starting inside the save request/response window. Effective price matched independent arithmetic using the new manual amount |
+| Restoration | Reselected the exact previous Göteborg tariff from existing evidence, then restored dormant manual values through Advanced while API prices stayed active. Final settings matched the before-reading exactly; saved API evidence was unchanged |
+| Preservation | All 52 identities, 46 previously available entities, dashboard/YAML fingerprints, source/epoch bindings and 37 before-reading hour blocks retained. Closed-month archives and ledger carryover offsets preserved |
+| Startup/configuration/logs | Core restart loaded the candidate with the original API selection; normal five-minute-dependent sensors recovered. `ha core check` passed before/after installation and at final check. No new unexpected Electricity Pro warnings/errors, only the usual custom-integration loader notice |
+
+The checked historical fingerprints matched exactly: **50,196 long-term statistic
+rows**, **88,797 short-term rows**, **86,903 state rows**, **34,970 attribute rows**
+and associated metadata. No historical repair or repricing was performed.
+
+Final state for this run: **original settings and Göteborg API selection restored**.
+The manual test interval **21:28:57.112–21:29:44.811 CET (47.7 seconds)** remains
+booked. Price periods **7 → 8 → 9**, revision **6 → 7 → 8**, represent only the
+manual switch and API return. Draft/cancel and restoring dormant manual values
+added no price period. The older runs below retain their own final-state records.
+
+Separate automated evidence for #563: **16 new cases**, **73 focused tests**,
+**3,711 full tests on each retained baseline**, HA Core **2026.10.4** and minimum
+**2026.9.0**, **97.38% integration line coverage** and all six PR CI checks green.
+Write failures, interrupted saves and stale-runtime guards have automated evidence;
+no faults were injected into the live instance.
+
+Next: continue bounded user testing and review the new edit screen in Swedish and
+English in the browser. Release preparation is a separate decision. This run adds
+no new live installation/operator, completed-hour, rollover or Recorder-cadence
+evidence; the [remaining limits](#automated-evidence-and-remaining-limits) still
+apply. Storage capacity before another full backup is separate operational work.
+[Issue #165](https://github.com/guslund-jpg/electricity-pro/issues/165) stays open;
+invoice-cent matching remains optional, not a prerequisite for simpler setup.
+This documentation update makes no HA-test contact or changes; private recovery
+material remains Git-ignored.
 
 ## PR #561: shared setup live verification
 
