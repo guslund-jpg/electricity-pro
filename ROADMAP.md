@@ -75,6 +75,10 @@ Make the current experience easier to understand, maintain and trust:
   [Evidence and remaining limits](docs/validation/grid-tariff-live.md#pr-561-shared-setup-live-verification),
   [manual editing checks](docs/validation/grid-tariff-live.md#pr-563-direct-manual-editing-live-verification),
   [tariff follow-up #165](https://github.com/guslund-jpg/electricity-pro/issues/165)
+- **Make optional demand estimates understandable.** Unreleased `main` has a
+  separate monthly view in all six dashboards, now live-verified. Continue bounded
+  usability checks while broader billing stays paused; beta remains on hold.
+  [Live evidence and limits](docs/validation/grid-tariff-live.md#pr-567-demand-estimate-live-verification)
 - **Evidence from real homes.** Gather consented beta results for actual production,
   export and battery measurements. Existing automated and known-zero checks retain
   their limits. [Hardware validation #335](https://github.com/guslund-jpg/electricity-pro/issues/335)
@@ -137,9 +141,10 @@ balance. [Storage and whole-home planning #244](https://github.com/guslund-jpg/e
   [tariff catalogue #175](https://github.com/guslund-jpg/electricity-pro/issues/175)
 - **Broader demand-charge billing:** keep expansion and invoice replacement
   gated on clearer tariff rules and billing calendars. Unreleased `main` has
-  hourly collection and a limited tariff preview; it adds no demand amount to
-  current cost totals. Runtime quarter collection/persistence also stays paused;
-  retain existing hourly collection and the pure quarter-hour foundation.
+  hourly collection and a provisional demand estimate, shown separately in all
+  six dashboards; it adds no demand amount to current cost totals. Runtime quarter
+  collection/persistence also stays paused; retain existing hourly collection and
+  the pure quarter-hour foundation.
   [Demand-charge follow-up #165](https://github.com/guslund-jpg/electricity-pro/issues/165)
 - **Meter-derived monthly peak hours:** wait for a concrete use case and a practical
   measured-hour source. This remains separate from instantaneous peak power and
