@@ -1,16 +1,63 @@
 # Unreleased grid-tariff live verification
 
-**Live runs: 5 December 2026, Europe/Stockholm (CET). Updated 6 December.**
+**Live runs: 5 and 7 December 2026, Europe/Stockholm (CET). Updated 7 December.**
 These are merged development changes after published v1.8.2, not a new release.
-The manifest still says
-**1.8.2**. The test instance retained **HA Core 2026.11.3** and its dashboards.
+The manifest still says **1.8.2** and the test instance retained **HA Core
+2026.11.3**. The #567 run separately updated all six dashboards. **Beta remains
+on hold.** Earlier runs below retain their own scope and final-state records.
 
-| Installed source | Scope and evidence window |
+| Installed source | Date | Scope and evidence window (CET) |
+| --- | --- | --- |
+| `a2bb6a5` | 5 December | #550–#554: before reading, recovery copies, installation, base-price activation/manual return, reload/restart and hour closure; 07:12–08:00 |
+| `b65bd12` | 5 December | #555: fresh scoped recovery copy, installation/Core restart and English/Swedish dialog review without saving prices or settings; 08:32–08:39 |
+| `f208e79` | 5 December | #561: shared tariff selection, refresh/manual return, reload/restart and preservation; 19:56–20:18 |
+| `ff3e865` | 5 December | #563: fresh scoped recovery copies, installation/Core restart, direct manual editing, draft/cancel, save-only switching and restoration; 21:21–21:30 |
+| `e952c25` | 7 December | #567: recovery copies, installation, all six dashboards, reload/restart, demand estimate, Recorder and real hour closure; 07:26–08:01 |
+
+## PR #567: demand estimate live verification
+
+Installed [PR #567](https://github.com/guslund-jpg/electricity-pro/pull/567) from
+`e952c25`, also deploying the retained #565 normalization foundation. This does
+not establish live support for additional operators or tariff models.
+
+A fresh full HA backup succeeded. All **102 scoped recovery files** passed hash
+checks; a consistent Recorder export restored locally with gzip integrity and
+SQLite `quick_check` passing. All **87 installed component files** matched the
+pinned candidate. No existing backups were deleted.
+
+| Check | Observed result for #567 |
 | --- | --- |
-| `a2bb6a5` | #550–#554: before reading, recovery copies, installation, base-price activation/manual return, reload/restart and hour closure; 07:12–08:00 CET |
-| `b65bd12` | #555: fresh scoped recovery copy, installation/Core restart and English/Swedish dialog review without saving prices or settings; 08:32–08:39 CET |
-| `f208e79` | #561: shared tariff selection, refresh/manual return, reload/restart and preservation; 19:56–20:18 CET |
-| `ff3e865` | #563: fresh scoped recovery copies, installation/Core restart, direct manual editing, draft/cancel, save-only switching and restoration; 21:21–21:30 CET |
+| Upgrade/reload/restart | Upgrade, integration reload and a further Core restart passed. All 52 existing entity identities/user choices, runtime units/classes and 46 previously available entities were preserved/recovered; two demand-display sensors were added |
+| Six dashboards | Actual Brave review of Swedish/English Standard, Enhanced and Enhanced Clean showed 159.80 SEK, the localized provisional/measurement-gap status and an explicit exclusion from total cost. Standard/Enhanced showed coverage; Clean stayed compact. More info/history and detailed source, tariff, coverage and peaks worked in both languages; profile language restored to Swedish |
+| Saved dialog/calculation | The unchanged P1IB source and 49 SEK/kW including VAT from 2026-12 gave a three-day peak mean of approximately 3.261301 kW and 159.80 SEK, matching independent arithmetic and the read-only settings dialog. Day/month totals still equalled variable cost plus accrued fixed fees, excluding demand |
+| Real hour closure | At 08:00, one 07:00–08:00 block of approximately 1.937965 kWh was saved: 71 → 72 blocks, coverage 71/151 → 72/152. Original source/epoch and all older blocks retained. The selected peaks did not change, so 159.80 SEK correctly remained unchanged |
+| Recorder | In 17.42 stable minutes, the two demand sensors added zero history rows despite ongoing reports and routine checkpoints. Each checked energy/cost total added 17 rows, retaining approximately minute publication. Each demand sensor added two expected attribute updates at the hour boundary: calendar count, then acknowledged saved hour. Neither generated statistical metadata/long-term sums |
+| Preservation/health | Settings, saved API evidence/price periods, storage formats, accounting and closed-November archive preserved; all 96 forecast intervals unchanged. `ha core check` passed; no new unexpected Electricity Pro warnings/errors beyond usual loader notices. Maintainer confirmed normal values and good responsiveness |
+
+The five existing dashboard configurations kept their earlier cards and
+customizations; only the new group was added. The missing English Standard
+dashboard was created separately. All six configurations survived Core restart.
+
+Checked historical economic values and statistics matched: **51,182 long-term
+statistic rows**, **83,983 short-term rows**, **86,726 state rows' economic values**
+and **34,495 attribute rows**, with matching historical metadata. Normal HA
+report-time metadata advanced. No history repair or repricing was performed.
+Recorder sampling does not measure physical disk writes/wear or objective UI
+latency.
+
+Live scope was **partial coverage with a nonzero amount**. Known zero,
+disabled/missing-data reasons, source/storage failures and month rollover retain
+separate automated evidence: #567 passed **3,849 tests per retained Core baseline**
+(2026.10.4 / 2026.9.0), with **97.36% line coverage**. Live settings were not changed
+to force those scenarios. The provisional three-day/fixed-UTC+1 model does not
+establish final invoice accuracy or summer billing-calendar agreement.
+
+Next: bounded user testing of the existing API/manual setup and demand view.
+Keep broader tariff work [paused](../../ROADMAP.md#paused--awaiting-a-clearer-basis),
+[#165 open](https://github.com/guslund-jpg/electricity-pro/issues/165#issuecomment-7474584447)
+and **beta on hold**. Broader live hardware/rollover coverage, demand billing and
+optional invoice work retain the limits below. This documentation update makes
+no HA-test contact or changes; private recovery material remains Git-ignored.
 
 ## PR #563: direct manual editing live verification
 
@@ -174,16 +221,19 @@ both full Core baselines. These results remain separate from the live checks.
   accuracy or verify the read-only invoice action. Further operator comparisons
   need explicit coverage of gaps and partial periods. Confirm
   summer billing-month assignment in the provisional fixed-UTC+1 demand model.
-- **No demand amount in current totals:** estimate sensors/dashboard coverage,
-  addition exactly once and later billed-charge replacement remain separate.
+- **No demand amount in current totals:** the separate estimate sensors and dashboard
+  views are live-verified above. Addition exactly once and later billed-charge
+  replacement remain separately scoped/paused.
 - **Limited live scope:** Halmstad/Falu and expiry/DST/month/year rollover have
   automated evidence only in this run. Real Pulse/HomeWizard gaps/recovery and
   broader operators, currencies, timezones and dynamic tariff models remain open.
   Future-tariff selection and automatic updates need separate scope decisions.
 
 [Issue #165](https://github.com/guslund-jpg/electricity-pro/issues/165) stays open.
-Next: broaden real-installation coverage; release preparation is a separate
-decision. Invoice matching remains optional, not a gate for simpler setup.
+Next: bounded user testing of today's supported API/manual setup and demand view;
+beta remains on hold. Broader tariff work follows the
+[roadmap pause](../../ROADMAP.md#paused--awaiting-a-clearer-basis). Invoice matching
+remains optional, not a gate for simpler setup.
 Issue #312 stays separate backlog work.
 Private recovery material and detailed before/after receipts remain Git-ignored;
 no HA database, storage payload, credentials or private paths are published.
