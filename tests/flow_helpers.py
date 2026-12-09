@@ -32,6 +32,26 @@ def form_values(result):
     return values
 
 
+async def choose_grid_action(manager, result, choice):
+    """Follow native menu rows in options or the unchanged setup selector."""
+    if result["type"] != "menu":
+        return await manager.async_configure(result["flow_id"], {"choice": choice})
+    routes = {
+        "manual": "grid_manual",
+        "refresh": "grid_refresh",
+        "change": "grid_operator",
+        "advanced": "grid_advanced",
+    }
+    if choice in routes:
+        return await manager.async_configure(
+            result["flow_id"], {"next_step_id": routes[choice]}
+        )
+    result = await manager.async_configure(
+        result["flow_id"], {"next_step_id": "grid_operator"}
+    )
+    return await manager.async_configure(result["flow_id"], {"operator": choice})
+
+
 async def start_settings(manager, entry_id):
     """Open the shared insight form through the Configure menu."""
     result = await manager.async_init(entry_id)
@@ -119,8 +139,8 @@ async def start_grid_section(manager, entry_id, step):
 
 async def grid_advanced(manager, result):
     """Enter the secondary controls when testing an existing advanced leaf."""
-    if result.get("step_id") == "grid_choice":
-        return await manager.async_configure(result["flow_id"], {"choice": "advanced"})
+    if result.get("step_id", "").startswith("grid_choice"):
+        return await choose_grid_action(manager, result, "advanced")
     return result
 
 

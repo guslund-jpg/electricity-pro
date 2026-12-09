@@ -21,6 +21,10 @@
 
 ### Changed
 
+- Show Configure → Grid as a clickable English/Swedish menu with a compact
+  charge summary, explicit missing/expired states and Back last. Keep tariff
+  review/confirmation, manual save-only switching and accounting unchanged.
+
 - Normalize Eltariff base-price evidence through one pure parser and explicit
   support assessment. Göteborg, Halmstad and Falu share a reviewed reference
   profile; unknown energy roles cannot be imported. Preserve their prices,

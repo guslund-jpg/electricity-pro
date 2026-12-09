@@ -1482,19 +1482,61 @@
       },
       "grid_choice": {
         "title": "Grid",
-        "description": "Choose your grid operator to fetch charges, or enter them manually. Current API prices are shown when selected. Demand charges are separate.",
+        "description": "**{operator}**\n{tariff}\n\n- Fixed grid fee, monthly comparison: {fixed}\n- Transfer charge: {transfer}\n- Energy tax: {tax}\n- Validity: {validity}\n\nCharges include VAT. Demand charges are handled separately.",
+        "menu_options": {
+          "grid_refresh": "Fetch current charges",
+          "grid_operator": "Choose or change grid operator and tariff",
+          "grid_manual": "Enter charges manually",
+          "grid_advanced": "Advanced and demand charge",
+          "navigation_back": "Back"
+        }
+      },
+      "grid_choice_expired": {
+        "title": "Grid",
+        "description": "**The saved charges are not valid now. Fetch current charges and review them before confirming.**\n\n**{operator}**\n{tariff}\n\n- Fixed grid fee, monthly comparison: {fixed}\n- Transfer charge: {transfer}\n- Energy tax: {tax}\n- Validity: {validity}\n\nCharges include VAT. Demand charges are handled separately.",
+        "menu_options": {
+          "grid_refresh": "Fetch current charges",
+          "grid_operator": "Choose or change grid operator and tariff",
+          "grid_manual": "Enter charges manually",
+          "grid_advanced": "Advanced and demand charge",
+          "navigation_back": "Back"
+        }
+      },
+      "grid_choice_manual": {
+        "title": "Grid",
+        "description": "**Manual grid charges**\n\n- Fixed grid fee per month: {fixed_grid_fee_monthly}\n- Transfer charge per kWh: {grid_fee_per_kwh}\n- Energy tax per kWh: {energy_tax_per_kwh}\n\nAmounts include VAT and use the price source currency. A dash means the charge is not configured. Demand charges are handled separately.",
+        "menu_options": {
+          "grid_operator": "Choose or change grid operator and tariff",
+          "grid_manual": "Enter charges manually",
+          "grid_advanced": "Advanced and demand charge",
+          "navigation_back": "Back"
+        }
+      },
+      "grid_choice_time_of_use": {
+        "title": "Grid",
+        "description": "**Manual time-of-use grid charges**\n\n- Fixed grid fee per month: {fixed_grid_fee_monthly}\n- Low-period transfer per kWh: {grid_fee_per_kwh}\n- High-period transfer per kWh: {grid_fee_high_per_kwh}\n- Energy tax per kWh: {energy_tax_per_kwh}\n\nAmounts include VAT and use the price source currency. A dash means the charge is not configured. Demand charges are handled separately.",
+        "menu_options": {
+          "grid_operator": "Choose or change grid operator and tariff",
+          "grid_manual": "Enter charges manually",
+          "grid_advanced": "Advanced and demand charge",
+          "navigation_back": "Back"
+        }
+      },
+      "grid_choice_empty": {
+        "title": "Grid",
+        "description": "**Grid charges are not configured.**\n\nChoose a grid operator and tariff to fetch charges, or enter them manually. Demand charges are handled separately.",
+        "menu_options": {
+          "grid_operator": "Choose or change grid operator and tariff",
+          "grid_manual": "Enter charges manually",
+          "grid_advanced": "Advanced and demand charge",
+          "navigation_back": "Back"
+        }
+      },
+      "grid_menu_error": {
+        "title": "Could not show grid charges",
+        "description": "The current charge selection is unchanged. Return to Grid to retry or enter charges manually.",
+        "submit": "Return to Grid",
         "data": {
-          "operator": "Grid operator",
-          "tariff": "Tariff",
-          "fixed": "Fixed grid fee, monthly equivalent (including VAT)",
-          "transfer": "Transfer rate (including VAT)",
-          "tax": "Energy tax (including VAT)",
-          "validity": "Validity and timezone",
-          "tariff_status": "Price status",
-          "choice": "Choose",
-          "source_status": "Current price source",
-          "annual_fixed": "Published fixed fee (SEK/year, including VAT)",
-          "monthly_component": "Separate monthly component (SEK/month, including VAT)",
           "configuration_navigation": "Navigation"
         },
         "data_description": {

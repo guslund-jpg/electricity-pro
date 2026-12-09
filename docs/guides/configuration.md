@@ -23,6 +23,13 @@ After setup, open **Configure → Overview** to review the selected sources and
 settings. You can edit one section at a time. Then
 [add a dashboard](../../examples/dashboards/README.md#quick-installation).
 
+On unreleased `main`, **Configure → Grid** (**Elnät**) is a clickable menu.
+Its summary shows saved API rates and validity, manual charges or missing setup;
+expired API prices are clearly marked. Choose a row to fetch/review a tariff,
+edit manual charges or open advanced settings. **Back** (**Tillbaka**) is last
+and returns directly without saving. Choosing a tariff still requires review
+and explicit confirmation; manual edits still take effect only when saved.
+
 On unreleased `main`, every configuration sub-screen offers **Back** (**Tillbaka**).
 In forms, select it under **Navigation** and submit; in menus, choose **Back**.
 It returns to the previous displayed screen without saving or activating the

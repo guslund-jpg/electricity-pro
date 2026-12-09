@@ -94,7 +94,7 @@ async def test_grid_and_demand_back_navigation_never_saves_or_enables_anything(h
         grid["flow_id"], {"next_step_id": "navigation_back"}
     )
     back = await manager.async_configure(
-        choice["flow_id"], {"configuration_navigation": "back"}
+        choice["flow_id"], {"next_step_id": "navigation_back"}
     )
     assert back["menu_options"] == root["menu_options"]
     manager.async_abort(back["flow_id"])

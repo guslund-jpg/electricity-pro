@@ -431,13 +431,13 @@ async def test_flow_explicit_confirmation_and_return_manual_keep_settings(
     result = await manager.async_configure(
         result["flow_id"], {"confirm": True, "selected_transfer": "0"}
     )
-    assert result["step_id"] == "grid_choice"
+    assert result["step_id"].startswith("grid_choice")
     assert entry.runtime_data.grid_prices.selected == tariff()
     manager.async_abort(result["flow_id"])
     freezer.move_to(local(16))
     manager, result = await open_activation(hass, entry, "manual")
     result = await manager.async_configure(result["flow_id"], {"confirm": True})
-    assert result["step_id"] == "grid_choice"
+    assert result["step_id"].startswith("grid_choice")
     assert entry.runtime_data.grid_prices.selected is None
     assert (entry.data, entry.options) == before
     manager.async_abort(result["flow_id"])
@@ -523,7 +523,7 @@ async def test_flow_validation_and_write_failure_leave_confirmation_pending(
     assert form_values(result)["confirm"] is False
     assert entry.runtime_data.grid_prices.selected is None
     result = await manager.async_configure(result["flow_id"], {"confirm": True})
-    assert result["step_id"] == "grid_choice"
+    assert result["step_id"].startswith("grid_choice")
     manager.async_abort(result["flow_id"])
 
 
