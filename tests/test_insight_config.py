@@ -78,9 +78,12 @@ async def open_options(hass, profile="custom", data=None, options=None):
 async def test_setup_uses_same_relevant_controls_after_production(hass, profile, mode):
     manager, result = await open_setup(hass, profile)
     assert result["step_id"] == "insights"
-    assert set(result["data_schema"].schema) == {MODE, FIXED}
+    assert (set(result["data_schema"].schema) - {"configuration_navigation"}) == {
+        MODE,
+        FIXED,
+    }
     result = await select_insight_method(manager, result, mode)
-    assert set(result["data_schema"].schema) == (
+    assert (set(result["data_schema"].schema) - {"configuration_navigation"}) == (
         set(INSIGHT_KEYS) if mode == "adaptive" else {MODE, FIXED}
     )
     if mode == "adaptive":
@@ -155,7 +158,10 @@ async def test_method_changes_keep_hidden_values_and_do_not_save_early(
     entry, manager, result = await open_options(hass, profile, data)
     result = await select_insight_method(manager, result, "fixed")
     assert result["step_id"] == "insights"
-    assert set(result["data_schema"].schema) == {MODE, FIXED}
+    assert (set(result["data_schema"].schema) - {"configuration_navigation"}) == {
+        MODE,
+        FIXED,
+    }
     assert not entry.options
     result = await select_insight_method(manager, result, "adaptive")
     assert form_values(result)[TARGET] == 37

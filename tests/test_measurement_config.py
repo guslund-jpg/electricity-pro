@@ -88,6 +88,7 @@ async def test_custom_setup_moves_measurements_out_of_remaining_settings(hass):
         "power_entity",
         "energy_entity",
         "advanced_measurements",
+        "configuration_navigation",
     }
     result = await manager.async_configure(
         result["flow_id"], {"power_entity": "sensor.power"}

@@ -330,3 +330,29 @@ async def test_manual_transition_rejects_invalid_internal_payload_without_writin
     assert runtime.grid_prices.as_dict() == prices
     assert Path(runtime._store.path).read_bytes() == checkpoint
     manager.async_abort(result["flow_id"])
+
+
+async def test_back_from_manual_editor_keeps_api_and_discards_unsaved_branch(
+    hass, setup_electricity_pro, freezer
+):
+    from custom_components.electricity_pro.flow_navigation import NAVIGATION
+
+    entry, manager, editor = await active_draft(hass, setup_electricity_pro, freezer)
+    runtime = entry.runtime_data
+    before = deepcopy((dict(entry.data), dict(entry.options), runtime.grid_prices))
+    assert editor["step_id"] == "grid"
+    with (
+        patch.object(runtime, "async_change_grid_prices") as change,
+        patch("homeassistant.helpers.storage.Store.async_save") as save,
+    ):
+        choice = await manager.async_configure(
+            editor["flow_id"],
+            {NAVIGATION: "back", "grid_fee_per_kwh": "bad", "confirm": True},
+        )
+    assert choice["step_id"] == "grid_choice"
+    assert (entry.data, entry.options, runtime.grid_prices) == before
+    change.assert_not_called()
+    save.assert_not_called()
+    editor = await manager.async_configure(choice["flow_id"], {"choice": "manual"})
+    assert form_values(editor)["grid_fee_per_kwh"] != "bad"
+    manager.async_abort(editor["flow_id"])

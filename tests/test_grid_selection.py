@@ -317,7 +317,11 @@ async def test_shared_flow_translations_resolve_fields_selectors_and_errors(
     selectors = await async_get_translations(hass, language, "selector", {DOMAIN})
     for field in result["data_schema"].schema:
         assert labels[f"component.{DOMAIN}.config.step.grid_choice.data.{field.schema}"]
-    options = next(iter(result["data_schema"].schema.values())).config["options"]
+    options = next(
+        value
+        for key, value in result["data_schema"].schema.items()
+        if key.schema == "choice"
+    ).config["options"]
     assert "advanced" not in options and "back" not in options
     for choice in options:
         assert selectors[f"component.{DOMAIN}.selector.grid_choice.options.{choice}"]
@@ -490,4 +494,35 @@ async def test_options_cannot_replace_a_draft_while_startup_is_committing(
             release.set()
             assert await task
     assert entry.runtime_data.grid_prices.revision == 1
+    manager.async_abort(result["flow_id"])
+
+
+async def test_back_from_api_review_never_confirms_or_activates(
+    hass, freezer, http_session
+):
+    from unittest.mock import patch
+    from custom_components.electricity_pro.flow_navigation import NAVIGATION
+
+    manager, result = await new_grid(hass, freezer)
+    result = await choose_api(manager, result, http_session)
+    assert result["step_id"] == "grid_tariff_review"
+    with (
+        patch(
+            "custom_components.electricity_pro.eltariff_imports.EltariffImports.async_confirm"
+        ) as confirm,
+        patch(
+            "custom_components.electricity_pro.coordinator.ElectricityProCoordinator.async_change_grid_prices"
+        ) as change,
+        patch("homeassistant.helpers.storage.Store.async_save") as save,
+    ):
+        result = await manager.async_configure(
+            result["flow_id"], {NAVIGATION: "back", "decision": "use"}
+        )
+    assert result["step_id"] == "grid_tariff"
+    assert not hass.config_entries.async_entries(DOMAIN)
+    confirm.assert_not_called()
+    change.assert_not_called()
+    save.assert_not_called()
+    result = await manager.async_configure(result["flow_id"], {NAVIGATION: "back"})
+    assert result["step_id"] == "grid_choice"
     manager.async_abort(result["flow_id"])

@@ -125,6 +125,8 @@ class GridSelectionFlow(GridFlow):
     async def async_step_grid_choice(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        if (back := self._navigation_back(user_input)) is not None:
+            return back
         current = self._grid_active_terms()
         choices = (
             ["refresh", "change", "manual"]
@@ -132,7 +134,7 @@ class GridSelectionFlow(GridFlow):
             else [*OPERATORS, "manual", "later"]
         )
         if self._grid_options:
-            choices.extend(("advanced", "back"))
+            choices.append("advanced")
         errors = {}
         if user_input is not None:
             choice = user_input.get("choice")
@@ -150,8 +152,6 @@ class GridSelectionFlow(GridFlow):
                 return await self._async_grid_complete(dict.fromkeys(GRID_KEYS))
             if choice == "advanced" and self._grid_options:
                 return await self.async_step_grid_advanced()
-            if choice == "back" and self._grid_options:
-                return await self.async_step_menu()
             errors["base"] = "eltariff_invalid_operator"
         if self._grid_choice_error:
             errors["base"] = self._grid_choice_error
@@ -184,6 +184,8 @@ class GridSelectionFlow(GridFlow):
     async def async_step_grid_operator(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        if (back := self._navigation_back(user_input)) is not None:
+            return back
         if user_input is not None and user_input.get("operator") in OPERATORS:
             return await self._async_fetch_grid(user_input["operator"])
         return self.async_show_form(
@@ -214,6 +216,8 @@ class GridSelectionFlow(GridFlow):
     async def async_step_grid_tariff(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        if (back := self._navigation_back(user_input)) is not None:
+            return back
         errors = {}
         if user_input is not None:
             candidate = next(
@@ -252,6 +256,8 @@ class GridSelectionFlow(GridFlow):
     async def async_step_grid_tariff_review(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        if (back := self._navigation_back(user_input)) is not None:
+            return back
         candidate = self._grid_candidate
         if candidate is None:
             return await self.async_step_grid_choice()

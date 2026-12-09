@@ -7,9 +7,11 @@ from decimal import Decimal, InvalidOperation
 from typing import Any, cast
 
 import probatio as vol
-from homeassistant.config_entries import ConfigEntryBaseFlow, ConfigFlowResult
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.helpers import selector
 from homeassistant.util import dt as dt_util
+
+from .flow_navigation import NavigationFlow
 
 from .const import (
     CONF_FORECAST_NORDPOOL_CONFIG_ENTRY,
@@ -104,7 +106,7 @@ def assistance_field() -> dict[vol.Optional, selector.BooleanSelector]:
     return {vol.Optional(CONF_SUGGEST_VAT, default=False): selector.BooleanSelector()}
 
 
-class VatSuggestionFlow(ConfigEntryBaseFlow):
+class VatSuggestionFlow(NavigationFlow):
     """Reusable setup/options steps with explicit confirmation and manual escape."""
 
     # HA forms/settings carry heterogeneous values. Keep that framework boundary
@@ -163,6 +165,8 @@ class VatSuggestionFlow(ConfigEntryBaseFlow):
     async def async_step_vat_country(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        if (back := self._navigation_back(user_input)) is not None:
+            return back
         if user_input is not None:
             self._vat_country = user_input["vat_country"]
             if self._vat_country == "manual":
@@ -205,6 +209,8 @@ class VatSuggestionFlow(ConfigEntryBaseFlow):
     async def async_step_vat_context(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        if (back := self._navigation_back(user_input)) is not None:
+            return back
         if user_input is not None:
             self._vat_context = user_input["vat_context"]
             if self._vat_context == "manual":
@@ -251,6 +257,8 @@ class VatSuggestionFlow(ConfigEntryBaseFlow):
     async def async_step_vat_review(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        if (back := self._navigation_back(user_input)) is not None:
+            return back
         rule = vat_rule(self._vat_country, self._vat_context, dt_util.now().date())
         source_rule = RULES.get((self._vat_country, self._vat_context))
         errors = {}

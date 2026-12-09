@@ -106,7 +106,11 @@ async def test_area_prompt_depends_on_source_metadata(hass, profile, options, ar
     result = await submit(manager, result, submitted)
     if areas == ["SE3", "SE4"]:
         assert result["step_id"] == "market_area"
-        selector = next(iter(result["data_schema"].schema.values()))
+        selector = next(
+            value
+            for key, value in result["data_schema"].schema.items()
+            if key.schema == "forecast_price_area"
+        )
         assert selector.config["options"] == ["SE3", "SE4"]
         if entry:
             assert entry.options == {}

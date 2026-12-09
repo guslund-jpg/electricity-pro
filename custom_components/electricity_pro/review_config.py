@@ -7,10 +7,12 @@ from math import isfinite
 from typing import Any
 
 import probatio as vol
-from homeassistant.config_entries import ConfigEntryBaseFlow, ConfigFlowResult
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import section
 from homeassistant.helpers import selector
+
+from .flow_navigation import NavigationFlow
 
 from .calculations import (
     calculate_declared_effective_price,
@@ -445,7 +447,7 @@ def review_schema(hass: HomeAssistant, values: Mapping[str, Any]) -> vol.Schema:
     )
 
 
-class ReviewFlow(ConfigEntryBaseFlow):
+class ReviewFlow(NavigationFlow):
     """Confirm the final setup draft or return from an options overview."""
 
     _review_step_id = "review"
@@ -459,6 +461,8 @@ class ReviewFlow(ConfigEntryBaseFlow):
     async def async_step_review(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        if (back := self._navigation_back(user_input)) is not None:
+            return back
         values = self._review_defaults()
         if values is None:
             return self.async_abort(reason="review_unavailable")

@@ -23,6 +23,13 @@ After setup, open **Configure → Overview** to review the selected sources and
 settings. You can edit one section at a time. Then
 [add a dashboard](../../examples/dashboards/README.md#quick-installation).
 
+On unreleased `main`, every configuration sub-screen offers **Back** (**Tillbaka**).
+In forms, select it under **Navigation** and submit; in menus, choose **Back**.
+It returns to the previous displayed screen without saving or activating the
+current edits, even when required fields are empty or invalid. Earlier setup
+entries remain available as drafts. Changes explicitly saved before navigating
+back remain saved. The first screen still uses the close button to exit.
+
 Before choosing an unfamiliar sensor, use the
 [source checklist](#verify-a-source-before-selecting-it). Requirements for each
 feature are listed under [required and optional inputs](#required-and-optional-inputs).

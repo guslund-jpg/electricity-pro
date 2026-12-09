@@ -51,6 +51,7 @@ def values_by_section(schema):
     return {
         marker.schema: {key.schema: key.default() for key in group.schema.schema}
         for marker, group in schema.schema.items()
+        if marker.schema != "configuration_navigation"
     }
 
 

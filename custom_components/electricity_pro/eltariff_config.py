@@ -104,6 +104,8 @@ class EltariffFlow(EltariffActivationFlow):
     async def async_step_eltariff(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        if (back := self._navigation_back(user_input)) is not None:
+            return back
         errors = {}
         self._eltariff_choices = ()
         self._eltariff_preview = None
@@ -135,6 +137,8 @@ class EltariffFlow(EltariffActivationFlow):
     async def async_step_eltariff_tariff(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        if (back := self._navigation_back(user_input)) is not None:
+            return back
         errors = {}
         if user_input is not None:
             preview = next(
@@ -168,6 +172,8 @@ class EltariffFlow(EltariffActivationFlow):
     async def async_step_eltariff_preview(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        if (back := self._navigation_back(user_input)) is not None:
+            return back
         if user_input is not None:
             if user_input.get("save_prices") is True:
                 return await self._async_save_eltariff()
@@ -214,6 +220,8 @@ class EltariffFlow(EltariffActivationFlow):
     async def async_step_eltariff_saved(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        if (back := self._navigation_back(user_input)) is not None:
+            return back
         if user_input is not None:
             self._eltariff_save_status = "stored"
             return await self.async_step_grid_settings()

@@ -23,6 +23,8 @@ def form_values(result):
     """Model accepting the visible suggestions and defaults."""
     values = {}
     for marker in result["data_schema"].schema:
+        if marker.schema == "configuration_navigation":
+            continue
         default = marker.default() if callable(marker.default) else vol.UNDEFINED
         value = (marker.description or {}).get("suggested_value", default)
         if value is not vol.UNDEFINED and value is not None:
