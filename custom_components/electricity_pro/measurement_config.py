@@ -4,10 +4,12 @@ from collections.abc import Mapping
 from typing import Any
 
 import probatio as vol
-from homeassistant.config_entries import ConfigEntryBaseFlow, ConfigFlowResult
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import section
 from homeassistant.helpers import device_registry as dr, entity_registry as er, selector
+
+from .flow_navigation import NavigationFlow
 
 from .const import (
     CONF_ENERGY_ENTITY,
@@ -48,7 +50,7 @@ def measurement_suggestions(hass: HomeAssistant) -> dict[str, Any]:
     }
 
 
-class MeasurementFlow(ConfigEntryBaseFlow):
+class MeasurementFlow(NavigationFlow):
     """Collect measurement edits without writing until the flow completes."""
 
     _measurement_values: dict[str, Any] | None = None
@@ -133,6 +135,8 @@ class MeasurementFlow(ConfigEntryBaseFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Choose the two basic sources and optional advanced readings."""
+        if (back := self._navigation_back(user_input)) is not None:
+            return back
         if self._measurement_values is None:
             self._measurement_reference = self._measurement_defaults()
             self._measurement_values = {
@@ -240,6 +244,8 @@ class MeasurementFlow(ConfigEntryBaseFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Ask for the accumulation period only when the source is unresolved."""
+        if (back := self._navigation_back(user_input)) is not None:
+            return back
         assert self._measurement_values is not None
         if user_input is not None:
             self._measurement_values[CONF_ENERGY_SOURCE_TYPE] = user_input[

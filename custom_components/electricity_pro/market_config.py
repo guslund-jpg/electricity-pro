@@ -6,11 +6,12 @@ from typing import Any
 import probatio as vol
 from homeassistant.config_entries import (
     ConfigEntry,
-    ConfigEntryBaseFlow,
     ConfigFlowResult,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import selector
+
+from .flow_navigation import NavigationFlow
 
 from .const import CONF_FORECAST_NORDPOOL_CONFIG_ENTRY, CONF_FORECAST_PRICE_AREA
 from .vat_suggestions import country_hint
@@ -32,7 +33,7 @@ def market_suggestions(hass: HomeAssistant) -> dict[str, Any]:
     )
 
 
-class MarketPriceFlow(ConfigEntryBaseFlow):
+class MarketPriceFlow(NavigationFlow):
     """Collect source/area edits without persisting inferred VAT or currency."""
 
     _market_values: dict[str, Any] | None = None
@@ -106,6 +107,8 @@ class MarketPriceFlow(ConfigEntryBaseFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Select an optional native entry and edit its saved multi-area choice."""
+        if (back := self._navigation_back(user_input)) is not None:
+            return back
         if self._market_values is None:
             defaults = self._market_defaults()
             self._market_values = {key: defaults.get(key) for key in MARKET_KEYS}
@@ -165,6 +168,8 @@ class MarketPriceFlow(ConfigEntryBaseFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Resolve a changed source before any downstream VAT assistance."""
+        if (back := self._navigation_back(user_input)) is not None:
+            return back
         values = self._market_values or {}
         entry = self._market_entry(values)
         if not self._market_source_valid(entry):

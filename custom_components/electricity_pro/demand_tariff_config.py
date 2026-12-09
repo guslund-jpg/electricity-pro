@@ -4,9 +4,11 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 import probatio as vol
-from homeassistant.config_entries import ConfigEntryBaseFlow, ConfigFlowResult
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.helpers import selector
 from homeassistant.util import dt as dt_util
+
+from .flow_navigation import NavigationFlow
 
 from .demand_tariff import (
     DEMAND_ENABLED,
@@ -114,7 +116,7 @@ def _preview_fields(
     return fields
 
 
-class DemandTariffFlow(ConfigEntryBaseFlow):
+class DemandTariffFlow(NavigationFlow):
     """Edit only demand options, always showing the saved committed-data preview."""
 
     _opened_demand = False
@@ -164,6 +166,8 @@ class DemandTariffFlow(ConfigEntryBaseFlow):
         self,
         user_input: dict[str, Any] | None = None,
     ) -> ConfigFlowResult:
+        if (back := self._navigation_back(user_input)) is not None:
+            return back
         defaults = self._demand_defaults()
         collection = self._demand_collection()
         snapshot = ready_snapshot(collection)

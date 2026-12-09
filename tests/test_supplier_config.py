@@ -184,7 +184,11 @@ async def test_setup_reviews_supplier_before_grid_without_redeclaring_tibber(
     assert result["step_id"] == (
         "supplier_tibber" if profile == "tibber" else "supplier"
     )
-    fields = {key.schema for key in result["data_schema"].schema}
+    fields = {
+        key.schema
+        for key in result["data_schema"].schema
+        if key.schema != "configuration_navigation"
+    }
     assert (
         not {
             "power_entity",
@@ -220,7 +224,11 @@ async def test_setup_reviews_supplier_before_grid_without_redeclaring_tibber(
     if result.get("step_id") == "energy_flows":
         result = await confirm_production(manager, result)
     assert result["step_id"] == "insights"
-    fields = {key.schema for key in result["data_schema"].schema}
+    fields = {
+        key.schema
+        for key in result["data_schema"].schema
+        if key.schema != "configuration_navigation"
+    }
     assert (
         not {
             "price_entity",
@@ -340,7 +348,11 @@ async def test_tibber_hidden_forecast_values_and_current_price_are_preserved(
             "price_vat_rate": 0,
         },
     )
-    fields = {key.schema for key in result["data_schema"].schema}
+    fields = {
+        key.schema
+        for key in result["data_schema"].schema
+        if key.schema != "configuration_navigation"
+    }
     assert ("price_vat_rate" in fields) == forecast
     result = await confirm_supplier(manager, result)
     assert entry.options["price_vat_rate"] == 0

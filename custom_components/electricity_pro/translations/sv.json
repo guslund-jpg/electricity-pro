@@ -177,6 +177,12 @@
         "manual": "Manuella avgifter",
         "not_configured": "Inte konfigurerat"
       }
+    },
+    "configuration_navigation": {
+      "options": {
+        "continue": "Fortsätt",
+        "back": "Tillbaka"
+      }
     }
   },
   "config": {
@@ -193,7 +199,8 @@
           "suggest_vat_rate": "Föreslå moms utifrån land/region",
           "supplier_markup_per_kwh": "Elhandelspåslag per kWh (inklusive moms)",
           "fixed_supplier_fee_monthly": "Fast elhandelsavgift per månad (inklusive moms)",
-          "accumulated_cost_today_entity": "Ackumulerad elhandelskostnad i dag (valfritt)"
+          "accumulated_cost_today_entity": "Ackumulerad elhandelskostnad i dag (valfritt)",
+          "configuration_navigation": "Navigering"
         },
         "data_description": {
           "price_entity": "Välj en källa för aktuellt elpris. Lämna tomt om du bara vill använda mätvärden eller Nord Pool-prognoser.",
@@ -204,7 +211,8 @@
           "supplier_markup_per_kwh": "Ange påslaget inklusive moms i samma valuta per kWh som priskällan. Det används för spotpriser och prognoser, utan att läggas till dubbelt i ett elhandelspris.",
           "fixed_supplier_fee_monthly": "Ange endast elhandlarens fasta månadsavgift, inklusive moms. Elnätsavgifter anges under elnät.",
           "accumulated_cost_today_entity": "Valfri källa som visar elhandelskostnaden sedan midnatt. Lämna tomt för lokal uppskattning när pris och energi är tillgängliga. Använd inte en fast månadsavgift som källa.",
-          "suggest_vat_rate": "Använd hjälpen om du vill granska land, regionala undantag eller ersätta en tidigare momsinställning."
+          "suggest_vat_rate": "Använd hjälpen om du vill granska land, regionala undantag eller ersätta en tidigare momsinställning.",
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "supplier_tibber": {
@@ -215,13 +223,15 @@
           "suggest_vat_rate": "Föreslå moms utifrån land/region",
           "supplier_markup_per_kwh": "Elhandelspåslag per kWh (inklusive moms)",
           "fixed_supplier_fee_monthly": "Fast elhandelsavgift per månad (inklusive moms)",
-          "estimate_supplier_markup": "Uppskatta från Tibber (granska före användning)"
+          "estimate_supplier_markup": "Uppskatta från Tibber (granska före användning)",
+          "configuration_navigation": "Navigering"
         },
         "data_description": {
           "price_vat_rate": "Föreslås utifrån valt Nord Pool-elområde när en aktuell standardregel finns. Kontrollera och ändra vid behov. Sparade värden, även noll, behålls.",
           "suggest_vat_rate": "Använd hjälpen om du vill granska land, regionala undantag eller ersätta en tidigare momsinställning.",
           "supplier_markup_per_kwh": "Ange påslaget inklusive moms i samma valuta per kWh som priskällan. Det används för spotpriser och prognoser, utan att läggas till dubbelt i ett elhandelspris.",
-          "fixed_supplier_fee_monthly": "Ange endast elhandlarens fasta månadsavgift, inklusive moms. Elnätsavgifter anges under elnät."
+          "fixed_supplier_fee_monthly": "Ange endast elhandlarens fasta månadsavgift, inklusive moms. Elnätsavgifter anges under elnät.",
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "market_prices": {
@@ -229,18 +239,24 @@
         "description": "Välj den inbyggda Nord Pool-integrationen för spotpriser och prognoser. Lämna fältet tomt om du inte vill använda Nord Pool. Elområde och valuta hämtas från den valda integrationen; välj elområde om flera finns. Moms granskas under Elhandel.\n\nKälla: {source}\n\nElområde: {area}\n\nValuta: {currency}\n\nLand från elområdet: {country}",
         "data": {
           "forecast_nordpool_config_entry": "Nord Pool-integration (valfritt)",
-          "forecast_price_area": "Elområde"
+          "forecast_price_area": "Elområde",
+          "configuration_navigation": "Navigering"
         },
         "data_description": {
           "forecast_nordpool_config_entry": "Installera först den inbyggda Nord Pool-integrationen om ingen källa finns att välja. Töm fältet för att stänga av spotpriser och prognoser från Nord Pool.",
-          "forecast_price_area": "Välj ett av elområdena i Nord Pool-integrationen. Vid byte av integration visas dess elområden efter att du har fortsatt."
+          "forecast_price_area": "Välj ett av elområdena i Nord Pool-integrationen. Vid byte av integration visas dess elområden efter att du har fortsatt.",
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "market_area": {
         "title": "Elområde (Nord Pool)",
         "description": "Välj elområde i {source}. Valutan {currency} hämtas från Nord Pool. Landet för det valda elområdet används för att föreslå moms senare.",
         "data": {
-          "forecast_price_area": "Elområde"
+          "forecast_price_area": "Elområde",
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "measurements": {
@@ -248,10 +264,12 @@
         "description": "Välj mätvärden från din elmätare. Föreslagna källor kan ändras. Import är positiv effekt och export är negativ effekt\n\n{sources}",
         "data": {
           "power_entity": "Aktuell elnätseffekt",
-          "energy_entity": "Importerad energi (valfritt)"
+          "energy_entity": "Importerad energi (valfritt)",
+          "configuration_navigation": "Navigering"
         },
         "data_description": {
-          "energy_entity": "Välj en mätare som visar dagens eller livstidsvärde för energi. Utan källa kan effektvärden fortfarande användas."
+          "energy_entity": "Välj en mätare som visar dagens eller livstidsvärde för energi. Utan källa kan effektvärden fortfarande användas.",
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         },
         "sections": {
           "advanced_measurements": {
@@ -277,7 +295,11 @@
         "title": "Hur räknar energimätaren?",
         "description": "Bekräfta om den valda importmätaren återställs dagligen eller visar ett livstidsvärde.\n\n{sources}",
         "data": {
-          "energy_source_type": "Energimätarens period"
+          "energy_source_type": "Energimätarens period",
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "grid": {
@@ -293,7 +315,8 @@
           "grid_fee_high_end": "Tid högtariff slutar (tt:mm)",
           "grid_fee_high_season_start": "Högtariff-säsong startar (MM-DD)",
           "grid_fee_high_season_end": "Högtariff-säsong slutar (MM-DD)",
-          "grid_fee_workday_entity": "Workday-sensor (valfritt)"
+          "grid_fee_workday_entity": "Workday-sensor (valfritt)",
+          "configuration_navigation": "Navigering"
         },
         "data_description": {
           "grid_mode": "Inte konfigurerat rensar elnätsbeloppen och schemat utan att anta att avgifterna är noll. Enhetlig taxa kan ha rörlig avgift, energiskatt och/eller fast månadsavgift. Hög-/lågtariff kräver båda avgifterna och ett schema.",
@@ -305,7 +328,8 @@
           "grid_fee_high_end": "Lokal sluttid måndag–fredag, exempelvis 22:00. Måste skilja sig från starttiden.",
           "grid_fee_high_season_start": "Första dagen i den återkommande säsongen, exempelvis 11-01.",
           "grid_fee_high_season_end": "Sista dagen i den återkommande säsongen, exempelvis 03-31. Säsongen kan gå över årsskiftet.",
-          "grid_fee_workday_entity": "Valfri sensor från Workday-integrationen för att undanta helgdagar. Utan den gäller högperioden måndag–fredag under säsongen."
+          "grid_fee_workday_entity": "Valfri sensor från Workday-integrationen för att undanta helgdagar. Utan den gäller högperioden måndag–fredag under säsongen.",
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "energy_flows": {
@@ -319,7 +343,8 @@
           "grid_export_energy_entity": "Exporterad energi under mätarens livstid",
           "household_power_entity": "Hushållets uppmätta effekt (exklusive batteriladdning)",
           "household_energy_entity": "Hushållets energi under mätarens livstid (exklusive batteriladdning)",
-          "confirm_flow_semantics": "Jag bekräftar att de valda källorna har dessa betydelser"
+          "confirm_flow_semantics": "Jag bekräftar att de valda källorna har dessa betydelser",
+          "configuration_navigation": "Navigering"
         },
         "data_description": {
           "configure_energy_flows": "Välj bara separata, icke-negativa AC-mätvärden för hela anläggningen. Bekräfta källornas betydelse innan du sparar. Tomma kanaler förblir okonfigurerade och antas inte vara noll.",
@@ -329,7 +354,8 @@
           "grid_export_energy_entity": "Livstidsregister för energi som levererats till elnätet, i Wh/kWh. Ska vara separat från importerad energi.",
           "household_power_entity": "Hela hushållets AC-last, inklusive vanlig elbilsladdning och distributionsförluster men exklusive batteriladdning. En importgivare mäter bara effekten som tas från elnätet. Den visar inte den del av hushållets behov som täcks av egen produktion eller batteri och kan även inkludera batteriladdning. Välj därför en separat källa för hushållets last.",
           "household_energy_entity": "Livstidsregister för samma hushållslast exklusive batteriladdning, i Wh/kWh. Registret ska omfatta hushållets elanvändning oavsett om elen kommer från nätet, egen produktion eller batteri. Ett importregister mäter bara energin från nätet och kan även inkludera batteriladdning.",
-          "confirm_flow_semantics": "De valda källorna har dessa betydelser för hela anläggningen på AC-sidan och visar livstidsenergi. Ingen anläggningsbalans, batterifördelning eller exportintäkt beräknas."
+          "confirm_flow_semantics": "De valda källorna har dessa betydelser för hela anläggningen på AC-sidan och visar livstidsenergi. Ingen anläggningsbalans, batterifördelning eller exportintäkt beräknas.",
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "flow_compatibility": {
@@ -341,7 +367,11 @@
           "flow_storage_presence": "Batterilagring installerad",
           "production_power_phase_convention": "Fashantering för produktionseffekt",
           "grid_export_power_phase_convention": "Fashantering för exporteffekt",
-          "household_power_phase_convention": "Fashantering för hushållets effekt"
+          "household_power_phase_convention": "Fashantering för hushållets effekt",
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "insights": {
@@ -349,11 +379,13 @@
         "description": "Välj hur Electricity Pro bedömer om aktuellt Effektivt elpris är “bra”. Med fast metod gäller din prisgräns. Utan fast gräns ges inget fast värde för “bra pris”",
         "data": {
           "good_price_mode": "Metod för ”bra pris”",
-          "good_price_threshold": "Fast prisgräns per kWh (valfritt)"
+          "good_price_threshold": "Fast prisgräns per kWh (valfritt)",
+          "configuration_navigation": "Navigering"
         },
         "data_description": {
           "good_price_mode": "Fast metod jämför aktuellt Effektivt elpris med din prisgräns. Adaptiv metod använder jämförbara historiska lokala timmar. När du byter metod visas dess inställningar innan du sparar. Den andra metodens värden behålls.",
-          "good_price_threshold": "Ange samma valuta per kWh som Effektivt elpris. Vid eller under gränsen bedöms priset som fördelaktigt med fast metod. I adaptivt läge används gränsen som reserv när jämförbar historik inte räcker. Tomt betyder ingen fast gräns eller reservgräns; noll är en faktisk nollgräns."
+          "good_price_threshold": "Ange samma valuta per kWh som Effektivt elpris. Vid eller under gränsen bedöms priset som fördelaktigt med fast metod. I adaptivt läge används gränsen som reserv när jämförbar historik inte räcker. Tomt betyder ingen fast gräns eller reservgräns; noll är en faktisk nollgräns.",
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "insights_adaptive": {
@@ -363,13 +395,15 @@
           "good_price_mode": "Metod för ”bra pris”",
           "good_price_threshold": "Fast reservgräns per kWh (valfritt)",
           "adaptive_target_percentile": "Målpercentil (%)",
-          "adaptive_price_ceiling": "Adaptivt pristak per kWh (valfritt)"
+          "adaptive_price_ceiling": "Adaptivt pristak per kWh (valfritt)",
+          "configuration_navigation": "Navigering"
         },
         "data_description": {
           "good_price_mode": "Fast metod jämför aktuellt Effektivt elpris med din prisgräns. Adaptiv metod använder jämförbara historiska lokala timmar. När du byter metod visas dess inställningar innan du sparar. Den andra metodens värden behålls.",
           "good_price_threshold": "Ange samma valuta per kWh som Effektivt elpris. Vid eller under gränsen bedöms priset som fördelaktigt med fast metod. I adaptivt läge används gränsen som reserv när jämförbar historik inte räcker. Tomt betyder ingen fast gräns eller reservgräns; noll är en faktisk nollgräns.",
           "adaptive_target_percentile": "Den billigaste andelen av jämförbara historiska prisobservationer som bedöms fördelaktiga, viktade efter varaktighet och hur aktuella de är. Standard är 25 %. Ett högre värde gör att en större andel priser kan bedömas som fördelaktiga.",
-          "adaptive_price_ceiling": "Ange samma valuta per kWh som Effektivt elpris. När jämförbar historik räcker bedöms ett pris över taket inte som adaptivt fördelaktigt. Medan historiken byggs upp används den fasta reservgränsen; det här taket begränsar inte reservgränsen. Tomt betyder inget adaptivt tak. Noll och negativa tak stöds."
+          "adaptive_price_ceiling": "Ange samma valuta per kWh som Effektivt elpris. När jämförbar historik räcker bedöms ett pris över taket inte som adaptivt fördelaktigt. Medan historiken byggs upp används den fasta reservgränsen; det här taket begränsar inte reservgränsen. Tomt betyder inget adaptivt tak. Noll och negativa tak stöds.",
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "review": {
@@ -486,6 +520,12 @@
               "adaptive_price_ceiling": "Adaptivt pristak per kWh (valfritt)"
             }
           }
+        },
+        "data": {
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "user": {
@@ -503,7 +543,11 @@
         "description": "Välj Nord Pool-elområdet för ditt Tibber-hem och bekräfta att de stämmer överens. Vi kan inte kontrollera hemmets elområde automatiskt. Kräver en uttryckligt angiven momssats och minst fyra matchande avslutade intervall som tillsammans täcker en timme. Lämna bekräftelsen avmarkerad för att återgå till manuell prissättning.",
         "data": {
           "forecast_price_area": "Nord Pool-elområde för detta Tibber-hem",
-          "confirm_matching_area": "Jag bekräftar att elområdet stämmer med mitt Tibber-hem; beräkna en uppskattning"
+          "confirm_matching_area": "Jag bekräftar att elområdet stämmer med mitt Tibber-hem; beräkna en uppskattning",
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "tibber_markup_review": {
@@ -511,21 +555,33 @@
         "description": "Jämförde {count} avslutade intervall för {area}. Observerad spridning: {spread} {currency}/kWh. Detta tillägg inklusive moms kan omfatta andra rörliga kostnader än det avtalade påslaget och kan ändras. Ändra förslaget vid behov. Det används bara för Nord Pool-prognoser, inte för Tibbers aktuella priser eller fasta avgifter. Lämna bekräftelsen avmarkerad för att behålla ditt manuella värde.",
         "data": {
           "supplier_markup_per_kwh": "Tillägg per kWh för prognoser (inklusive moms)",
-          "use_estimate": "Använd detta värde för Nord Pool-prognoser"
+          "use_estimate": "Använd detta värde för Nord Pool-prognoser",
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "vat_country": {
         "title": "Momsland för hushållets el",
         "description": "Land enligt Nord Pool: {hint}. Bekräfta landet för hushållets elleverans, inte bara prognosmarknaden. Ett elområde är inte ett skatteområde. Ingen momssats sparas förrän du bekräftar den. För andra länder, särskilda territorier, företag och osäkra fall bör manuella inställningar behållas.",
         "data": {
-          "vat_country": "Land för hushållets elleverans"
+          "vat_country": "Land för hushållets elleverans",
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "vat_context": {
         "title": "Momsregler för hushållet",
         "description": "Norska momsundantag följer hushållets geografiska läge, inte gränsen för elområde NO4. Isländsk reducerad moms gäller bara el som uppfyller villkoren för uppvärmning, inte automatiskt hushållets hela elanvändning. Välj förutsättningarna för den aktuella elleveransen; blandade eller osäkra fall behöver konfigureras manuellt.",
         "data": {
-          "vat_context": "Hushållets läge eller typ av elleverans"
+          "vat_context": "Hushållets läge eller typ av elleverans",
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "vat_review": {
@@ -533,14 +589,22 @@
         "description": "Förutsättningar: {context}. Tidigare angiven momssats: {previous}. Källorna kontrollerades senast: {verified}. [Skattemyndighetens vägledning]({source}). Kontrollera momssatsen mot din faktura och ändra den vid behov. Bekräfta bara om dessa förutsättningar gäller för hushållets elleverans. Momssatsen används för aktuella priser utan moms och för Nord Pool-prognoser; Tibbers aktuella pris inklusive moms och avgifter inklusive moms ändras inte. Momssatsen sparas en gång och följer inte framtida skatteändringar automatiskt. Lämna bekräftelsen avmarkerad för att behålla den tidigare inställningen.",
         "data": {
           "price_vat_rate": "Moms att lägga till på priser utan moms (%)",
-          "use_vat_suggestion": "Bekräfta denna momssats för mitt hushåll"
+          "use_vat_suggestion": "Bekräfta denna momssats för mitt hushåll",
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "tibber": {
         "title": "Välj Tibber-hem",
         "description": "Välj det Tibber-hem vars Pulse-mätvärden och elavtal Electricity Pro ska använda.",
         "data": {
-          "tibber_device": "Tibber-hem"
+          "tibber_device": "Tibber-hem",
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "grid_choice": {
@@ -557,21 +621,33 @@
           "choice": "Välj",
           "source_status": "Nuvarande priskälla",
           "annual_fixed": "Fast avgift enligt prislistan (SEK/år, inkl. moms)",
-          "monthly_component": "Separat månadsdel (SEK/månad, inkl. moms)"
+          "monthly_component": "Separat månadsdel (SEK/månad, inkl. moms)",
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "grid_operator": {
         "title": "Välj nätbolag",
         "description": "Välj ditt elnätsbolag, som kan vara ett annat bolag än din elhandlare.",
         "data": {
-          "operator": "Nätbolag"
+          "operator": "Nätbolag",
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "grid_tariff": {
         "title": "Välj tariff",
         "description": "Välj tariffen som motsvarar ditt nätavtal. Kontrollera namn och avtalsvillkor; välj inte enbart efter pris.",
         "data": {
-          "tariff_id": "Tariff"
+          "tariff_id": "Tariff",
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "grid_tariff_review": {
@@ -591,7 +667,11 @@
           "decision": "Fortsätt",
           "excluded_components": "Antal särskilda avgifter utanför importen",
           "annual_fixed": "Fast avgift enligt prislistan (SEK/år, inkl. moms)",
-          "monthly_component": "Separat månadsdel (SEK/månad, inkl. moms)"
+          "monthly_component": "Separat månadsdel (SEK/månad, inkl. moms)",
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       }
     },
@@ -648,7 +728,8 @@
           "suggest_vat_rate": "Föreslå moms utifrån land/region",
           "supplier_markup_per_kwh": "Elhandelspåslag per kWh (inklusive moms)",
           "fixed_supplier_fee_monthly": "Fast elhandelsavgift per månad (inklusive moms)",
-          "accumulated_cost_today_entity": "Ackumulerad elhandelskostnad i dag (valfritt)"
+          "accumulated_cost_today_entity": "Ackumulerad elhandelskostnad i dag (valfritt)",
+          "configuration_navigation": "Navigering"
         },
         "data_description": {
           "price_entity": "Välj en källa för aktuellt elpris. Lämna tomt om du bara vill använda mätvärden eller Nord Pool-prognoser.",
@@ -659,7 +740,8 @@
           "supplier_markup_per_kwh": "Ange påslaget inklusive moms i samma valuta per kWh som priskällan. Det används för spotpriser och prognoser, utan att läggas till dubbelt i ett elhandelspris.",
           "fixed_supplier_fee_monthly": "Ange endast elhandlarens fasta månadsavgift, inklusive moms. Elnätsavgifter anges under elnät.",
           "accumulated_cost_today_entity": "Valfri källa som visar elhandelskostnaden sedan midnatt. Lämna tomt för lokal uppskattning när pris och energi är tillgängliga. Använd inte en fast månadsavgift som källa.",
-          "suggest_vat_rate": "Använd hjälpen om du vill granska land, regionala undantag eller ersätta en tidigare momsinställning."
+          "suggest_vat_rate": "Använd hjälpen om du vill granska land, regionala undantag eller ersätta en tidigare momsinställning.",
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "supplier_tibber": {
@@ -670,13 +752,15 @@
           "suggest_vat_rate": "Föreslå moms utifrån land/region",
           "supplier_markup_per_kwh": "Elhandelspåslag per kWh (inklusive moms)",
           "fixed_supplier_fee_monthly": "Fast elhandelsavgift per månad (inklusive moms)",
-          "estimate_supplier_markup": "Uppskatta från Tibber (granska före användning)"
+          "estimate_supplier_markup": "Uppskatta från Tibber (granska före användning)",
+          "configuration_navigation": "Navigering"
         },
         "data_description": {
           "price_vat_rate": "Föreslås utifrån valt Nord Pool-elområde när en aktuell standardregel finns. Kontrollera och ändra vid behov. Sparade värden, även noll, behålls.",
           "suggest_vat_rate": "Använd hjälpen om du vill granska land, regionala undantag eller ersätta en tidigare momsinställning.",
           "supplier_markup_per_kwh": "Ange påslaget inklusive moms i samma valuta per kWh som priskällan. Det används för spotpriser och prognoser, utan att läggas till dubbelt i ett elhandelspris.",
-          "fixed_supplier_fee_monthly": "Ange endast elhandlarens fasta månadsavgift, inklusive moms. Elnätsavgifter anges under elnät."
+          "fixed_supplier_fee_monthly": "Ange endast elhandlarens fasta månadsavgift, inklusive moms. Elnätsavgifter anges under elnät.",
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "market_prices": {
@@ -684,18 +768,24 @@
         "description": "Välj den inbyggda Nord Pool-integrationen för spotpriser och prognoser. Lämna fältet tomt om du inte vill använda Nord Pool. Elområde och valuta hämtas från den valda integrationen; välj elområde om flera finns. Moms granskas under Elhandel.\n\nKälla: {source}\n\nElområde: {area}\n\nValuta: {currency}\n\nLand från elområdet: {country}",
         "data": {
           "forecast_nordpool_config_entry": "Nord Pool-integration (valfritt)",
-          "forecast_price_area": "Elområde"
+          "forecast_price_area": "Elområde",
+          "configuration_navigation": "Navigering"
         },
         "data_description": {
           "forecast_nordpool_config_entry": "Installera först den inbyggda Nord Pool-integrationen om ingen källa finns att välja. Töm fältet för att stänga av spotpriser och prognoser från Nord Pool.",
-          "forecast_price_area": "Välj ett av elområdena i Nord Pool-integrationen. Vid byte av integration visas dess elområden efter att du har fortsatt."
+          "forecast_price_area": "Välj ett av elområdena i Nord Pool-integrationen. Vid byte av integration visas dess elområden efter att du har fortsatt.",
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "market_area": {
         "title": "Elområde (Nord Pool)",
         "description": "Välj elområde i {source}. Valutan {currency} hämtas från Nord Pool. Landet för det valda elområdet används för att föreslå moms senare.",
         "data": {
-          "forecast_price_area": "Elområde"
+          "forecast_price_area": "Elområde",
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "measurements": {
@@ -703,10 +793,12 @@
         "description": "Välj mätvärden från din elmätare. Föreslagna källor kan ändras. Import är positiv effekt och export är negativ effekt\n\n{sources}",
         "data": {
           "power_entity": "Aktuell elnätseffekt",
-          "energy_entity": "Importerad energi (valfritt)"
+          "energy_entity": "Importerad energi (valfritt)",
+          "configuration_navigation": "Navigering"
         },
         "data_description": {
-          "energy_entity": "Välj en mätare som visar dagens eller livstidsvärde för energi. Utan källa kan effektvärden fortfarande användas."
+          "energy_entity": "Välj en mätare som visar dagens eller livstidsvärde för energi. Utan källa kan effektvärden fortfarande användas.",
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         },
         "sections": {
           "advanced_measurements": {
@@ -732,7 +824,11 @@
         "title": "Hur räknar energimätaren?",
         "description": "Bekräfta om den valda importmätaren återställs dagligen eller visar ett livstidsvärde.\n\n{sources}",
         "data": {
-          "energy_source_type": "Energimätarens period"
+          "energy_source_type": "Energimätarens period",
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "menu": {
@@ -766,7 +862,7 @@
         "menu_options": {
           "hourly_import": "1. Mätunderlag",
           "demand_tariff": "2. Tariff och estimat",
-          "grid_settings": "Tillbaka till Elnät"
+          "navigation_back": "Tillbaka"
         }
       },
       "grid": {
@@ -782,7 +878,8 @@
           "grid_fee_high_end": "Tid högtariff slutar (tt:mm)",
           "grid_fee_high_season_start": "Högtariff-säsong startar (MM-DD)",
           "grid_fee_high_season_end": "Högtariff-säsong slutar (MM-DD)",
-          "grid_fee_workday_entity": "Workday-sensor (valfritt)"
+          "grid_fee_workday_entity": "Workday-sensor (valfritt)",
+          "configuration_navigation": "Navigering"
         },
         "data_description": {
           "grid_mode": "Inte konfigurerat rensar elnätsbeloppen och schemat utan att anta att avgifterna är noll. Enhetlig taxa kan ha rörlig avgift, energiskatt och/eller fast månadsavgift. Hög-/lågtariff kräver båda avgifterna och ett schema.",
@@ -794,7 +891,8 @@
           "grid_fee_high_end": "Lokal sluttid måndag–fredag, exempelvis 22:00. Måste skilja sig från starttiden.",
           "grid_fee_high_season_start": "Första dagen i den återkommande säsongen, exempelvis 11-01.",
           "grid_fee_high_season_end": "Sista dagen i den återkommande säsongen, exempelvis 03-31. Säsongen kan gå över årsskiftet.",
-          "grid_fee_workday_entity": "Valfri sensor från Workday-integrationen för att undanta helgdagar. Utan den gäller högperioden måndag–fredag under säsongen."
+          "grid_fee_workday_entity": "Valfri sensor från Workday-integrationen för att undanta helgdagar. Utan den gäller högperioden måndag–fredag under säsongen.",
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "energy_flows": {
@@ -808,7 +906,8 @@
           "grid_export_energy_entity": "Exporterad energi under mätarens livstid",
           "household_power_entity": "Hushållets uppmätta effekt (exklusive batteriladdning)",
           "household_energy_entity": "Hushållets energi under mätarens livstid (exklusive batteriladdning)",
-          "confirm_flow_semantics": "Jag bekräftar att de valda källorna har dessa betydelser"
+          "confirm_flow_semantics": "Jag bekräftar att de valda källorna har dessa betydelser",
+          "configuration_navigation": "Navigering"
         },
         "data_description": {
           "configure_energy_flows": "Välj bara separata, icke-negativa AC-mätvärden för hela anläggningen. Bekräfta källornas betydelse innan du sparar. Tomma kanaler förblir okonfigurerade och antas inte vara noll.",
@@ -818,7 +917,8 @@
           "grid_export_energy_entity": "Livstidsregister för energi som levererats till elnätet, i Wh/kWh. Ska vara separat från importerad energi.",
           "household_power_entity": "Hela hushållets AC-last, inklusive vanlig elbilsladdning och distributionsförluster men exklusive batteriladdning. En importgivare mäter bara effekten som tas från elnätet. Den visar inte den del av hushållets behov som täcks av egen produktion eller batteri och kan även inkludera batteriladdning. Välj därför en separat källa för hushållets last.",
           "household_energy_entity": "Livstidsregister för samma hushållslast exklusive batteriladdning, i Wh/kWh. Registret ska omfatta hushållets elanvändning oavsett om elen kommer från nätet, egen produktion eller batteri. Ett importregister mäter bara energin från nätet och kan även inkludera batteriladdning.",
-          "confirm_flow_semantics": "De valda källorna har dessa betydelser för hela anläggningen på AC-sidan och visar livstidsenergi. Ingen anläggningsbalans, batterifördelning eller exportintäkt beräknas."
+          "confirm_flow_semantics": "De valda källorna har dessa betydelser för hela anläggningen på AC-sidan och visar livstidsenergi. Ingen anläggningsbalans, batterifördelning eller exportintäkt beräknas.",
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "fixed_export_price": {
@@ -829,12 +929,14 @@
           "export_price_amount": "Fast pris per kWh",
           "export_price_currency": "Valuta",
           "export_price_vat_treatment": "Moms",
-          "export_price_components": "Delar som ingår i priset"
+          "export_price_components": "Delar som ingår i priset",
+          "configuration_navigation": "Navigering"
         },
         "data_description": {
           "export_price_amount": "Ange det avtalade beloppet per exporterad kWh. Negativa belopp och noll är giltiga.",
           "export_price_currency": "Ange en valutakod, exempelvis SEK.",
-          "export_price_components": "Välj ersättning och eventuella avdrag som redan ingår i beloppet."
+          "export_price_components": "Välj ersättning och eventuella avdrag som redan ingår i beloppet.",
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "flow_compatibility": {
@@ -847,7 +949,11 @@
           "flow_storage_presence": "Batterilagring installerad",
           "production_power_phase_convention": "Fashantering för produktionseffekt",
           "grid_export_power_phase_convention": "Fashantering för exporteffekt",
-          "household_power_phase_convention": "Fashantering för hushållets effekt"
+          "household_power_phase_convention": "Fashantering för hushållets effekt",
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "insights": {
@@ -855,11 +961,13 @@
         "description": "Välj hur Electricity Pro bedömer om aktuellt Effektivt elpris är “bra”. Med fast metod gäller din prisgräns. Utan fast gräns ges inget fast värde för “bra pris”",
         "data": {
           "good_price_mode": "Metod för ”bra pris”",
-          "good_price_threshold": "Fast prisgräns per kWh (valfritt)"
+          "good_price_threshold": "Fast prisgräns per kWh (valfritt)",
+          "configuration_navigation": "Navigering"
         },
         "data_description": {
           "good_price_mode": "Fast metod jämför aktuellt Effektivt elpris med din prisgräns. Adaptiv metod använder jämförbara historiska lokala timmar. När du byter metod visas dess inställningar innan du sparar. Den andra metodens värden behålls.",
-          "good_price_threshold": "Ange samma valuta per kWh som Effektivt elpris. Vid eller under gränsen bedöms priset som fördelaktigt med fast metod. I adaptivt läge används gränsen som reserv när jämförbar historik inte räcker. Tomt betyder ingen fast gräns eller reservgräns; noll är en faktisk nollgräns."
+          "good_price_threshold": "Ange samma valuta per kWh som Effektivt elpris. Vid eller under gränsen bedöms priset som fördelaktigt med fast metod. I adaptivt läge används gränsen som reserv när jämförbar historik inte räcker. Tomt betyder ingen fast gräns eller reservgräns; noll är en faktisk nollgräns.",
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "insights_adaptive": {
@@ -869,13 +977,15 @@
           "good_price_mode": "Metod för ”bra pris”",
           "good_price_threshold": "Fast reservgräns per kWh (valfritt)",
           "adaptive_target_percentile": "Målpercentil (%)",
-          "adaptive_price_ceiling": "Adaptivt pristak per kWh (valfritt)"
+          "adaptive_price_ceiling": "Adaptivt pristak per kWh (valfritt)",
+          "configuration_navigation": "Navigering"
         },
         "data_description": {
           "good_price_mode": "Fast metod jämför aktuellt Effektivt elpris med din prisgräns. Adaptiv metod använder jämförbara historiska lokala timmar. När du byter metod visas dess inställningar innan du sparar. Den andra metodens värden behålls.",
           "good_price_threshold": "Ange samma valuta per kWh som Effektivt elpris. Vid eller under gränsen bedöms priset som fördelaktigt med fast metod. I adaptivt läge används gränsen som reserv när jämförbar historik inte räcker. Tomt betyder ingen fast gräns eller reservgräns; noll är en faktisk nollgräns.",
           "adaptive_target_percentile": "Den billigaste andelen av jämförbara historiska prisobservationer som bedöms fördelaktiga, viktade efter varaktighet och hur aktuella de är. Standard är 25 %. Ett högre värde gör att en större andel priser kan bedömas som fördelaktiga.",
-          "adaptive_price_ceiling": "Ange samma valuta per kWh som Effektivt elpris. När jämförbar historik räcker bedöms ett pris över taket inte som adaptivt fördelaktigt. Medan historiken byggs upp används den fasta reservgränsen; det här taket begränsar inte reservgränsen. Tomt betyder inget adaptivt tak. Noll och negativa tak stöds."
+          "adaptive_price_ceiling": "Ange samma valuta per kWh som Effektivt elpris. När jämförbar historik räcker bedöms ett pris över taket inte som adaptivt fördelaktigt. Medan historiken byggs upp används den fasta reservgränsen; det här taket begränsar inte reservgränsen. Tomt betyder inget adaptivt tak. Noll och negativa tak stöds.",
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "overview": {
@@ -992,6 +1102,12 @@
               "adaptive_price_ceiling": "Adaptivt pristak per kWh (valfritt)"
             }
           }
+        },
+        "data": {
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "tibber_markup_estimate": {
@@ -999,7 +1115,11 @@
         "description": "Välj Nord Pool-elområdet för ditt Tibber-hem och bekräfta att de stämmer överens. Vi kan inte kontrollera hemmets elområde automatiskt. Kräver en uttryckligt angiven momssats och minst fyra matchande avslutade intervall som tillsammans täcker en timme. Lämna bekräftelsen avmarkerad för att återgå till manuell prissättning.",
         "data": {
           "forecast_price_area": "Nord Pool-elområde för detta Tibber-hem",
-          "confirm_matching_area": "Jag bekräftar att elområdet stämmer med mitt Tibber-hem; beräkna en uppskattning"
+          "confirm_matching_area": "Jag bekräftar att elområdet stämmer med mitt Tibber-hem; beräkna en uppskattning",
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "tibber_markup_review": {
@@ -1007,21 +1127,33 @@
         "description": "Jämförde {count} avslutade intervall för {area}. Observerad spridning: {spread} {currency}/kWh. Detta tillägg inklusive moms kan omfatta andra rörliga kostnader än det avtalade påslaget och kan ändras. Ändra förslaget vid behov. Det används bara för Nord Pool-prognoser, inte för Tibbers aktuella priser eller fasta avgifter. Lämna bekräftelsen avmarkerad för att behålla ditt manuella värde.",
         "data": {
           "supplier_markup_per_kwh": "Tillägg per kWh för prognoser (inklusive moms)",
-          "use_estimate": "Använd detta värde för Nord Pool-prognoser"
+          "use_estimate": "Använd detta värde för Nord Pool-prognoser",
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "vat_country": {
         "title": "Momsland för hushållets el",
         "description": "Land enligt Nord Pool: {hint}. Bekräfta landet för hushållets elleverans, inte bara prognosmarknaden. Ett elområde är inte ett skatteområde. Ingen momssats sparas förrän du bekräftar den. För andra länder, särskilda territorier, företag och osäkra fall bör manuella inställningar behållas.",
         "data": {
-          "vat_country": "Land för hushållets elleverans"
+          "vat_country": "Land för hushållets elleverans",
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "vat_context": {
         "title": "Momsregler för hushållet",
         "description": "Norska momsundantag följer hushållets geografiska läge, inte gränsen för elområde NO4. Isländsk reducerad moms gäller bara el som uppfyller villkoren för uppvärmning, inte automatiskt hushållets hela elanvändning. Välj förutsättningarna för den aktuella elleveransen; blandade eller osäkra fall behöver konfigureras manuellt.",
         "data": {
-          "vat_context": "Hushållets läge eller typ av elleverans"
+          "vat_context": "Hushållets läge eller typ av elleverans",
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "vat_review": {
@@ -1029,7 +1161,11 @@
         "description": "Förutsättningar: {context}. Tidigare angiven momssats: {previous}. Källorna kontrollerades senast: {verified}. [Skattemyndighetens vägledning]({source}). Kontrollera momssatsen mot din faktura och ändra den vid behov. Bekräfta bara om dessa förutsättningar gäller för hushållets elleverans. Momssatsen används för aktuella priser utan moms och för Nord Pool-prognoser; Tibbers aktuella pris inklusive moms och avgifter inklusive moms ändras inte. Momssatsen sparas en gång och följer inte framtida skatteändringar automatiskt. Lämna bekräftelsen avmarkerad för att behålla den tidigare inställningen.",
         "data": {
           "price_vat_rate": "Moms att lägga till på priser utan moms (%)",
-          "use_vat_suggestion": "Bekräfta denna momssats för mitt hushåll"
+          "use_vat_suggestion": "Bekräfta denna momssats för mitt hushåll",
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "hourly_import": {
@@ -1039,12 +1175,14 @@
           "collect_hourly_import": "Samla mätunderlag för effektavgift",
           "hourly_import_entity": "Importerad energi under mätarens livstid",
           "hourly_import_timestamp_attribute": "Rapportens tidsstämpelattribut (valfritt)",
-          "confirm_lifetime_import": "Jag bekräftar att sensorn mäter ackumulerad aktiv energi importerad från elnätet"
+          "confirm_lifetime_import": "Jag bekräftar att sensorn mäter ackumulerad aktiv energi importerad från elnätet",
+          "configuration_navigation": "Navigering"
         },
         "data_description": {
           "hourly_import_entity": "Wh eller kWh. Valet är oberoende av befintliga källor för energi och kostnader.",
           "hourly_import_timestamp_attribute": "Lämna tomt för HA:s rapporttid. Ange annars ett attribut med tidszonsangiven tidsstämpel som följer varje verklig energirapport.",
-          "confirm_lifetime_import": "Bekräfta källans innebörd varje gång du sparar. Byte eller avstängning bryter kontinuiteten och behåller avslutade block."
+          "confirm_lifetime_import": "Bekräfta källans innebörd varje gång du sparar. Byte eller avstängning bryter kontinuiteten och behåller avslutade block.",
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "demand_tariff": {
@@ -1064,26 +1202,36 @@
           "demand_preview_interpolated": "Timmar med interpolerade gränser",
           "demand_preview_peaks": "Valda toppar (normaltid, UTC+01:00)",
           "demand_preview_mean": "Medelvärde av de tre topparna",
-          "demand_preview_amount": "Uppskattad effektavgift inklusive moms"
+          "demand_preview_amount": "Uppskattad effektavgift inklusive moms",
+          "configuration_navigation": "Navigering"
         },
         "data_description": {
           "demand_price_per_kw": "Noll betyder en känd nollavgift. Ange priset enligt ditt nätavtal.",
           "demand_valid_from": "Nya eller ändrade priser gäller från denna eller en framtida månad. Tidigare perioder behålls.",
-          "confirm_demand_source": "Äldre mätarepoker blandas inte automatiskt in efter källbyte."
+          "confirm_demand_source": "Äldre mätarepoker blandas inte automatiskt in efter källbyte.",
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "eltariff": {
         "title": "Förhandsgranska nättariff (Eltariff)",
         "description": "Hämta offentlig tariffinformation för Göteborg, Halmstad eller Falu. Välj ett avtal och granska priserna. Ett separat bekräftelseval krävs för att spara prisunderlag. Beräkningen ändras inte.",
         "data": {
-          "operator": "Nätbolag"
+          "operator": "Nätbolag",
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "eltariff_tariff": {
         "title": "Välj tariff att förhandsgranska",
         "description": "Välj ditt aktuella avtal för nätimport. Kontrollera produkt och säkringsstorlek mot nätavtalet. Framtida och avslutade tariffer samt exportavtal visas inte.",
         "data": {
-          "tariff_id": "Tariff"
+          "tariff_id": "Tariff",
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "eltariff_preview": {
@@ -1107,7 +1255,11 @@
           "manual_energy_tax_per_kwh": "Manuell energiskatt (SEK/kWh)",
           "import_status": "Sparande av prisunderlag",
           "price_validity": "Prisunderlagets giltighet",
-          "save_prices": "Bekräfta att spara priserna; aktivering görs separat"
+          "save_prices": "Bekräfta att spara priserna; aktivering görs separat",
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "eltariff_saved": {
@@ -1119,14 +1271,22 @@
           "periods": "Sparade perioder och avtal",
           "stored_fixed": "Senast sparad fast nätavgift (SEK/månad, ca)",
           "stored_transfer": "Senast sparat överföringspris (SEK/kWh)",
-          "stored_tax": "Senast sparad energiskatt (SEK/kWh)"
+          "stored_tax": "Senast sparad energiskatt (SEK/kWh)",
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "eltariff_use": {
         "title": "Välj källa för nätpriser",
         "description": "Välj en sparad tariff eller återgå till manuella avgifter. Nästa steg visar jämförelsen; inget ändras ännu.",
         "data": {
-          "source": "Priskälla"
+          "source": "Priskälla",
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "eltariff_activate": {
@@ -1142,7 +1302,11 @@
           "manual_fixed_grid_fee_monthly": "Manuell fast nätavgift (SEK/månad)",
           "manual_grid_fee_per_kwh": "Manuellt överföringspris/lågpris (SEK/kWh)",
           "manual_grid_fee_high_per_kwh": "Manuellt överföringspris, högperiod (SEK/kWh)",
-          "manual_energy_tax_per_kwh": "Manuell energiskatt (SEK/kWh)"
+          "manual_energy_tax_per_kwh": "Manuell energiskatt (SEK/kWh)",
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "grid_choice": {
@@ -1159,21 +1323,33 @@
           "choice": "Välj",
           "source_status": "Nuvarande priskälla",
           "annual_fixed": "Fast avgift enligt prislistan (SEK/år, inkl. moms)",
-          "monthly_component": "Separat månadsdel (SEK/månad, inkl. moms)"
+          "monthly_component": "Separat månadsdel (SEK/månad, inkl. moms)",
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "grid_operator": {
         "title": "Välj nätbolag",
         "description": "Välj ditt elnätsbolag, som kan vara ett annat bolag än din elhandlare.",
         "data": {
-          "operator": "Nätbolag"
+          "operator": "Nätbolag",
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "grid_tariff": {
         "title": "Välj tariff",
         "description": "Välj tariffen som motsvarar ditt nätavtal. Kontrollera namn och avtalsvillkor; välj inte enbart efter pris.",
         "data": {
-          "tariff_id": "Tariff"
+          "tariff_id": "Tariff",
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "grid_tariff_review": {
@@ -1193,7 +1369,11 @@
           "decision": "Fortsätt",
           "excluded_components": "Antal särskilda avgifter utanför importen",
           "annual_fixed": "Fast avgift enligt prislistan (SEK/år, inkl. moms)",
-          "monthly_component": "Separat månadsdel (SEK/månad, inkl. moms)"
+          "monthly_component": "Separat månadsdel (SEK/månad, inkl. moms)",
+          "configuration_navigation": "Navigering"
+        },
+        "data_description": {
+          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
       "grid_advanced": {
@@ -1202,10 +1382,10 @@
         "menu_options": {
           "grid": "Nätavgifter",
           "demand_settings": "Effektavgift",
-          "menu": "Tillbaka till konfigurationen",
           "eltariff": "Förhandsgranska nättariff (Eltariff)",
           "eltariff_saved": "Sparade Eltariff-priser",
-          "eltariff_use": "Aktivera sparade nätpriser"
+          "eltariff_use": "Aktivera sparade nätpriser",
+          "navigation_back": "Tillbaka"
         }
       }
     },

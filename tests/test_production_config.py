@@ -65,7 +65,10 @@ async def test_import_only_setup_skips_sources_and_installation_questions(
 ):
     manager, result = await setup_section(hass, profile)
     assert form_values(result) == {"configure_energy_flows": False}
-    assert len(result["data_schema"].schema) == 1
+    assert set(result["data_schema"].schema) == {
+        "configure_energy_flows",
+        "configuration_navigation",
+    }
     result = await manager.async_configure(
         result["flow_id"], {"configure_energy_flows": False}
     )

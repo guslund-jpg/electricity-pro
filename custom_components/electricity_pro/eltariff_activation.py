@@ -3,8 +3,10 @@
 from typing import Any
 
 import probatio as vol
-from homeassistant.config_entries import ConfigEntryBaseFlow, ConfigFlowResult
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.helpers import selector
+
+from .flow_navigation import NavigationFlow
 
 from .coordinator import ElectricityProCoordinator
 from .eltariff import EltariffError
@@ -12,7 +14,7 @@ from .eltariff_imports import EltariffImports
 from .eltariff_prices import ImportedPeriod
 
 
-class EltariffActivationFlow(ConfigEntryBaseFlow):
+class EltariffActivationFlow(NavigationFlow):
     _activation_periods: tuple[ImportedPeriod, ...] = ()
     _activation_index: int | None = None
 
@@ -33,6 +35,8 @@ class EltariffActivationFlow(ConfigEntryBaseFlow):
     async def async_step_eltariff_use(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        if (back := self._navigation_back(user_input)) is not None:
+            return back
         errors = {}
         if user_input is not None:
             source = user_input.get("source")
@@ -83,6 +87,8 @@ class EltariffActivationFlow(ConfigEntryBaseFlow):
     async def async_step_eltariff_activate(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        if (back := self._navigation_back(user_input)) is not None:
+            return back
         runtime = self._eltariff_runtime()
         errors = {}
         if user_input is not None:

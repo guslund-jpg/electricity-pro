@@ -199,7 +199,11 @@ async def test_tibber_initial_setup_stores_nordpool_forecast(hass) -> None:
     assert result["step_id"] == "market_prices"
     result = await confirm_market(hass.config_entries.flow, result)
     assert result["step_id"] == "supplier_tibber"
-    keys = [key.schema for key in result["data_schema"].schema]
+    keys = [
+        key.schema
+        for key in result["data_schema"].schema
+        if key.schema != "configuration_navigation"
+    ]
     assert set(keys) == {
         CONF_PRICE_VAT_RATE,
         CONF_SUPPLIER_MARKUP_PER_KWH,
@@ -238,7 +242,11 @@ async def test_tibber_options_add_single_area_nordpool_entry(hass) -> None:
     entry.add_to_hass(hass)
 
     result = await start_market(hass.config_entries.options, entry.entry_id)
-    keys = [key.schema for key in result["data_schema"].schema]
+    keys = [
+        key.schema
+        for key in result["data_schema"].schema
+        if key.schema != "configuration_navigation"
+    ]
     assert keys[0] == CONF_FORECAST_NORDPOOL_CONFIG_ENTRY
 
     result = await configure_settings(
@@ -348,7 +356,11 @@ async def test_guided_custom_setup_orders_sections_and_collapses_diagnostics(
 ) -> None:
     """Source selection should lead and phase diagnostics should come last."""
     result = await _start_guided_custom_setup(hass)
-    keys = [key.schema for key in result["data_schema"].schema]
+    keys = [
+        key.schema
+        for key in result["data_schema"].schema
+        if key.schema != "configuration_navigation"
+    ]
 
     assert keys == [CONF_POWER_ENTITY, CONF_ENERGY_ENTITY, "advanced_measurements"]
     advanced = list(result["data_schema"].schema.values())[-1]
@@ -362,17 +374,29 @@ async def test_guided_custom_setup_orders_sections_and_collapses_diagnostics(
         CONF_VOLTAGE_L3_ENTITY,
     ]
     result = await confirm_measurements(hass.config_entries.flow, result)
-    keys = [key.schema for key in result["data_schema"].schema]
+    keys = [
+        key.schema
+        for key in result["data_schema"].schema
+        if key.schema != "configuration_navigation"
+    ]
     assert keys == [CONF_FORECAST_NORDPOOL_CONFIG_ENTRY]
     result = await confirm_market(hass.config_entries.flow, result)
     assert result["step_id"] == "supplier"
     result = await confirm_supplier(hass.config_entries.flow, result)
     assert result["step_id"] == "grid"
-    assert [key.schema for key in result["data_schema"].schema] == ["grid_mode"]
+    assert [
+        key.schema
+        for key in result["data_schema"].schema
+        if key.schema != "configuration_navigation"
+    ] == ["grid_mode"]
     result = await confirm_grid(hass.config_entries.flow, result)
     if result.get("step_id") == "energy_flows":
         result = await confirm_production(hass.config_entries.flow, result)
-    keys = [key.schema for key in result["data_schema"].schema]
+    keys = [
+        key.schema
+        for key in result["data_schema"].schema
+        if key.schema != "configuration_navigation"
+    ]
     assert CONF_GOOD_PRICE_MODE in keys
     assert CONF_GRID_FEE_PER_KWH not in keys
     assert CONF_FORECAST_NORDPOOL_CONFIG_ENTRY not in keys
@@ -769,7 +793,11 @@ async def test_tibber_hidden_forecast_values_survive_disabling(hass) -> None:
     assert result["type"] == data_entry_flow.FlowResultType.CREATE_ENTRY
     assert result["data"][CONF_FORECAST_NORDPOOL_CONFIG_ENTRY] is None
     result = await start_settings(hass.config_entries.options, entry.entry_id)
-    keys = [key.schema for key in result["data_schema"].schema]
+    keys = [
+        key.schema
+        for key in result["data_schema"].schema
+        if key.schema != "configuration_navigation"
+    ]
     assert CONF_PRICE_VAT_RATE not in keys
     assert CONF_SUPPLIER_MARKUP_PER_KWH not in keys
     result = await configure_settings(hass.config_entries.options, result, {})

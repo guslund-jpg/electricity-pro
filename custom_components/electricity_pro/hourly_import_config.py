@@ -4,9 +4,11 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 import probatio as vol
-from homeassistant.config_entries import ConfigEntryBaseFlow, ConfigFlowResult
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.core import HomeAssistant, valid_entity_id
 from homeassistant.helpers import entity_registry as er, selector
+
+from .flow_navigation import NavigationFlow
 
 from .const import DOMAIN
 from .flow_sources import FLOW_KEYS
@@ -60,7 +62,7 @@ def _source_errors(
     return {}
 
 
-class HourlyImportFlow(ConfigEntryBaseFlow):
+class HourlyImportFlow(NavigationFlow):
     """Collect only the new source's options, with an explicit role confirmation."""
 
     def _hourly_import_defaults(self) -> dict[str, Any]:
@@ -74,6 +76,8 @@ class HourlyImportFlow(ConfigEntryBaseFlow):
     async def async_step_hourly_import(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        if (back := self._navigation_back(user_input)) is not None:
+            return back
         defaults = self._hourly_import_defaults()
         values: dict[str, Any] = {
             _ENABLED: bool(defaults.get(HOURLY_IMPORT_ENTITY)),

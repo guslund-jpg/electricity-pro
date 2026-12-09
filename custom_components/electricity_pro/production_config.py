@@ -3,8 +3,10 @@
 from typing import Any
 
 import probatio as vol
-from homeassistant.config_entries import ConfigEntryBaseFlow, ConfigFlowResult
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.helpers import entity_registry as er, selector
+
+from .flow_navigation import NavigationFlow
 
 from .const import DOMAIN
 from .export_price_config import (
@@ -30,7 +32,7 @@ PRODUCTION_KEYS = (*FLOW_KEYS, *COMPATIBILITY_KEYS)
 CONF_CONFIRM_SEMANTICS = "confirm_flow_semantics"
 
 
-class ProductionFlow(ConfigEntryBaseFlow):
+class ProductionFlow(NavigationFlow):
     """Keep bindings and installation answers in one draft until completion."""
 
     _production_values: dict[str, Any] | None = None
@@ -99,6 +101,8 @@ class ProductionFlow(ConfigEntryBaseFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Offer only explicitly selected whole-site AC and lifetime sources."""
+        if (back := self._navigation_back(user_input)) is not None:
+            return back
         if self._production_values is None:
             defaults = self._production_defaults()
             self._production_reference = defaults
@@ -163,6 +167,8 @@ class ProductionFlow(ConfigEntryBaseFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Review installation facts; unknown answers do not block readings."""
+        if (back := self._navigation_back(user_input)) is not None:
+            return back
         if not self._production_review_pending:
             return await self.async_step_energy_flows()
         assert self._production_values is not None
@@ -229,6 +235,8 @@ class ProductionFlow(ConfigEntryBaseFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Edit the terms for the export register already confirmed in this flow."""
+        if (back := self._navigation_back(user_input)) is not None:
+            return back
         values = self._production_values
         meter = values.get(EXPORT_ENERGY_SOURCE) if values is not None else None
         if (

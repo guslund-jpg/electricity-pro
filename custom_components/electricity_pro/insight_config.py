@@ -4,8 +4,10 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 import probatio as vol
-from homeassistant.config_entries import ConfigEntryBaseFlow, ConfigFlowResult
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.helpers import selector
+
+from .flow_navigation import NavigationFlow
 
 from .const import (
     CONF_ADAPTIVE_PRICE_CEILING,
@@ -100,7 +102,7 @@ def insight_errors(values: dict[str, Any]) -> dict[str, str]:
     return errors
 
 
-class InsightFlow(ConfigEntryBaseFlow):
+class InsightFlow(NavigationFlow):
     """Draft method changes and preserve inactive settings until completion."""
 
     _insight_values: dict[str, Any] | None = None
@@ -118,6 +120,8 @@ class InsightFlow(ConfigEntryBaseFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Review fixed or adaptive Good Time settings with the same flow."""
+        if (back := self._navigation_back(user_input)) is not None:
+            return back
         if self._insight_values is None:
             defaults = self._insight_defaults()
             self._insight_had_threshold = CONF_GOOD_PRICE_THRESHOLD in defaults

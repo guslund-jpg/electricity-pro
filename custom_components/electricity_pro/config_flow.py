@@ -10,7 +10,6 @@ import probatio as vol
 from homeassistant import config_entries
 from homeassistant.config_entries import (
     ConfigEntry,
-    ConfigEntryBaseFlow,
     ConfigFlowResult,
     OptionsFlow,
     ConfigEntryState,
@@ -21,6 +20,8 @@ from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import selector
 from homeassistant.util import dt as dt_util
+
+from .flow_navigation import NavigationFlow
 
 from .const import (
     CONF_ACCUMULATED_COST_TODAY_ENTITY,
@@ -361,7 +362,7 @@ def _supplier_schema(
     return vol.Schema(fields)
 
 
-class _MarkupEstimateFlow(ConfigEntryBaseFlow):
+class _MarkupEstimateFlow(NavigationFlow):
     """Shared opt-in estimate and review steps for setup and options."""
 
     _pending_forecast_settings: dict[str, Any] | None
@@ -379,6 +380,8 @@ class _MarkupEstimateFlow(ConfigEntryBaseFlow):
     async def async_step_tibber_markup_estimate(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        if (back := self._navigation_back(user_input)) is not None:
+            return back
         pending = self._pending_forecast_settings
         if pending is None:
             return await self.async_step_supplier()
@@ -456,6 +459,8 @@ class _MarkupEstimateFlow(ConfigEntryBaseFlow):
     async def async_step_tibber_markup_review(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        if (back := self._navigation_back(user_input)) is not None:
+            return back
         pending = self._pending_forecast_settings
         if pending is None:
             return await self.async_step_supplier()
@@ -535,6 +540,8 @@ class ElectricityProConfigFlow(
         user_input: dict[str, Any] | None = None,
     ) -> ConfigFlowResult:
         """Choose a guided or custom setup path."""
+        if (back := self._navigation_back(user_input)) is not None:
+            return back
         if user_input is not None:
             if user_input.get(CONF_SETUP_METHOD) == _SETUP_TIBBER:
                 return await self.async_step_tibber()
@@ -698,6 +705,8 @@ class ElectricityProConfigFlow(
         user_input: dict[str, Any] | None = None,
     ) -> ConfigFlowResult:
         """Discover and select a Tibber home."""
+        if (back := self._navigation_back(user_input)) is not None:
+            return back
         registry = er.async_get(self.hass)
         sources = discover_tibber_sources(registry.entities.values())
         self._tibber_sources = {
@@ -1049,7 +1058,6 @@ class ElectricityProOptionsFlow(
                 "eltariff_saved",
                 "eltariff_use",
                 "demand_settings",
-                "menu",
             ],
         )
 
@@ -1059,7 +1067,7 @@ class ElectricityProOptionsFlow(
         """Keep measurement confirmation before the separate tariff binding."""
         return self.async_show_menu(
             step_id="demand_settings",
-            menu_options=["hourly_import", "demand_tariff", "grid_settings"],
+            menu_options=["hourly_import", "demand_tariff"],
         )
 
     async def async_step_menu(

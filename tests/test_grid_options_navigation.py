@@ -81,16 +81,21 @@ async def test_grid_and_demand_back_navigation_never_saves_or_enables_anything(h
         "eltariff_saved",
         "eltariff_use",
         "demand_settings",
-        "menu",
+        "navigation_back",
     ]
     demand = await choose(manager, grid, "demand_settings")
     assert list(demand["menu_options"]) == [
         "hourly_import",
         "demand_tariff",
-        "grid_settings",
+        "navigation_back",
     ]
-    grid = await choose(manager, demand, "grid_settings")
-    back = await choose(manager, grid, "menu")
+    grid = await choose(manager, demand, "navigation_back")
+    choice = await manager.async_configure(
+        grid["flow_id"], {"next_step_id": "navigation_back"}
+    )
+    back = await manager.async_configure(
+        choice["flow_id"], {"configuration_navigation": "back"}
+    )
     assert back["menu_options"] == root["menu_options"]
     manager.async_abort(back["flow_id"])
     assert config.data == before_data and config.options == before_options
@@ -170,15 +175,15 @@ def test_every_grouped_menu_choice_has_a_translation(filename):
     resource = json.loads((root / filename).read_text())
     steps = resource["options"]["step"]
     expected = {
-        "grid_settings": {
+        "grid_advanced": {
             "grid",
             "eltariff",
             "eltariff_saved",
             "eltariff_use",
             "demand_settings",
-            "menu",
+            "navigation_back",
         },
-        "demand_settings": {"hourly_import", "demand_tariff", "grid_settings"},
+        "demand_settings": {"hourly_import", "demand_tariff", "navigation_back"},
     }
     for name, choices in expected.items():
         assert set(steps[name]["menu_options"]) == choices

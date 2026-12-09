@@ -5,8 +5,10 @@ from decimal import Decimal, InvalidOperation
 from typing import Any
 
 import probatio as vol
-from homeassistant.config_entries import ConfigEntryBaseFlow, ConfigFlowResult
+from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.helpers import selector
+
+from .flow_navigation import NavigationFlow
 
 from .const import (
     CONF_ENERGY_TAX_PER_KWH,
@@ -137,7 +139,7 @@ def _month_day(value: object) -> tuple[int, int]:
     return int(month), int(day)
 
 
-class GridFlow(ConfigEntryBaseFlow):
+class GridFlow(NavigationFlow):
     """Draft grid-only changes until successful completion or cancellation."""
 
     _grid_values: dict[str, Any] | None = None
@@ -153,6 +155,8 @@ class GridFlow(ConfigEntryBaseFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Select applicable charges without changing saved state on mode changes."""
+        if (back := self._navigation_back(user_input)) is not None:
+            return back
         if self._grid_values is None:
             defaults = self._grid_defaults()
             self._grid_values = {key: defaults.get(key) for key in GRID_KEYS}

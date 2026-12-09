@@ -134,6 +134,8 @@ class SupplierFlow(VatSuggestionFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         """Review live supplier pricing, fixed fees and optional cost sources."""
+        if (back := self._navigation_back(user_input)) is not None:
+            return back
         if self._supplier_values is None:
             defaults = self._supplier_defaults()
             market_result = await self._async_supplier_market(defaults)

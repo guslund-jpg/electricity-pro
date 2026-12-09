@@ -32,6 +32,10 @@
 
 ### Added
 
+- Add Back navigation to configuration sub-screens in English and Swedish.
+  Return without validating or saving the current form, retain earlier setup
+  entries as drafts and keep explicit confirmations separate from navigation.
+
 - Show the existing demand-charge estimate and status separately in all six
   dashboards. Use committed hours, preserve known zero and expose gaps/missing
   data. Keep cost totals, cost charts and storage formats unchanged; publish
