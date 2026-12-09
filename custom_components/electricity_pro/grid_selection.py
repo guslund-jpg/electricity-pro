@@ -30,7 +30,7 @@ def validate_selection(terms: ImportedTerms, at: datetime, timezone: str) -> Non
         raise EltariffError("expired")
 
 
-def summary_fields(terms: ImportedTerms) -> dict[Any, Any]:
+def summary_values(terms: ImportedTerms) -> dict[str, str]:
     amounts = terms.gross_amounts()
     values = {
         "operator": OPERATORS[terms.operator].name,
@@ -50,12 +50,6 @@ def summary_fields(terms: ImportedTerms) -> dict[Any, Any]:
         values["annual_fixed"] = f"{sum(annual)} SEK"
         if monthly:
             values["monthly_component"] = f"{sum(monthly)} SEK"
-    fields: dict[Any, Any] = {
-        vol.Optional(key, default=value): selector.TextSelector(
-            selector.TextSelectorConfig(read_only=True)
-        )
-        for key, value in values.items()
-    }
     status = (
         "active"
         if terms.boundary(terms.valid_from)
@@ -63,6 +57,19 @@ def summary_fields(terms: ImportedTerms) -> dict[Any, Any]:
         < terms.boundary(terms.valid_until)
         else "expired"
     )
+    values["tariff_status"] = status
+    return values
+
+
+def summary_fields(terms: ImportedTerms) -> dict[Any, Any]:
+    values = summary_values(terms)
+    status = values.pop("tariff_status")
+    fields: dict[Any, Any] = {
+        vol.Optional(key, default=value): selector.TextSelector(
+            selector.TextSelectorConfig(read_only=True)
+        )
+        for key, value in values.items()
+    }
     fields[vol.Optional("tariff_status", default=status)] = selector.SelectSelector(
         selector.SelectSelectorConfig(
             read_only=True,

@@ -106,10 +106,16 @@ class NavigationFlow(ConfigEntryBaseFlow):
             }
         )
 
+    def _navigation_key(self, step_id: str | None) -> str | None:
+        """Group alternate views of one screen without changing their translations."""
+        return step_id
+
     def _navigation_remember(self, result: ConfigFlowResult) -> ConfigFlowResult:
         frames = self._navigation_frames
         for index, frame in enumerate(frames):
-            if frame.result.get("step_id") == result.get("step_id"):
+            if self._navigation_key(
+                frame.result.get("step_id")
+            ) == self._navigation_key(result.get("step_id")):
                 del frames[index:]
                 break
         frames.append(_Frame(result, self._navigation_draft()))

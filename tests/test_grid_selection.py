@@ -12,19 +12,22 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.storage import Store
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from tests.flow_helpers import (
+    TIBBER_CONTRACT,
+    choose_grid_action,
+    confirm_grid,
+    confirm_market,
+    confirm_measurements,
+    confirm_production,
+    confirm_review,
+    confirm_supplier,
+    form_values,
+)
+
 from custom_components.electricity_pro.const import DOMAIN
 from custom_components.electricity_pro.coordinator import ElectricityProCoordinator
 from custom_components.electricity_pro.eltariff_imports import EltariffImports
 from custom_components.electricity_pro.grid_selection import INITIAL_GRID_TARIFF
-from tests.flow_helpers import (
-    confirm_measurements,
-    confirm_market,
-    confirm_supplier,
-    confirm_production,
-    confirm_review,
-    form_values,
-    TIBBER_CONTRACT,
-)
 from tests.test_eltariff import NOW
 from tests.test_eltariff import preview, provider_data
 from tests.test_eltariff import component
@@ -33,7 +36,6 @@ from tests.test_eltariff_imports import (
     hass_storage as hass_storage,
     hass_config_dir as hass_config_dir,
 )
-from tests.flow_helpers import confirm_grid
 
 
 async def new_grid(hass, freezer, profile="custom"):
@@ -61,13 +63,13 @@ async def new_grid(hass, freezer, profile="custom"):
     )
     result = await confirm_market(manager, result)
     result = await confirm_supplier(manager, result, TIBBER_CONTRACT, manual_grid=False)
-    assert result["step_id"] == "grid_choice"
+    assert result["step_id"].startswith("grid_choice")
     return manager, result
 
 
 async def choose_api(manager, result, http_session, operator="goteborg"):
     data = serve(http_session, operator)
-    result = await manager.async_configure(result["flow_id"], {"choice": operator})
+    result = await choose_grid_action(manager, result, operator)
     assert result["step_id"] == "grid_tariff"
     result = await manager.async_configure(
         result["flow_id"], {"tariff_id": data["response"]["tariffs"][0]["id"]}
@@ -130,9 +132,7 @@ async def test_cancelled_installation_has_no_import_or_statistics_files(
     manager, result = await new_grid(hass, freezer)
     if stage != "choice":
         data = serve(http_session)
-        result = await manager.async_configure(
-            result["flow_id"], {"choice": "goteborg"}
-        )
+        result = await choose_grid_action(manager, result, "goteborg")
         if stage != "tariff":
             result = await manager.async_configure(
                 result["flow_id"], {"tariff_id": data["response"]["tariffs"][0]["id"]}
@@ -160,17 +160,17 @@ async def test_options_one_confirmation_replaces_manual_fees_and_preserves_booke
     result = await manager.async_configure(
         root["flow_id"], {"next_step_id": "grid_settings"}
     )
-    assert result["step_id"] == "grid_choice"
+    assert result["step_id"].startswith("grid_choice")
     result = await choose_api(manager, result, http_session)
     result = await manager.async_configure(result["flow_id"], {"decision": "use"})
-    assert result["step_id"] == "grid_choice"
+    assert result["step_id"].startswith("grid_choice")
     assert entry.runtime_data.grid_prices.selected.operator == "goteborg"
-    assert form_values(result)["transfer"] == "0.23 SEK/kWh"
+    assert result["description_placeholders"]["transfer"] == "0.23 SEK/kWh"
     assert entry.runtime_data._statistics_data()["local_costs"] == before
     assert (entry.data, entry.options) == settings
     revision = entry.runtime_data.grid_prices.revision
     serve(http_session)
-    result = await manager.async_configure(result["flow_id"], {"choice": "refresh"})
+    result = await choose_grid_action(manager, result, "refresh")
     tariff_id = entry.runtime_data.grid_prices.selected.tariff_id
     assert form_values(result)["tariff_id"] == tariff_id
     result = await manager.async_configure(result["flow_id"], {"tariff_id": tariff_id})
@@ -184,9 +184,9 @@ async def test_preview_error_can_retry_or_choose_manual_without_writes(
 ):
     manager, result = await new_grid(hass, freezer)
     http_session.get.side_effect = TimeoutError()
-    result = await manager.async_configure(result["flow_id"], {"choice": "goteborg"})
+    result = await choose_grid_action(manager, result, "goteborg")
     assert result["errors"] == {"base": "eltariff_cannot_connect"}
-    result = await manager.async_configure(result["flow_id"], {"choice": "manual"})
+    result = await choose_grid_action(manager, result, "manual")
     assert result["step_id"] == "grid"
     manager.async_abort(result["flow_id"])
     assert not list(Path(hass.config.path(".storage")).glob("electricity_pro.*"))
@@ -340,7 +340,7 @@ async def test_unsupported_tariff_is_visible_and_can_switch_to_manual(
     data = provider_data()
     component(data)["unit"] = "kW"
     http_session.get.side_effect = [response(data["info"]), response(data["response"])]
-    result = await manager.async_configure(result["flow_id"], {"choice": "goteborg"})
+    result = await choose_grid_action(manager, result, "goteborg")
     result = await manager.async_configure(
         result["flow_id"], {"tariff_id": data["response"]["tariffs"][0]["id"]}
     )
@@ -369,13 +369,13 @@ async def test_failed_initial_setup_can_be_replaced_in_options(
         result["flow_id"], {"next_step_id": "grid_settings"}
     )
     if replacement == "manual":
-        result = await manager.async_configure(result["flow_id"], {"choice": "manual"})
+        result = await choose_grid_action(manager, result, "manual")
         result = await confirm_grid(
             manager, result, {"grid_fee_per_kwh": 0.1, "energy_tax_per_kwh": 0.2}
         )
     else:
         serve(http_session)
-        result = await manager.async_configure(result["flow_id"], {"choice": "refresh"})
+        result = await choose_grid_action(manager, result, "refresh")
         tariff_id = form_values(result)["tariff_id"]
         result = await manager.async_configure(
             result["flow_id"], {"tariff_id": tariff_id}
@@ -403,7 +403,7 @@ async def test_options_activation_failure_retains_current_prices_and_retries_onc
     result = await manager.async_configure(
         root["flow_id"], {"next_step_id": "grid_settings"}
     )
-    result = await manager.async_configure(result["flow_id"], {"choice": "change"})
+    result = await choose_grid_action(manager, result, "change")
     serve(http_session, "halmstad")
     result = await manager.async_configure(result["flow_id"], {"operator": "halmstad"})
     tariff_id = provider_data("halmstad")["response"]["tariffs"][0]["id"]
@@ -438,7 +438,7 @@ async def test_current_api_opens_editable_manual_draft_without_changing_source(
     result = await manager.async_configure(
         root["flow_id"], {"next_step_id": "grid_settings"}
     )
-    result = await manager.async_configure(result["flow_id"], {"choice": "manual"})
+    result = await choose_grid_action(manager, result, "manual")
     assert result["step_id"] == "grid"
     assert form_values(result)["fixed_grid_fee_monthly"] == 310
     assert entry.runtime_data.grid_prices.selected is not None
@@ -459,10 +459,10 @@ async def test_options_cannot_replace_a_draft_while_startup_is_committing(
         result["flow_id"], {"next_step_id": "grid_settings"}
     )
     if method == "manual":
-        result = await manager.async_configure(result["flow_id"], {"choice": "manual"})
+        result = await choose_grid_action(manager, result, "manual")
     else:
         serve(http_session)
-        result = await manager.async_configure(result["flow_id"], {"choice": "refresh"})
+        result = await choose_grid_action(manager, result, "refresh")
         result = await manager.async_configure(
             result["flow_id"], {"tariff_id": form_values(result)["tariff_id"]}
         )
@@ -524,5 +524,5 @@ async def test_back_from_api_review_never_confirms_or_activates(
     change.assert_not_called()
     save.assert_not_called()
     result = await manager.async_configure(result["flow_id"], {NAVIGATION: "back"})
-    assert result["step_id"] == "grid_choice"
+    assert result["step_id"].startswith("grid_choice")
     manager.async_abort(result["flow_id"])

@@ -13,6 +13,8 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import selector
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
+from tests.flow_helpers import choose_grid_action, form_values
+
 from custom_components.electricity_pro.config_flow import (
     ElectricityProConfigFlow,
     ElectricityProOptionsFlow,
@@ -23,7 +25,6 @@ from custom_components.electricity_pro.flow_navigation import (
     NAVIGATION,
     NavigationSchema,
 )
-from tests.flow_helpers import form_values
 
 COMMON_STEPS = (
     "measurements",
@@ -164,7 +165,7 @@ async def test_options_back_traverses_immediate_parents_and_preserves_settings(h
     grid = await manager.async_configure(
         root["flow_id"], {"next_step_id": "grid_settings"}
     )
-    advanced = await manager.async_configure(grid["flow_id"], {"choice": "advanced"})
+    advanced = await choose_grid_action(manager, grid, "advanced")
     demand = await manager.async_configure(
         advanced["flow_id"], {"next_step_id": "demand_settings"}
     )
@@ -175,8 +176,8 @@ async def test_options_back_traverses_immediate_parents_and_preserves_settings(h
         for expected, payload in (
             ("demand_settings", {NAVIGATION: "back", "confirm": True}),
             ("grid_advanced", {"next_step_id": BACK_STEP}),
-            ("grid_choice", {"next_step_id": BACK_STEP}),
-            ("menu", {NAVIGATION: "back"}),
+            ("grid_choice_manual", {"next_step_id": BACK_STEP}),
+            ("menu", {"next_step_id": BACK_STEP}),
         ):
             leaf = await manager.async_configure(leaf["flow_id"], payload)
             assert leaf["step_id"] == expected
@@ -222,8 +223,10 @@ def test_every_back_control_has_nonempty_translations(filename):
         ("options", (*COMMON_STEPS, *OPTIONS_STEPS)),
     ):
         for name in names:
-            if flow == "config" and name == "fixed_export_price":
-                continue  # Export price editing is only offered in options.
+            if (flow == "config" and name == "fixed_export_price") or (
+                flow == "options" and name == "grid_choice"
+            ):
+                continue  # Options-only export editor; Grid options use native menu rows.
             step = resource[flow]["step"][name]
             assert step["data"][NAVIGATION].strip()
         for step in ("grid_advanced", "demand_settings") if flow == "options" else ():

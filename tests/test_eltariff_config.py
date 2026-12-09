@@ -173,8 +173,8 @@ async def test_preview_return_and_cancellation_never_save_or_reload(
                 result["flow_id"],
                 {"fixed_amount": "0 SEK", "transfer_status": "missing"},
             )
-            assert result["type"] is FlowResultType.FORM
-            assert result["step_id"] == "grid_choice"
+            assert result["type"] is FlowResultType.MENU
+            assert result["step_id"].startswith("grid_choice")
             assert http_session.get.call_count == 2
             manager.async_abort(result["flow_id"])
             reload.assert_not_called()

@@ -83,6 +83,7 @@ from .hourly_import_config import HourlyImportFlow
 from .demand_tariff_config import DemandTariffFlow
 from .eltariff_config import EltariffFlow
 from .grid_selection import GridSelectionFlow, INITIAL_GRID_TARIFF, initial_terms
+from .grid_menu import GridMenuFlow
 from .eltariff_prices import ImportedTerms
 from .eltariff_imports import EltariffImports
 from .hourly_import_storage import HourlyImportCollection
@@ -759,7 +760,7 @@ class ElectricityProOptionsFlow(
     MeasurementFlow,
     MarketPriceFlow,
     SupplierFlow,
-    GridSelectionFlow,
+    GridMenuFlow,
     ProductionFlow,
     InsightFlow,
     HourlyImportFlow,

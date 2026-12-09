@@ -13,9 +13,10 @@ from homeassistant.core import CoreState
 from homeassistant.util import dt as dt_util
 from homeassistant.util.file import WriteError
 
+from tests.flow_helpers import choose_grid_action, confirm_grid, form_values
+
 from custom_components.electricity_pro.grid_config import GRID_KEYS
 from custom_components.electricity_pro.eltariff import EltariffError
-from tests.flow_helpers import confirm_grid, form_values
 from tests.test_eltariff_activation import (
     setup,
     meter,
@@ -35,7 +36,7 @@ async def active_draft(hass, setup_electricity_pro, freezer):
     result = await manager.async_configure(
         result["flow_id"], {"next_step_id": "grid_settings"}
     )
-    result = await manager.async_configure(result["flow_id"], {"choice": "manual"})
+    result = await choose_grid_action(manager, result, "manual")
     assert result["step_id"] == "grid"
     return entry, manager, result
 
@@ -349,10 +350,10 @@ async def test_back_from_manual_editor_keeps_api_and_discards_unsaved_branch(
             editor["flow_id"],
             {NAVIGATION: "back", "grid_fee_per_kwh": "bad", "confirm": True},
         )
-    assert choice["step_id"] == "grid_choice"
+    assert choice["step_id"].startswith("grid_choice")
     assert (entry.data, entry.options, runtime.grid_prices) == before
     change.assert_not_called()
     save.assert_not_called()
-    editor = await manager.async_configure(choice["flow_id"], {"choice": "manual"})
+    editor = await choose_grid_action(manager, choice, "manual")
     assert form_values(editor)["grid_fee_per_kwh"] != "bad"
     manager.async_abort(editor["flow_id"])
