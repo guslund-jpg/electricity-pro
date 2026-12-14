@@ -206,6 +206,23 @@ resources load:
 A missing package/resource produces a custom-element error. Standard is available
 with built-in cards while you set up the optional packages.
 
+### ApexCharts Card v2 and v3
+
+The unreleased Enhanced and Enhanced Clean examples were locally rendered with
+ApexCharts Card **2.2.3** and **3.0.0**, in both languages and narrow browser views.
+Their monthly charts keep the classic layout and filtered legend, without the
+extra series states introduced by v3. Time charts use an explicit local date/time
+format to retain ApexCharts' own tooltip in both versions; the raw six-hour power
+chart includes seconds. Current Power remains above both power charts.
+
+Copy these YAML changes separately before upgrading the frontend card; a card
+upgrade does not update saved dashboards. Retain your entity IDs and scales, then
+reload the browser with its cache cleared. Standard has no ApexCharts dependency.
+The examples keep `EVAL:` callbacks for v2 compatibility; v3 accepts them with a
+deprecation warning. These local checks use synthetic HA data, not a live
+HA/frontend or physical touch-device test.
+[Upstream migration guide](https://romrider.github.io/apexcharts-card/stable/v3/migration/)
+
 ### Enhanced dashboard installation
 
 After installing those resources, follow [Quick installation](#quick-installation)

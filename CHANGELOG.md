@@ -6,6 +6,10 @@
 
 ### Fixed
 
+- Keep the filtered monthly-cost legend and native time-chart tooltips in
+  English/Swedish Enhanced and Enhanced Clean with ApexCharts Card v2 and v3.
+  Preserve current-power headers, forecast gaps, stacking and monetary tooltips.
+
 - Open editable manual grid charges directly from an active API tariff. Keep
   that tariff while editing or cancelling, and apply the reviewed manual values
   only after a successful save, preserving booked costs and price history. (#165)

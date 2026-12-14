@@ -224,6 +224,9 @@ views:
                 enabled: false
               redrawOnParentResize: true
               redrawOnWindowResize: true
+            tooltip:
+              x:
+                format: "dd MMM yyyy HH:mm"
           series:
             - entity: sensor.electricity_pro_current_market_price
               name: Spot price
@@ -394,6 +397,10 @@ views:
           yaxis:
             - min: ~0
               decimals: 2
+          apex_config:
+            tooltip:
+              x:
+                format: "dd MMM yyyy HH:mm"
           series:
             - entity: sensor.electricity_pro_current_market_price
               name: Current spot price
@@ -790,6 +797,7 @@ views:
           type: vertical-stack
           cards:
             - type: custom:apexcharts-card
+              layout: classic
               graph_span: 365d
               span:
                 end: month
@@ -797,6 +805,8 @@ views:
               header:
                 show: true
                 title: Variable cost by month
+                show_states: false
+                colorize_states: false
               all_series_config:
                 type: column
                 float_precision: 2
@@ -1234,6 +1244,10 @@ views:
         yaxis:
           - min: 0
             decimals: 0
+        apex_config:
+          tooltip:
+            x:
+              format: "dd MMM yyyy HH:mm"
         series:
           - entity: sensor.electricity_pro_current_power
             name: Current power
@@ -1265,6 +1279,10 @@ views:
           yaxis:
             - min: 0
               decimals: 0
+          apex_config:
+            tooltip:
+              x:
+                format: "dd MMM yyyy HH:mm:ss"
           series:
             - entity: sensor.electricity_pro_current_power
               name: Current power
