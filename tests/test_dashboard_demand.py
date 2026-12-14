@@ -14,12 +14,13 @@ ROOT = Path(__file__).parents[1] / "examples/dashboards"
 STATUS = "sensor.electricity_pro_demand_charge_status"
 AMOUNT = "sensor.electricity_pro_demand_charge_estimate_this_month"
 BASELINES = {
-    # Existing cards at d96e9ed; the separate demand group is the only YAML addition.
-    "electricity-pro-enhanced.yaml": "1531eb3d33b85bf56fbec1649f30a60bfec7998380e6a3aadc7a40fb10f7be3f",
-    "electricity-pro-enhanced-clean-sv.yaml": "442fa48472d7297ec95079e05321b7a864facc35988f797c01b83969213d69b4",
+    # Reviewed non-demand cards, including v2/v3 chart presentation.
+    # Standard retains the original d96e9ed baseline.
+    "electricity-pro-enhanced.yaml": "571f5dca7d79784b64f66b327246e447ac94f06422517d4ed69369735a39fa66",
+    "electricity-pro-enhanced-clean-sv.yaml": "bc5f6a70062e5f1525ef688b7e537f6ad287e113ede8bd410d0d1a4d9bed6d79",
     "electricity-pro.yaml": "2d8ee46114dbe67cf93a82fdfde7f9ac2518628a0659ee05500966d10f62c119",
-    "electricity-pro-enhanced-clean.yaml": "462ea43696ef1a7f644df0c9a753b5ee899baba49f04f630f7ba172a4c375432",
-    "electricity-pro-enhanced-sv.yaml": "556d8f88c1bd9ab5f8124f8022eb28b4b5075acebb67e87d5d4497496311c569",
+    "electricity-pro-enhanced-clean.yaml": "1104962652514587dbe9a613179ba584c6be639bc3f11aee2ffe60d5bd1e3c4c",
+    "electricity-pro-enhanced-sv.yaml": "23e2b2715b79ea23565fe60f0d7b7d29fafae0ae0c89c617eb4ce705a00a635f",
     "electricity-pro-sv.yaml": "ec1095b82be22f1f112ebb7737a4e5c50da4ceda9ca7fdaa462a093088e79cb6",
 }
 
