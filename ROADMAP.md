@@ -66,6 +66,11 @@ Make the current experience easier to understand, maintain and trust:
   passed live upgrade, reload and restart checks, preserving settings, compared
   history and minute publication.
   [Live verification](docs/validation/v1.8.2.md#published-v182-live-verification)
+- **Keep optional charts dependable.** Enhanced and Enhanced Clean in both
+  languages now have live-verified monthly legends and tooltips on the retained
+  ApexCharts Card 2.5.1. Recheck on the actual HA frontend before adopting v3;
+  its compatibility evidence is currently local rendering.
+  [Dashboard verification and limits](docs/validation/dashboard-compatibility.md)
 - **Keep grid setup simple.** Retain the shared operator → tariff → review →
   confirm journey for Göteborg, Halmstad and Falu, alongside editable manual
   charges. Continue bounded user testing and maintenance of this existing support;

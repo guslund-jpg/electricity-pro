@@ -56,6 +56,9 @@ identifies released functionality. See the [roadmap](../ROADMAP.md) for directio
 - [Unreleased grid-tariff live verification](validation/grid-tariff-live.md):
   shared Göteborg tariff selection, English/Swedish dialogs, reload/restart and
   retained accounting/history; broader live coverage and optional invoice checks remain.
+- [Enhanced dashboard compatibility](validation/dashboard-compatibility.md):
+  monthly legends and tooltips live-verified in both languages on the retained
+  ApexCharts Card 2.5.1; v3 has separate local rendering evidence.
 - [English/Swedish wording and guided-flow review](validation/translation-review-sv.md)
   and its [remaining frontend coverage](validation/translation-review-sv.md#efter-avvecklingen-av-äldre-installationsflöden--28-november-2026).
 - [Energy-flow test plan](validation/energy-flow-test-plan.md); real export and
