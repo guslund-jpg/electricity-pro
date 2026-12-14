@@ -67,9 +67,10 @@ Make the current experience easier to understand, maintain and trust:
   history and minute publication.
   [Live verification](docs/validation/v1.8.2.md#published-v182-live-verification)
 - **Keep optional charts dependable.** Enhanced and Enhanced Clean in both
-  languages now have live-verified monthly legends and tooltips on the retained
-  ApexCharts Card 2.5.1. Recheck on the actual HA frontend before adopting v3;
-  its compatibility evidence is currently local rendering.
+  languages passed live monthly stacking, legend and tooltip checks on ApexCharts
+  Card 2.5.1 and after upgrading to 3.0.0. The v3 review also covered narrow views.
+  Retain v2/v3 compatibility and repeat bounded frontend checks as dependencies
+  change; physical touch-device and synthetic edge-case limits remain explicit.
   [Dashboard verification and limits](docs/validation/dashboard-compatibility.md)
 - **Keep grid setup simple.** Retain the shared operator → tariff → review →
   confirm journey for Göteborg, Halmstad and Falu, alongside editable manual
