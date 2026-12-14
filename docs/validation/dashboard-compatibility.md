@@ -27,6 +27,31 @@ No unexpected error cards were seen. No integration reload, Core restart,
 settings change, history repair or repricing was performed. Private before/after
 receipts and recovery configurations remain Git-ignored.
 
+## Live upgrade to ApexCharts Card v3.0.0
+
+**14 December 2026, 21:36–21:51 Europe/Stockholm (CET).** On the same Core
+2026.12.2 installation, protected copies of the old card bundle and all six
+saved dashboards/resource metadata preceded the Marketplace upgrade from
+**2.5.1 to 3.0.0**. The installed bundle matched the official release SHA256;
+its gzip copy matched the JavaScript. After a browser cache reload, Brave's
+console confirmed **APEXCHARTS-CARD v3.0.0**.
+
+The existing #572 configurations were retained. Actual logged-in Brave review
+covered Swedish/English Enhanced and Enhanced Clean:
+
+| Check | Live v3 result |
+| --- | --- |
+| Normal view, 20 charts | All rendered; 8 monthly and 16 time-chart tooltips passed. November components matched the 3741.55 SEK table total; December's separate rounding remained visible. Local dates/times, raw six-hour seconds, five-minute averages and both current-power headers were retained |
+| Monthly legends, 4/4 | Classic layout, no N/A state headers; four populated components shown, two absent components hidden. Hide/restore worked in normal and narrow views |
+| Narrow view, 400 CSS pixels | All four variants passed monthly/forecast tooltip checks (8 total) without clipping; both power charts rendered |
+| Preservation | All six saved dashboards, all 89 integration files, settings, entity registry/IDs, Mushroom and Core were unchanged. Bounded read-only Recorder fingerprints and the closed-November archive matched; no previously available integration entity became unavailable |
+
+Only the ApexCharts bundle and its resource URL changed. No integration reload,
+Core restart, repricing or history repair was performed. Recovery files and
+before/after receipts remain private and Git-ignored. No unexpected JavaScript
+errors or error cards were seen. The known `EVAL:` deprecation warning remains:
+these callbacks still work and are retained for v2/v3 compatibility.
+
 ## Separate local evidence and remaining limits
 
 Before merge, #572 rendered the actual edited YAML against the real **2.2.3** and
@@ -35,15 +60,18 @@ renderings and **72/72** desktop/narrow-view tooltip checks passed. Separate loc
 checks covered rounding, local interval times, forecast gaps/the 60-hour horizon,
 and v3 legend hide/show with source updates.
 
-The live run above establishes behaviour on **2.5.1**, not a live v3 upgrade or
-physical touch-device verification. Its monthly data had four nonzero components
-and two absent components; known-zero and legend hide/show/update edge cases
+The two live runs establish behaviour on **2.5.1 and 3.0.0**, with four nonzero
+monthly components and two absent components. Physical touch devices were not
+tested; narrow power charts were checked visually and their tooltips in normal
+view. The live forecast had no internal gaps; its empty tail remained intact.
+Known-zero, internal-gap and legend hide/show during source-update edge cases
 retain local evidence only. A post-hide stack overlap reproduced on **2.2.3**
 with both old and new YAML remains a pre-existing library limitation, not a fix
-claimed by #572.
+claimed by #572. History comparisons are bounded fingerprints, not a byte-for-byte
+comparison of a running database.
 
-Before adopting v3, retain recovery copies, apply the YAML separately from the
-card upgrade, reload the browser cache and repeat the bounded live chart review.
+For subsequent upgrades, retain recovery copies, apply YAML changes separately
+from card upgrades, reload the browser cache and repeat the bounded chart review.
 See [dashboard upgrade guidance](../../examples/dashboards/README.md#apexcharts-card-v2-and-v3).
 Beta remains on hold and broader tariff work remains
 [paused](../../ROADMAP.md#paused--awaiting-a-clearer-basis).

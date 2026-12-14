@@ -57,8 +57,8 @@ identifies released functionality. See the [roadmap](../ROADMAP.md) for directio
   shared Göteborg tariff selection, English/Swedish dialogs, reload/restart and
   retained accounting/history; broader live coverage and optional invoice checks remain.
 - [Enhanced dashboard compatibility](validation/dashboard-compatibility.md):
-  monthly legends and tooltips live-verified in both languages on the retained
-  ApexCharts Card 2.5.1; v3 has separate local rendering evidence.
+  both languages live-verified on ApexCharts Card 2.5.1 and after upgrading to
+  3.0.0, with normal/narrow-view results and remaining limits.
 - [English/Swedish wording and guided-flow review](validation/translation-review-sv.md)
   and its [remaining frontend coverage](validation/translation-review-sv.md#efter-avvecklingen-av-äldre-installationsflöden--28-november-2026).
 - [Energy-flow test plan](validation/energy-flow-test-plan.md); real export and
