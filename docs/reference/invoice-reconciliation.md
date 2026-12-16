@@ -1,5 +1,13 @@
 # Read-only grid invoice action
 
+**Parked before release, 16 December 2026.** This is historical documentation
+for the unreleased implementation; the action and its helpers are no longer
+shipped on `main`. The complete code, tests and documentation are preserved on
+[the reference branch](https://github.com/guslund-jpg/electricity-pro/tree/codex/parked-eltariff-invoice-20261216).
+The examples below require that archived implementation. No invoice results
+were booked or stored by the action. Existing accounting and history are retained.
+See the [feature scope decision](../development/feature-scope-after-v1.8.2.md).
+
 `electricity_pro.reconcile_grid_invoice` returns a comparison of explicitly
 declared invoice rows against saved import hours and active grid-price periods.
 It runs only on request, creates no entities and neither books differences nor

@@ -1,5 +1,11 @@
 # Unreleased grid-tariff live verification
 
+**Scope update, 16 December 2026:** unreleased invoice reconciliation is parked;
+API setup is agreed for parking in a separate change. The records below retain
+their original builds, outcomes and limitations. See the
+[feature scope decision](../development/feature-scope-after-v1.8.2.md).
+No test-instance change is part of this scope update.
+
 **Live runs: 5 and 7 December 2026, Europe/Stockholm (CET). Updated 7 December.**
 These are merged development changes after published v1.8.2, not a new release.
 The manifest still says **1.8.2** and the test instance retained **HA Core

@@ -31,8 +31,6 @@ export compensation remain experimental; see each guide's coverage limits.
 Look up a specific question in the [sensor catalogue](reference/sensors.md),
 [source contract](reference/source-contract.md) or
 [forecast retrieval reference](reference/forecast-retrieval.md).
-The [read-only invoice action](reference/invoice-reconciliation.md) compares
-explicitly declared grid invoice rows with saved measurements and active prices.
 
 ## Development and decisions
 
@@ -40,8 +38,8 @@ explicitly declared grid invoice rows with saved measurements and active prices.
   [synthetic test system](../examples/testing/README.md).
 - [Architecture](development/architecture.md) and
   [architecture decisions](adr/README.md).
-- [Read-only invoice reconciliation](development/invoice-reconciliation.md):
-  net/VAT periods, explicit candidate rounding and comparison limits.
+- [Feature scope after v1.8.2](development/feature-scope-after-v1.8.2.md):
+  retained features, parked work and the reference branch.
 - [Product vision](development/vision.md), [design principles](development/design-principles.md)
   and the [proposal template](development/design-proposal-template.md).
 
@@ -55,7 +53,7 @@ identifies released functionality. See the [roadmap](../ROADMAP.md) for directio
 
 - [Unreleased grid-tariff live verification](validation/grid-tariff-live.md):
   shared Göteborg tariff selection, English/Swedish dialogs, reload/restart and
-  retained accounting/history; broader live coverage and optional invoice checks remain.
+  retained accounting/history; historical results retain their original scope.
 - [Enhanced dashboard compatibility](validation/dashboard-compatibility.md):
   both languages live-verified on ApexCharts Card 2.5.1 and after upgrading to
   3.0.0, with normal/narrow-view results and remaining limits.
@@ -68,6 +66,8 @@ identifies released functionality. See the [roadmap](../ROADMAP.md) for directio
 
 ### Historical evidence
 
+- Parked invoice reconciliation: [action reference](reference/invoice-reconciliation.md)
+  and [comparison contract](development/invoice-reconciliation.md).
 - [v1.8.2 release-package verification](validation/v1.8.2.md)
 - [v1.8.1 package verification and stable publication](validation/v1.8.1.md)
 - [Recorder publication: live comparison and limits](validation/recorder-publication.md)
