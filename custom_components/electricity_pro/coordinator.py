@@ -70,7 +70,6 @@ from .export_tracker import ExportTracker
 from .history_storage import stored_list, stored_record
 from .hourly_import_storage import HourlyImportCollection
 from .demand_publication import DemandEstimatePublication
-from .invoice_action import invoice_action_response
 from .flow_sources import CHANNELS
 from .flow_compatibility import PowerInput
 from .grid_prices import GridPrices
@@ -485,21 +484,6 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
         data = dict(self._entry.data)
         data.pop(INITIAL_GRID_TARIFF)
         self.hass.config_entries.async_update_entry(self._entry, data=data)
-
-    def reconcile_grid_invoice_response(self, request: object) -> dict[str, Any]:
-        """Capture acknowledged inputs in one loop turn without triggering I/O."""
-        if self._pending_grid_prices is not None:
-            raise ActionValidationError(
-                "A grid price change is in progress; retry after it completes",
-                translation_key="invoice_prices_changing",
-            )
-        return invoice_action_response(
-            request,
-            snapshot=self.hourly_import.committed,
-            prices=self.grid_prices,
-            as_of=dt_util.utcnow(),
-            collection_paused=self.hourly_import.paused,
-        )
 
     def _grid_checkpoint_current(self, data: dict[str, Any]) -> bool:
         expected = self._pending_grid_prices or self.grid_prices

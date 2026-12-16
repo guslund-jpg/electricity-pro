@@ -31,10 +31,19 @@ ERROR_KEYS = {
     "energy_reading_required_to_reset",
     "flow_source_mismatch",
     "flow_energy_reading_required",
-    "invoice_request_invalid",
-    "invoice_source_invalid",
-    "invoice_prices_changing",
 }
+
+
+async def test_retained_actions_register_without_parked_invoice_action(hass):
+    from custom_components.electricity_pro import async_setup
+
+    assert await async_setup(hass, {})
+    assert set(hass.services.async_services()[DOMAIN]) == {
+        "get_market_price_forecast",
+        "reset_monthly_energy",
+        "confirm_meter_reset",
+        "confirm_flow_meter_reset",
+    }
 
 
 def messages(filename):

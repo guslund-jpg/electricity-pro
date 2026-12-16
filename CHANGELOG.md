@@ -25,6 +25,10 @@
 
 ### Changed
 
+- Park unreleased invoice reconciliation on a reference branch. Remove its
+  response-only HA action and comparison helpers; retain historical documentation,
+  hourly import, demand estimates, accounting and stored history. (#165)
+
 - Show Configure → Grid as a clickable English/Swedish menu with a compact
   charge summary, explicit missing/expired states and Back last. Keep tariff
   review/confirmation, manual save-only switching and accounting unchanged.
@@ -53,21 +57,6 @@
   settings in English/Swedish. Use supported API fees without transcribing
   amounts; preserve manual choices, saved history and confirmed price boundaries.
   Initialize new-install prices once before accounting starts. (#165)
-
-- Add a response-only HA action for read-only grid invoice reconciliation,
-  with saved-source discovery, explicit VAT/rounding input and gap-aware JSON
-  results. Preserve accounts, history and write cadence; include English/Swedish
-  labels and validation errors. (#165)
-
-- Prepare read-only net invoice rows from committed import hours, active
-  Eltariff price periods and explicit VAT evidence. Report measurement/price
-  gaps and ambiguous within-hour changes without inventing consumption or
-  changing bookkeeping, history or runtime publication. (#165)
-
-- Add a pure, read-only invoice comparison helper with explicit net-line
-  rounding, VAT grouping, billing periods and visible differences. Preserve
-  unknown inputs, exact source amounts and existing bookkeeping/history;
-  no automatic HA integration or operator-policy certification. (#165)
 
 - Add separately confirmed activation of saved Eltariff grid prices in English
   and Swedish, with explicit return to manual charges. Preserve booked costs,

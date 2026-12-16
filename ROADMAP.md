@@ -72,14 +72,13 @@ Make the current experience easier to understand, maintain and trust:
   Retain v2/v3 compatibility and repeat bounded frontend checks as dependencies
   change; physical touch-device and synthetic edge-case limits remain explicit.
   [Dashboard verification and limits](docs/validation/dashboard-compatibility.md)
-- **Keep grid setup simple.** Retain the shared operator → tariff → review →
-  confirm journey for Göteborg, Halmstad and Falu, alongside editable manual
-  charges. Continue bounded user testing and maintenance of this existing support;
-  browser review of manual editing in both languages remains open. Supported base
-  charges need no hourly collection or invoice input. Broader tariff work is
-  [paused](#paused--awaiting-a-clearer-basis); release preparation is separate.
-  [Evidence and remaining limits](docs/validation/grid-tariff-live.md#pr-561-shared-setup-live-verification),
-  [manual editing checks](docs/validation/grid-tariff-live.md#pr-563-direct-manual-editing-live-verification),
+- **Keep grid setup simple.** Make manual charges the primary journey. API setup
+  is agreed for parking in a separate PR, with a controlled transition preserving
+  existing price periods and accounting. Unreleased invoice reconciliation is
+  parked on the reference branch. This is a scope decision, not a new release or
+  a change to the live installation.
+  [Feature scope and remaining boundary](docs/development/feature-scope-after-v1.8.2.md),
+  [historical verification](docs/validation/grid-tariff-live.md),
   [tariff follow-up #165](https://github.com/guslund-jpg/electricity-pro/issues/165)
 - **Make optional demand estimates understandable.** Unreleased `main` has a
   separate monthly view in all six dashboards, now live-verified. Continue bounded
@@ -137,14 +136,19 @@ balance. [Storage and whole-home planning #244](https://github.com/guslund-jpg/e
 ## Paused — awaiting a clearer basis
 
 - **Broader assisted tariff setup:** pause additional operators and tariff models.
-  Preserve today's supported API/manual setup and shared normalization. Reassess
+  Retain manual setup while the existing API journey is prepared for parking. Reassess
   regulatory and API readiness after Ei's report, due **12 April 2027**; that is a
   proposal deadline, not a promise of final rules or a harmonized API. Prioritize
   **Mölndal Energi Nät** if a documented tariff API becomes available and passes
-  support review. Invoice-cent matching remains optional.
+  support review. API setup is now also agreed for parking in a separate change;
+  preserve saved accounting inputs during that transition.
   [Ei's project and timetable](https://ei.se/om-oss/projekt/pagaende/regeringsuppdrag-om-effektavgifter),
   [tariff follow-up #165](https://github.com/guslund-jpg/electricity-pro/issues/165),
   [tariff catalogue #175](https://github.com/guslund-jpg/electricity-pro/issues/175)
+- **Invoice reconciliation:** park the unreleased action and helpers on the
+  reference branch. Reconsider only with a concrete need; no invoice matching is
+  required to configure manual charges or use the existing demand estimate.
+  [Feature scope and preserved work](docs/development/feature-scope-after-v1.8.2.md)
 - **Broader demand-charge billing:** keep expansion and invoice replacement
   gated on clearer tariff rules and billing calendars. Unreleased `main` has
   hourly collection and a provisional demand estimate, shown separately in all
