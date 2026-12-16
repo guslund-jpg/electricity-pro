@@ -8,10 +8,13 @@ from itertools import pairwise
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from .eltariff_prices import ImportedTerms
-from .eltariff import OPERATORS, VERSIONS
+from .saved_grid_prices import ImportedTerms, SAVED_GRID_OPERATORS, SAVED_API_VERSIONS
 from .history_storage import stored_decimal, stored_record, stored_string
 from .household_cost import AccruedFixedFees, accrued_fixed_fees
+
+
+class GridPriceError(ValueError):
+    """A saved-price/manual transition could not be completed safely."""
 
 
 def _instant(value: object) -> datetime:
@@ -165,8 +168,8 @@ class GridPrices:
         at = at.astimezone(UTC)
         if terms is not None and (
             terms.timezone != self.timezone
-            or terms.operator not in OPERATORS
-            or terms.api_version not in VERSIONS
+            or terms.operator not in SAVED_GRID_OPERATORS
+            or terms.api_version not in SAVED_API_VERSIONS
             or terms.fetched_at > at
             or not terms.boundary(terms.valid_from)
             <= at
@@ -293,8 +296,8 @@ class GridPrices:
                 p.terms is not None
                 and (
                     p.terms.timezone != timezone
-                    or p.terms.operator not in OPERATORS
-                    or p.terms.api_version not in VERSIONS
+                    or p.terms.operator not in SAVED_GRID_OPERATORS
+                    or p.terms.api_version not in SAVED_API_VERSIONS
                     or p.terms.fetched_at > p.start
                     or not p.terms.boundary(p.terms.valid_from)
                     <= p.start

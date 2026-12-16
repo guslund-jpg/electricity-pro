@@ -2,7 +2,6 @@
 
 from copy import deepcopy
 from dataclasses import replace
-from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
@@ -12,16 +11,12 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 from custom_components.electricity_pro.const import DOMAIN
 from custom_components.electricity_pro.config_flow import ElectricityProOptionsFlow
 from custom_components.electricity_pro.flow_navigation import BACK_STEP, NAVIGATION
-from tests.test_eltariff_activation import (
+from tests.test_saved_grid_runtime import (
     setup,
     hass_storage as hass_storage,
     hass_config_dir as hass_config_dir,
 )
-from tests.test_grid_selection import (
-    choose_api,
-    http_session as http_session,
-)
-from tests.test_eltariff_config import serve
+from tests.test_grid_prices import tariff
 
 
 async def open_grid(hass, entry):
@@ -87,7 +82,11 @@ async def test_manual_empty_and_time_of_use_summaries_are_localized_without_writ
         text = await rendered(hass, language, menu)
         assert all(value in text for value in known)
         assert "SEK" not in text  # Manual fees must not invent a currency.
-        assert "grid_refresh" not in menu["menu_options"]
+        assert set(menu["menu_options"]) == {
+            "grid_manual",
+            "demand_settings",
+            BACK_STEP,
+        }
         root = await manager.async_configure(
             menu["flow_id"], {"next_step_id": BACK_STEP}
         )
@@ -99,11 +98,11 @@ async def test_manual_empty_and_time_of_use_summaries_are_localized_without_writ
 
 @pytest.mark.parametrize("language", ["sv", "en"])
 @pytest.mark.parametrize("expired", [False, True])
-async def test_api_summary_shows_rates_and_validity_and_keeps_saved_prices(
+async def test_saved_price_summary_shows_rates_and_validity_and_keeps_saved_prices(
     hass, setup_electricity_pro, freezer, language, expired
 ):
     entry = await setup(hass, setup_electricity_pro, freezer)
-    await entry.runtime_data.async_activate_eltariff(0)
+    await entry.runtime_data.async_change_grid_prices(tariff())
     before = deepcopy(
         (dict(entry.data), dict(entry.options), entry.runtime_data.grid_prices)
     )
@@ -114,6 +113,11 @@ async def test_api_summary_shows_rates_and_validity_and_keeps_saved_prices(
         assert menu["step_id"] == ("grid_choice_expired" if expired else "grid_choice")
         text = await rendered(hass, language, menu)
         assert "Göteborg Energi Nät" in text
+        assert set(menu["menu_options"]) == {
+            "grid_manual",
+            "demand_settings",
+            BACK_STEP,
+        }
         for value in (
             "620.00 SEK",
             "0.23 SEK/kWh",
@@ -130,91 +134,11 @@ async def test_api_summary_shows_rates_and_validity_and_keeps_saved_prices(
     manager.async_abort(menu["flow_id"])
 
 
-async def test_refresh_only_fetches_a_review_and_cancellation_does_not_activate(
-    hass, setup_electricity_pro, freezer, http_session
-):
-    entry = await setup(hass, setup_electricity_pro, freezer)
-    await entry.runtime_data.async_activate_eltariff(0)
-    prices = deepcopy(entry.runtime_data.grid_prices)
-    manager, menu = await open_grid(hass, entry)
-    serve(http_session)
-    with (
-        patch.object(entry.runtime_data, "async_change_grid_prices") as activate,
-        patch("homeassistant.helpers.storage.Store.async_save") as save,
-    ):
-        review = await manager.async_configure(
-            menu["flow_id"], {"next_step_id": "grid_refresh"}
-        )
-        assert review["step_id"] == "grid_tariff"
-        menu = await manager.async_configure(review["flow_id"], {NAVIGATION: "back"})
-        assert menu["step_id"] == "grid_choice"
-    assert entry.runtime_data.grid_prices == prices
-    activate.assert_not_called()
-    save.assert_not_called()
-    manager.async_abort(menu["flow_id"])
-
-
-async def test_failed_fetch_has_localized_error_and_can_return_to_manual_without_writes(
-    hass, setup_electricity_pro, freezer, http_session
-):
-    entry = await setup(hass, setup_electricity_pro, freezer)
-    await entry.runtime_data.async_activate_eltariff(0)
-    before = deepcopy(
-        (dict(entry.data), dict(entry.options), entry.runtime_data.grid_prices)
-    )
-    manager, menu = await open_grid(hass, entry)
-    http_session.get.side_effect = TimeoutError()
-    with patch("homeassistant.helpers.storage.Store.async_save") as save:
-        error = await manager.async_configure(
-            menu["flow_id"], {"next_step_id": "grid_refresh"}
-        )
-        assert error["step_id"] == "grid_menu_error"
-        assert error["errors"] == {"base": "eltariff_cannot_connect"}
-        for language in ("sv", "en"):
-            labels = await async_get_translations(hass, language, "options", {DOMAIN})
-            assert labels[f"component.{DOMAIN}.options.step.grid_menu_error.title"]
-            assert labels[f"component.{DOMAIN}.options.error.eltariff_cannot_connect"]
-        menu = await manager.async_configure(error["flow_id"], {NAVIGATION: "back"})
-        error = await manager.async_configure(
-            menu["flow_id"], {"next_step_id": "grid_refresh"}
-        )
-        menu = await manager.async_configure(error["flow_id"], {})
-        editor = await manager.async_configure(
-            menu["flow_id"], {"next_step_id": "grid_manual"}
-        )
-        assert editor["step_id"] == "grid"
-    assert (entry.data, entry.options, entry.runtime_data.grid_prices) == before
-    save.assert_not_called()
-    manager.async_abort(editor["flow_id"])
-
-
-async def test_confirmed_api_choice_returns_to_current_menu_and_back_goes_to_root(
-    hass, setup_electricity_pro, freezer, http_session
-):
-    entry = await setup(hass, setup_electricity_pro, freezer)
-    freezer.tick(timedelta(minutes=1))
-    manager, menu = await open_grid(hass, entry)
-    assert menu["step_id"] == "grid_choice_manual"
-    review = await choose_api(manager, menu, http_session)
-    menu = await manager.async_configure(review["flow_id"], {"decision": "use"})
-    assert menu["type"] == "menu" and menu["step_id"] == "grid_choice"
-    assert entry.runtime_data.grid_prices.selected is not None
-    revision = entry.runtime_data.grid_prices.revision
-    root = await manager.async_configure(menu["flow_id"], {"next_step_id": BACK_STEP})
-    assert root["step_id"] == "menu"  # Never back to the superseded manual summary.
-    assert entry.runtime_data.grid_prices.revision == revision
-    manager.async_abort(root["flow_id"])
-
-
-async def test_operator_names_are_literal_markdown_and_stale_refresh_is_harmless(
+async def test_saved_tariff_names_remain_literal_markdown(
     hass, setup_electricity_pro, freezer
 ):
     entry = await setup(hass, setup_electricity_pro, freezer)
-    await entry.runtime_data.async_activate_eltariff(0)
-    terms = replace(
-        entry.runtime_data.grid_prices.selected,
-        name="[not a link](https://example.test)\n**literal**",
-    )
+    terms = replace(tariff(), name="[not a link](https://example.test)\n**literal**")
     with patch.object(
         ElectricityProOptionsFlow, "_grid_active_terms", return_value=terms
     ):
@@ -223,14 +147,4 @@ async def test_operator_names_are_literal_markdown_and_stale_refresh_is_harmless
         r"\[not a link\]\(https://example.test\)"
     )
     assert "\n" not in menu["description_placeholders"]["tariff"]
-    # Another confirmed flow may have changed the source since a menu was shown.
-    with patch.object(
-        ElectricityProOptionsFlow,
-        "_grid_active_terms",
-        return_value=None,
-    ):
-        menu = await manager.async_configure(
-            menu["flow_id"], {"next_step_id": "grid_refresh"}
-        )
-        assert menu["step_id"] == "grid_choice_manual"
     manager.async_abort(menu["flow_id"])

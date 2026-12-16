@@ -117,7 +117,8 @@ Paths are relative to `custom_components/electricity_pro/`.
 | `market_config.py` | Native Nord Pool entry, bidding-area and currency review before supplier configuration |
 | `supplier_config.py` | Shared supplier declarations, VAT/markup assistance, fixed fees and optional daily cost source |
 | `grid_config.py` | Grid amounts, high/low schedule, Workday source and draft validation |
-| `grid_selection.py` | Shared operator/tariff/review journey, explicit API confirmation and transient installation draft |
+| `grid_menu.py` | Manual charge summary, read-only saved development prices and optional demand controls |
+| `saved_grid_prices.py`, `saved_grid_tariff.py`, `grid_prices.py` | Detached saved-price decoding, confirmed-draft recovery and unchanged selection/accrual checkpoints; no API acquisition |
 | `production_config.py`, `insight_config.py` | Optional measured-flow declarations and fixed/adaptive usage preferences |
 | `review_config.py` | Read-only final setup draft and options overview with configured price-component coverage |
 | `source_adapters.py` | Guided discovery and provider-specific configuration assistance |
@@ -141,9 +142,6 @@ Paths are relative to `custom_components/electricity_pro/`.
 | `timing_score.py`, `base_load.py`, `adaptive_price.py` | Bounded historical calculations and comparable-price summaries |
 | `good_time.py` | Pure fixed/adaptive Good Time decisions and explanations, including forecast refinement |
 | `settings.py` | Shared saved-settings overlay: options override setup data without normalization |
-| `tariff_normalization.py` | Pure detached base-price facts and explicit support assessment using reviewed reference-role profiles; no company-specific calculation or I/O |
-| `eltariff.py`, `eltariff_api.py`, `eltariff_config.py` | Pure simple-price previews, bounded on-demand public HTTP reads and explicit Grid import confirmation; no price application |
-| `eltariff_prices.py`, `eltariff_imports.py` | Validated imported price evidence/period codecs and independent acknowledged atomic Store; no runtime pricing or Recorder publication |
 | `device.py` | Fresh shared device metadata with stable entry-scoped identifiers |
 | `forecast.py`, `forecast_insights.py` | Interval contracts, validation, delivery-date cache and scheduling calculations |
 | `forecast_results.py` | Immutable selected forecast results and pure composition of windows, trend and adaptive-price inputs |
@@ -171,21 +169,19 @@ Paths are relative to `custom_components/electricity_pro/`.
 
 ### Eltariff base-price normalization (#165)
 
-`tariff_normalization.py` detaches active component facts before assigning
-economic roles. API `type: fixed` describes a constant energy rate, not a fixed
-subscription fee; the [energy schema](https://github.com/RI-SE/Eltariff-API/blob/de96d3a213ea456eebf4cdab36f8c36397e0a5b4/specification/energy.schema.json)
-defines `reference` as a free calculation identifier, not a standard tax/transfer
-enum. A reviewed `RoleProfile` declares that meaning. Göteborg,
-Halmstad and Falu explicitly share `constant-main-tax-v1` (`main` → transfer,
-`tax` → tax), with no company-specific calculation branch or implicit default.
+API acquisition and normalization are parked with the unreleased configuration
+dialogs on the [reference branch](https://github.com/guslund-jpg/electricity-pro/tree/codex/parked-eltariff-invoice-20261216).
+Runtime retains only detached saved-price codecs, frozen accepted source
+identities and original grid-period calculation/validation. Existing checkpoints
+restore without consulting endpoints or role profiles. The independent evidence
+store is dormant: no reads, writes or deletion. A previously confirmed setup
+draft can complete its statistics checkpoint, preserving its original consent
+time, and is cleared only after acknowledgement.
 
-Support assessment accepts only the existing constant SEK/kWh and monthly/annual
-fixed-fee subset with explicit net/gross evidence. Unknown additive energy roles,
-contradictory units, schedules, external/spot prices and unknown cost functions
-cannot produce importable base prices. Expressions are never evaluated. Demand
-components remain separately counted/excluded. Canonical `ImportedTerms` and
-saved periods retain their existing formats and values; restoring them does not
-consult current role profiles. This adds no operators or tariff models.
+The Grid menu offers manual editing and separate measurement/demand controls.
+Valid saved development prices continue until explicit manual saving or expiry;
+expired prices remain missing. Price changes retain the transactional checkpoint
+and publication freeze. See the [scope decision](feature-scope-after-v1.8.2.md).
 
 ### Hourly import foundation (#165)
 
@@ -331,8 +327,8 @@ Before enabling persistence, test real Store acknowledgement, interrupted
 rotation at every stage, replay/conflict recovery, retention, source changes,
 Core restart/shutdown and actual write counts/bytes. Pure tests currently cover
 quarter arithmetic, missing boundaries, startup/restart, duplicates, counter
-dips, DST, month/year rollover and hour-checkpoint compatibility. Eltariff
-adapters, tariff expansion and configuration regrouping remain separate work.
+dips, DST, month/year rollover and hour-checkpoint compatibility. API tariff
+acquisition and broader tariff work remain parked.
 
 ## Lifecycle and persistence
 

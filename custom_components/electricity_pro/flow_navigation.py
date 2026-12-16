@@ -29,8 +29,6 @@ _DRAFT_PREFIXES = (
     "_tibber_",
     "_selected_tibber_",
     "_setup_tibber",
-    "_activation_",
-    "_eltariff_",
     "_opened_demand",
     "_shown_demand_scope",
     "_export_price_",

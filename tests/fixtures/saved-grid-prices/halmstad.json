@@ -1,0 +1,45 @@
+{
+  "operator": "halmstad",
+  "api_version": "0.3.2",
+  "tariff_id": "81c8733a-5f87-55e7-89fe-fdb7c92aaa51",
+  "product": "net.consume.apartment",
+  "timezone": "Europe/Stockholm",
+  "tariff_from": "2026-01-01",
+  "tariff_until": "2027-01-01",
+  "valid_from": "2026-01-01",
+  "valid_until": "2027-01-01",
+  "name": "Lägenhet",
+  "fetched_at": "2026-12-04T12:00:00+00:00",
+  "components": [
+    {
+      "role": "fixed",
+      "id": "5584e160-ae77-5089-90ae-3ebd29762779",
+      "valid_from": "2026-01-01",
+      "valid_until": "2027-01-01",
+      "net": "980",
+      "gross": "1225",
+      "unit": "P1Y",
+      "currency": "SEK"
+    },
+    {
+      "role": "tax",
+      "id": "f8a8b760-4f46-5d32-bad3-62ea7f95ed99",
+      "valid_from": "2026-01-01",
+      "valid_until": "2027-01-01",
+      "net": "0.36",
+      "gross": "0.45",
+      "unit": "kWh",
+      "currency": "SEK"
+    },
+    {
+      "role": "transfer",
+      "id": "ffbd4467-7645-514f-a51e-63489fd4c04d",
+      "valid_from": "2026-01-01",
+      "valid_until": "2027-01-01",
+      "net": "0.224",
+      "gross": "0.28",
+      "unit": "kWh",
+      "currency": "SEK"
+    }
+  ]
+}

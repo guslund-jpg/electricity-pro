@@ -16,19 +16,22 @@ from homeassistant.util.file import WriteError
 from tests.flow_helpers import choose_grid_action, confirm_grid, form_values
 
 from custom_components.electricity_pro.grid_config import GRID_KEYS
-from custom_components.electricity_pro.eltariff import EltariffError
-from tests.test_eltariff_activation import (
+from custom_components.electricity_pro.grid_prices import GridPriceError
+from custom_components.electricity_pro.saved_grid_prices import ImportedTerms
+from tests.test_saved_grid_runtime import (
     setup,
     meter,
     hass_storage as hass_storage,
     hass_config_dir as hass_config_dir,
 )
-from tests.test_grid_prices import local
+from tests.test_grid_prices import local, tariff
 
 
 async def active_draft(hass, setup_electricity_pro, freezer):
     entry = await setup(hass, setup_electricity_pro, freezer)
-    await entry.runtime_data.async_activate_eltariff(0)
+    await entry.runtime_data.async_change_grid_prices(
+        ImportedTerms.from_dict(tariff().as_dict())
+    )
     await meter(hass, freezer, local(15, 12) + timedelta(minutes=1), 101)
     await entry.runtime_data._async_save_statistics()
     manager = hass.config_entries.options
@@ -181,7 +184,7 @@ async def test_manual_write_failure_keeps_api_and_draft_then_retry_saves_once(
             manager, result, {"grid_fee_per_kwh": 0.7, "fixed_grid_fee_monthly": 930}
         )
     assert result["step_id"] == "grid"
-    assert result["errors"] == {"base": "eltariff_storage_failed"}
+    assert result["errors"] == {"base": "grid_prices_storage_failed"}
     assert form_values(result)["grid_fee_per_kwh"] == 0.7
     assert (entry.data, entry.options) == before
     assert runtime.grid_prices.as_dict() == prices
@@ -286,12 +289,12 @@ async def test_manual_schedule_prepares_its_workday_calendar_without_switching_e
                 with patch.object(hass, "state", CoreState.stopping):
                     release.set()
                     failed = await task
-                    assert failed["errors"] == {"base": "eltariff_storage_failed"}
+                    assert failed["errors"] == {"base": "grid_prices_storage_failed"}
             elif outcome == "replaced":
                 with patch.object(entry, "runtime_data", object()):
                     release.set()
                     failed = await task
-                    assert failed["errors"] == {"base": "eltariff_not_loaded"}
+                    assert failed["errors"] == {"base": "grid_prices_not_loaded"}
         finally:
             release.set()
         if outcome == "save":
@@ -322,7 +325,7 @@ async def test_manual_transition_rejects_invalid_internal_payload_without_writin
         values.pop("energy_tax_per_kwh")
     elif invalid == "negative":
         values["grid_fee_per_kwh"] = -1
-    with pytest.raises(EltariffError, match="activation_invalid"):
+    with pytest.raises(GridPriceError, match="activation_invalid"):
         await runtime.async_change_grid_prices(
             runtime.grid_prices.selected if invalid == "imported" else None,
             manual_settings=values,

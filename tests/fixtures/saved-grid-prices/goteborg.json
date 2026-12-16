@@ -1,0 +1,45 @@
+{
+  "operator": "goteborg",
+  "api_version": "0.3.2",
+  "tariff_id": "2d3d3e89-9fb0-4db4-be93-806a0e891fe8",
+  "product": "GNM63",
+  "timezone": "Europe/Stockholm",
+  "tariff_from": "2026-01-01",
+  "tariff_until": "2027-01-01",
+  "valid_from": "2026-01-01",
+  "valid_until": "2027-01-01",
+  "name": "Småhus och företag, Max 63A",
+  "fetched_at": "2026-12-04T12:00:00+00:00",
+  "components": [
+    {
+      "role": "fixed",
+      "id": "88d8f0c3-d87e-494e-b5dd-4eb74dbfc23c",
+      "valid_from": "2026-01-01",
+      "valid_until": "2027-01-01",
+      "net": "1968",
+      "gross": "2460",
+      "unit": "P1Y",
+      "currency": "SEK"
+    },
+    {
+      "role": "tax",
+      "id": "7ddd6929-e035-42d7-8a22-81221f2340fb",
+      "valid_from": "2026-01-01",
+      "valid_until": "2027-01-01",
+      "net": "0.36",
+      "gross": "0.45",
+      "unit": "kWh",
+      "currency": "SEK"
+    },
+    {
+      "role": "transfer",
+      "id": "3cbd0f64-4cf7-424f-8ba7-808f66b9379e",
+      "valid_from": "2026-01-01",
+      "valid_until": "2027-01-01",
+      "net": "0.184",
+      "gross": "0.23",
+      "unit": "kWh",
+      "currency": "SEK"
+    }
+  ]
+}

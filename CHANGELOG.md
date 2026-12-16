@@ -14,29 +14,26 @@
   that tariff while editing or cancelling, and apply the reviewed manual values
   only after a successful save, preserving booked costs and price history. (#165)
 
-- Accrue newly activated Eltariff annual fixed grid fees by calendar-year days
-  instead of a monthly equivalent. Keep earlier fee segments and booked history,
+- Preserve saved annual fixed grid fees with their calendar-year-day accrual
+  and earlier monthly-normalized fee segments. Keep booked history,
   including after price changes and restart. Monthly/manual fees and shared
   monetary rounding are unchanged. (#165)
 
-- Localize manual Eltariff source choices and review values in the user's
-  frontend language. Clarify that saved-price status describes storage, not
-  activation. Verify all Grid menu labels in English and Swedish. (#165)
-
 ### Changed
+
+- Park unreleased Eltariff API fetching, normalization, operator/tariff selection,
+  import and activation dialogs on the reference branch. Use manual setup and a
+  two-choice Grid menu. Preserve confirmed development price periods, accounting,
+  fee accrual and history until explicit manual saving; Back/Cancel and expired
+  prices cannot silently switch the source. Keep hourly/demand/quarter work. (#165)
 
 - Park unreleased invoice reconciliation on a reference branch. Remove its
   response-only HA action and comparison helpers; retain historical documentation,
   hourly import, demand estimates, accounting and stored history. (#165)
 
 - Show Configure → Grid as a clickable English/Swedish menu with a compact
-  charge summary, explicit missing/expired states and Back last. Keep tariff
-  review/confirmation, manual save-only switching and accounting unchanged.
-
-- Normalize Eltariff base-price evidence through one pure parser and explicit
-  support assessment. Göteborg, Halmstad and Falu share a reviewed reference
-  profile; unknown energy roles cannot be imported. Preserve their prices,
-  accounting and saved formats, with demand fees still handled separately. (#165)
+  charge summary, explicit missing/expired states and Back last. Keep manual
+  save-only switching and accounting unchanged.
 
 - Group optional demand measurements and tariff settings under Grid → Demand
   charge in English and Swedish. Retain the existing settings, source
@@ -53,24 +50,6 @@
   data. Keep cost totals, cost charts and storage formats unchanged; publish
   changed previews without per-power-report writes or statistical sums. (#165)
 
-- Share operator → tariff → review → confirm across installation and Grid
-  settings in English/Swedish. Use supported API fees without transcribing
-  amounts; preserve manual choices, saved history and confirmed price boundaries.
-  Initialize new-install prices once before accounting starts. (#165)
-
-- Add separately confirmed activation of saved Eltariff grid prices in English
-  and Swedish, with explicit return to manual charges. Preserve booked costs,
-  prorate fixed grid fees across changes and restore the selection atomically;
-  expire missing prices without silent fallback or duplicate charges. (#165)
-
-- Add explicit confirmation to save Eltariff base-price evidence and dated
-  periods in an independent atomic store. Preserve source validity, VAT,
-  precision and duplicate identity across restart. Saved prices can be reviewed
-  in English/Swedish but do not change manual charges or calculations. (#165)
-- Add an on-demand Eltariff preview under Grid in English and Swedish for
-  Göteborg, Halmstad and Falu. Show separate VAT-inclusive fixed, transfer and
-  tax rates with explicit missing/unsupported data; normalize annual and monthly
-  fixed fees. Previewing changes no saved prices, accounting or entities. (#165)
 - Add an internal, reader-independent lifetime-import hour-block calculator
   with bounded boundary interpolation, explicit gaps and restartable state.
   Quarter-hour spot pricing remains separate from hourly import measurement.

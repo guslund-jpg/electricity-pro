@@ -24,7 +24,6 @@ from tests.flow_helpers import (
     confirm_grid,
     form_values,
     start_grid_section,
-    grid_advanced,
 )
 
 SAVED = {
@@ -61,7 +60,7 @@ async def choose(manager, result, step):
     assert result["type"] is FlowResultType.MENU
     assert step in result["menu_options"]
     result = await manager.async_configure(result["flow_id"], {"next_step_id": step})
-    return await grid_advanced(manager, result)
+    return result
 
 
 async def test_grid_and_demand_back_navigation_never_saves_or_enables_anything(hass):
@@ -76,10 +75,7 @@ async def test_grid_and_demand_back_navigation_never_saves_or_enables_anything(h
     assert not {"grid", "hourly_import", "demand_tariff"} & set(root["menu_options"])
     grid = await choose(manager, root, "grid_settings")
     assert list(grid["menu_options"]) == [
-        "grid",
-        "eltariff",
-        "eltariff_saved",
-        "eltariff_use",
+        "grid_manual",
         "demand_settings",
         "navigation_back",
     ]
@@ -90,11 +86,8 @@ async def test_grid_and_demand_back_navigation_never_saves_or_enables_anything(h
         "navigation_back",
     ]
     grid = await choose(manager, demand, "navigation_back")
-    choice = await manager.async_configure(
-        grid["flow_id"], {"next_step_id": "navigation_back"}
-    )
     back = await manager.async_configure(
-        choice["flow_id"], {"next_step_id": "navigation_back"}
+        grid["flow_id"], {"next_step_id": "navigation_back"}
     )
     assert back["menu_options"] == root["menu_options"]
     manager.async_abort(back["flow_id"])
@@ -175,11 +168,8 @@ def test_every_grouped_menu_choice_has_a_translation(filename):
     resource = json.loads((root / filename).read_text())
     steps = resource["options"]["step"]
     expected = {
-        "grid_advanced": {
-            "grid",
-            "eltariff",
-            "eltariff_saved",
-            "eltariff_use",
+        "grid_choice_empty": {
+            "grid_manual",
             "demand_settings",
             "navigation_back",
         },

@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 import pytest
 
 from custom_components.electricity_pro.grid_prices import GridPrices, GridPeriod
-from tests.test_eltariff_prices import terms
+from tests.saved_grid_helpers import saved_terms as terms
 
 ZONE = ZoneInfo("Europe/Stockholm")
 

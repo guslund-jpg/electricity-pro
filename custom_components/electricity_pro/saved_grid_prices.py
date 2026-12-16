@@ -1,14 +1,19 @@
-"""Immutable imported price evidence and non-overlapping saved periods, never pricing."""
+"""Decode confirmed development price evidence; no API, import UI or new store."""
 
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, time
 from decimal import Decimal
-from itertools import pairwise
 from typing import Any
 from zoneinfo import ZoneInfo
 
 ROLES = ("fixed", "transfer", "tax")
-MAX_PERIODS = 120
+# Frozen identities accepted by existing development checkpoints, not API endpoints.
+SAVED_GRID_OPERATORS = {
+    "goteborg": "Göteborg Energi Nät",
+    "halmstad": "Halmstads Energi och Miljö Nät",
+    "falu": "Falu Elnät",
+}
+SAVED_API_VERSIONS = {"0.2.0", "0.3.1", "0.3.2", "0.4.0"}
 
 
 def _text(value: object) -> str:
@@ -144,7 +149,7 @@ class ImportedTerms:
         return datetime.combine(day, time.min, ZoneInfo(self.timezone)).astimezone(UTC)
 
     def gross_amounts(self) -> dict[str, Decimal]:
-        """Display saved evidence; this is not connected to the pricing resolver."""
+        """Resolve saved VAT-inclusive fees, with annual fees normalized for display."""
         return {
             role: sum(
                 (
@@ -193,80 +198,3 @@ class ImportedTerms:
             _text(row["name"]),
             _instant(row["fetched_at"]),
         )
-
-
-@dataclass(frozen=True, slots=True)
-class ImportedPeriod:
-    terms: ImportedTerms
-    confirmed_at: datetime
-    start: datetime
-    end: datetime
-
-    def __post_init__(self) -> None:
-        if (
-            any(
-                t.utcoffset() is None for t in (self.confirmed_at, self.start, self.end)
-            )
-            or self.terms.fetched_at > self.confirmed_at
-            or not self.confirmed_at <= self.start < self.end
-            or not self.terms.boundary(self.terms.valid_from) <= self.start
-            or self.end > self.terms.boundary(self.terms.valid_until)
-        ):
-            raise ValueError("Invalid imported price period")
-
-    def as_dict(self) -> dict[str, Any]:
-        return {
-            "terms": self.terms.as_dict(),
-            "confirmed_at": self.confirmed_at.isoformat(),
-            "start": self.start.isoformat(),
-            "end": self.end.isoformat(),
-        }
-
-    @classmethod
-    def from_dict(cls, value: object) -> ImportedPeriod:
-        row = _record(value)
-        return cls(
-            ImportedTerms.from_dict(row["terms"]),
-            _instant(row["confirmed_at"]),
-            _instant(row["start"]),
-            _instant(row["end"]),
-        )
-
-
-def restore_periods(value: object) -> tuple[ImportedPeriod, ...]:
-    row = _record(value)
-    if type(row.get("version")) is not int or row["version"] != 1:
-        raise ValueError("Unsupported imported price format")
-    raw = row.get("periods")
-    if not isinstance(raw, list) or len(raw) > MAX_PERIODS:
-        raise ValueError("Invalid imported price history")
-    periods = tuple(ImportedPeriod.from_dict(p) for p in raw)
-    if any(
-        a.end > b.start or a.confirmed_at >= b.confirmed_at
-        for a, b in pairwise(periods)
-    ):
-        raise ValueError("Overlapping imported price history")
-    return periods
-
-
-def confirm_period(
-    periods: tuple[ImportedPeriod, ...], terms: ImportedTerms, at: datetime
-) -> tuple[ImportedPeriod, ...]:
-    """Append one confirmed snapshot; leave exact repeats and historical gaps intact."""
-    if at.utcoffset() is None:
-        raise ValueError("Invalid confirmation time")
-    at = at.astimezone(UTC)
-    candidate = ImportedPeriod(terms, at, at, terms.boundary(terms.valid_until))
-    if periods:
-        last = periods[-1]
-        if at < last.confirmed_at:
-            raise ValueError("Confirmation time moved backwards")
-        if last.terms == terms and last.start <= at < last.end:
-            return periods
-        if at <= last.start:
-            raise ValueError("Conflicting confirmation time")
-        if last.end > at:
-            periods = (*periods[:-1], replace(last, end=at))
-    if len(periods) >= MAX_PERIODS:
-        raise ValueError("Imported price history is full")
-    return (*periods, candidate)

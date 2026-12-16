@@ -52,8 +52,8 @@ identifies released functionality. See the [roadmap](../ROADMAP.md) for directio
 ### Active verification
 
 - [Unreleased grid-tariff live verification](validation/grid-tariff-live.md):
-  shared Göteborg tariff selection, English/Swedish dialogs, reload/restart and
-  retained accounting/history; historical results retain their original scope.
+  historical Göteborg selection/dialog checks and retained accounting/history.
+  API setup and invoice reconciliation are now parked; see the scope decision above.
 - [Enhanced dashboard compatibility](validation/dashboard-compatibility.md):
   both languages live-verified on ApexCharts Card 2.5.1 and after upgrading to
   3.0.0, with normal/narrow-view results and remaining limits.
