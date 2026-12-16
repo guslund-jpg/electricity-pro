@@ -72,11 +72,9 @@ from .hourly_import_storage import HourlyImportCollection
 from .demand_publication import DemandEstimatePublication
 from .flow_sources import CHANNELS
 from .flow_compatibility import PowerInput
-from .grid_prices import GridPrices
-from .grid_selection import INITIAL_GRID_TARIFF, initial_terms, validate_selection
-from .eltariff import EltariffError
-from .eltariff_imports import EltariffImports
-from .eltariff_prices import ImportedTerms
+from .grid_prices import GridPrices, GridPriceError
+from .saved_grid_tariff import INITIAL_GRID_TARIFF, initial_terms, validate_selection
+from .saved_grid_prices import ImportedTerms
 from .pricing import PriceComponent
 from .const import (
     CONF_ENERGY_TAX_PER_KWH,
@@ -450,9 +448,6 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
                 unit = self._provider.read().readings.current_price_unit
                 if unit is not None and _currency_from_price_unit(unit) != "SEK":
                     raise ValueError("Imported grid prices require SEK")
-                await EltariffImports(self.hass, self._entry.entry_id).async_confirm(
-                    terms, at
-                )
                 proposed = self.grid_prices.change(at, terms, None)
                 self._pending_grid_prices = proposed
                 snapshot = self._statistics_data()
@@ -477,7 +472,7 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
                 TypeError,
             ) as error:
                 raise ConfigEntryError(
-                    "Grid tariff setup could not be completed; retry or select grid prices again"
+                    "Grid tariff setup could not be completed; retry or save manual grid charges in options"
                 ) from error
             finally:
                 self._pending_grid_prices = None
@@ -488,18 +483,6 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
     def _grid_checkpoint_current(self, data: dict[str, Any]) -> bool:
         expected = self._pending_grid_prices or self.grid_prices
         return bool(data.get("grid_prices", {}).get("revision", 0) == expected.revision)
-
-    async def async_activate_eltariff(self, index: int | None) -> None:
-        """Activate only a freshly loaded, explicitly selected saved snapshot."""
-        terms = None
-        if index is not None:
-            periods = await EltariffImports(
-                self.hass, self._entry.entry_id
-            ).async_periods()
-            if not 0 <= index < len(periods):
-                raise EltariffError("import_invalid")
-            terms = periods[index].terms
-        await self.async_change_grid_prices(terms)
 
     async def async_change_grid_prices(
         self,
@@ -516,7 +499,7 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
                 CoreState.final_write,
                 CoreState.stopped,
             ):
-                raise EltariffError("storage_failed")
+                raise GridPriceError("storage_failed")
             provider = None
             if manual_settings is not None:
                 manual_settings = dict(manual_settings)
@@ -525,7 +508,7 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
                     or set(manual_settings) != set(GRID_KEYS)
                     or grid_errors(manual_settings, grid_mode(manual_settings))
                 ):
-                    raise EltariffError("activation_invalid")
+                    raise GridPriceError("activation_invalid")
                 provider = ElectricityProEntityProvider(
                     self.hass, self._entry, grid_settings=manual_settings
                 )
@@ -542,12 +525,12 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
                     CoreState.final_write,
                     CoreState.stopped,
                 ):
-                    raise EltariffError("storage_failed")
+                    raise GridPriceError("storage_failed")
                 if (
                     self._entry.state is not ConfigEntryState.LOADED
                     or getattr(self._entry, "runtime_data", None) is not self
                 ):
-                    raise EltariffError("not_loaded")
+                    raise GridPriceError("not_loaded")
             before = self._read()
             now = dt_util.now().astimezone(self._local_timezone)
             manual = (
@@ -558,7 +541,7 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
             try:
                 proposed = self.grid_prices.change(now, terms, manual)
             except ValueError as error:
-                raise EltariffError("activation_invalid") from error
+                raise GridPriceError("activation_invalid") from error
             if proposed == self.grid_prices and manual_settings is None:
                 return
             if (
@@ -566,7 +549,7 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
                 and _currency_from_price_unit(before.readings.current_price_unit)
                 != "SEK"
             ):
-                raise EltariffError("activation_invalid")
+                raise GridPriceError("activation_invalid")
             self._pending_grid_prices = proposed
             snapshot = self._statistics_data_for_save()
             snapshot["grid_prices"] = proposed.as_dict()
@@ -581,7 +564,7 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
                         interrupted = True
                 task.result()
                 if self.grid_prices != proposed:
-                    raise EltariffError("storage_failed")
+                    raise GridPriceError("storage_failed")
                 if provider is not None and manual_settings is not None:
                     # Publish the edited amounts only after the price checkpoint
                     # is acknowledged, even when the saving task was cancelled.
@@ -632,7 +615,7 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
                     else None,
                 )
             except (HomeAssistantError, OSError, ValueError) as error:
-                raise EltariffError("storage_failed") from error
+                raise GridPriceError("storage_failed") from error
             finally:
                 self._pending_grid_prices = None
                 if self._deferred_rollover is not None:

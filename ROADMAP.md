@@ -73,11 +73,10 @@ Make the current experience easier to understand, maintain and trust:
   change; physical touch-device and synthetic edge-case limits remain explicit.
   [Dashboard verification and limits](docs/validation/dashboard-compatibility.md)
 - **Keep grid setup simple.** Make manual charges the primary journey. API setup
-  is agreed for parking in a separate PR, with a controlled transition preserving
-  existing price periods and accounting. Unreleased invoice reconciliation is
-  parked on the reference branch. This is a scope decision, not a new release or
+  and invoice reconciliation are parked on the reference branch. Preserve existing
+  development price periods and accounting while removing API fetching and choices. This is a scope decision, not a new release or
   a change to the live installation.
-  [Feature scope and remaining boundary](docs/development/feature-scope-after-v1.8.2.md),
+  [Feature scope and data preservation](docs/development/feature-scope-after-v1.8.2.md),
   [historical verification](docs/validation/grid-tariff-live.md),
   [tariff follow-up #165](https://github.com/guslund-jpg/electricity-pro/issues/165)
 - **Make optional demand estimates understandable.** Unreleased `main` has a
@@ -136,12 +135,12 @@ balance. [Storage and whole-home planning #244](https://github.com/guslund-jpg/e
 ## Paused — awaiting a clearer basis
 
 - **Broader assisted tariff setup:** pause additional operators and tariff models.
-  Retain manual setup while the existing API journey is prepared for parking. Reassess
+  API setup and invoice reconciliation are parked; retain manual setup. Reassess
   regulatory and API readiness after Ei's report, due **12 April 2027**; that is a
   proposal deadline, not a promise of final rules or a harmonized API. Prioritize
   **Mölndal Energi Nät** if a documented tariff API becomes available and passes
-  support review. API setup is now also agreed for parking in a separate change;
-  preserve saved accounting inputs during that transition.
+  support review. Retain the bounded saved-price reader for development data,
+  with no new API imports or reactivation screens.
   [Ei's project and timetable](https://ei.se/om-oss/projekt/pagaende/regeringsuppdrag-om-effektavgifter),
   [tariff follow-up #165](https://github.com/guslund-jpg/electricity-pro/issues/165),
   [tariff catalogue #175](https://github.com/guslund-jpg/electricity-pro/issues/175)

@@ -13,9 +13,8 @@ below when you need help with a field.
    windows. You can continue without it.
 3. **Electricity supplier:** review the live price, its included components and
    VAT. Add supplier fees from your agreement or bill where appropriate.
-4. **Grid charges:** on unreleased `main`, choose your grid operator and tariff,
-   review the fetched charges and confirm. Manual entry and Configure later
-   remain available. Released versions retain the earlier manual setup screen.
+4. **Grid charges:** enter your variable grid charge, energy tax and monthly
+   fixed fee manually. Leave unknown amounts blank. API tariff setup is parked.
 5. **Production and export / Usage insights:** configure only the optional
    sources and advice relevant to your home.
 
@@ -24,11 +23,11 @@ settings. You can edit one section at a time. Then
 [add a dashboard](../../examples/dashboards/README.md#quick-installation).
 
 On unreleased `main`, **Configure → Grid** (**Elnät**) is a clickable menu.
-Its summary shows saved API rates and validity, manual charges or missing setup;
-expired API prices are clearly marked. Choose a row to fetch/review a tariff,
-edit manual charges or open advanced settings. **Back** (**Tillbaka**) is last
-and returns directly without saving. Choosing a tariff still requires review
-and explicit confirmation; manual edits still take effect only when saved.
+Its summary shows manual charges, missing setup or previously confirmed
+development prices and their validity. Choose **Edit grid charges** or
+**Measurements and demand charge**. **Back** (**Tillbaka**) is last and returns
+without saving. Manual edits take effect only when successfully saved; existing
+valid prices continue while editing or cancelling. API fetching is parked.
 
 On unreleased `main`, every configuration sub-screen offers **Back** (**Tillbaka**).
 In forms, select it under **Navigation** and submit; in menus, choose **Back**.
@@ -455,146 +454,39 @@ then not added to the live value, preventing double counting.
 
 ## Grid-tariff fees
 
-### Assisted setup and settings
+<!-- Preserve links to the unreleased assisted setup without leaving stale instructions. -->
+<!-- markdownlint-disable MD033 -->
+<a id="assisted-setup-and-settings"></a>
+<a id="public-tariff-preview-eltariff"></a>
+<a id="confirmed-import-and-activation"></a>
+<!-- markdownlint-enable MD033 -->
 
-On unreleased `main`, **Grid / Elnät** uses the same journey in new installations
-and **Configure → Grid**: **operator → tariff → review → confirm**. Supported
-operators are Göteborg, Halmstad and Falu. Choose the tariff matching your
-agreement; the app does not infer a contract from the cheapest price.
+### Manual setup and saved development prices
 
-The review shows VAT-inclusive fixed, transfer and energy-tax fees, original
-annual/monthly fixed units, a monthly comparison amount, validity/timezone and
-the number of additional excluded components. Demand charges and other special
-fees remain separate. Supported charges need no manual amount entry, hourly
-import source, invoice data or Developer tools. No extra VAT is applied to
-already gross prices or grid components already included by the supplier source.
+New installations enter grid charges manually after the supplier screen. In
+**Configure → Grid**, the summary is followed by **Edit grid charges**,
+**Measurements and demand charge**, and **Back**. Use amounts from your grid
+agreement, including VAT, in the same currency as your electricity prices.
+Demand collection/estimates remain optional and separate from cost totals.
 
-**Use these charges** is one confirmation. In new installations the choice stays
-a draft until final setup confirmation; cancellation creates no tariff files.
-Prices are initialized before the first cost reading. In settings, one
-confirmation saves the reviewed evidence and activates a prospective price
-period through the existing guarded write path. Old booked amounts and manual
-values are retained. The API amounts are not copied into manual settings.
+API fetching, operator/tariff selection, saved-import tools and invoice
+reconciliation are parked before release. The complete implementation is
+preserved on the [reference branch](https://github.com/guslund-jpg/electricity-pro/tree/codex/parked-eltariff-invoice-20261216).
+See the [scope decision](../development/feature-scope-after-v1.8.2.md).
 
-When API prices are selected, the Grid screen shows the current tariff, amounts
-and validity, with **Fetch current charges**, **Change operator or tariff** and
-**Enter charges manually**. Refresh preselects the same tariff ID if still
-offered; changed prices need review and confirmation. There is no background
-polling. Expired prices become incomplete; they do not silently revert to manual.
+If the development installation already uses confirmed imported prices, the
+summary still shows those prices and their validity. They remain in use until
+expiry or a successful manual save. Open **Edit grid charges**, review the saved
+manual amounts and save explicitly to switch. Back, Cancel and failed saving
+retain the current selection. Expired prices remain incomplete; they do not
+silently fall back to manual amounts. No API refresh or reactivation is offered.
 
-**Enter charges manually** opens editable fields with your saved manual amounts.
-Choosing a tariff type or editing values remains a draft while API prices stay
-active. Saving valid values switches to manual charges from that point, after
-the price checkpoint is acknowledged. Cancel or a failed save retains the API
-selection and saved settings; a failed save keeps the draft available for retry.
-Earlier booked amounts and price periods are retained. The separate Advanced
-tools still allow explicit return to saved manual prices or editing dormant
-manual values without activating them.
-
-Unavailable or unsupported tariffs offer retry, another selection or manual
-entry. The existing active source stays in use if a new activation fails; saved
-evidence may remain inactive for a retry. **Configure later** retains explicit
-unknown charges. A failed initial setup keeps its confirmed draft for retry or
-an explicit replacement/manual choice; it never prices with a half-saved source.
-
-**Advanced and demand charge** holds the separate demand controls and raw
-preview/saved-period tools. The read-only invoice action is an optional
-[diagnostic tool](../reference/invoice-reconciliation.md), not a setup requirement.
-
-### Public tariff preview (Eltariff)
-
-Under **Configure → Grid → Advanced and demand charge → Preview grid tariff (Eltariff)**, select Göteborg
-Energi Nät, Halmstads Energi och Miljö Nät or Falu Elnät, then your current
-consumption tariff. Match its product and fuse size to your agreement.
-Only these three reviewed public endpoints are offered in this first step.
-
-The read-only preview shows known VAT-inclusive transfer and energy-tax rates,
-the fixed fee as published, its monthly equivalent and tariff validity/timezone.
-Annual (`P1Y`) fixed fees are divided by twelve for this comparison only;
-monthly (`P1M`) fees are not.
-The displayed monthly equivalent is rounded to cents; per-kWh prices retain
-their precision. Known zero is an amount; missing prices, unspecified VAT,
-unsupported units/schedules and invalid data are marked explicitly.
-
-Requests run only after selecting an operator, with no background polling.
-Future, expired, export and other operators' tariffs are excluded. Reopen after
-a local date change to fetch a fresh preview. Demand charges and dynamic price
-curves are outside this preview; additional applicable components are counted
-without calculating them (an unknown count is shown as a dash).
-
-### Confirmed import and activation
-
-When all three supported base charges are known, the preview offers an unchecked
-**Confirm saving these prices** box. Compare the displayed manual charges,
-review the price validity and explicitly check it to save. Without confirmation,
-returning or canceling writes no import. Unsupported or incomplete price evidence
-cannot be saved. Only current tariffs can be selected in this first step.
-
-Saved evidence retains exact net/gross component amounts, original annual/monthly
-units, operator/product/tariff IDs, API version, timezone, retrieval/confirmation
-times and component validity. Its constant-price window ends at the earliest
-tariff/component boundary, including the start of a future price component.
-Repeated identical evidence keeps its first confirmation/start and writes no
-new period. A changed price/contract closes an overlapping previous saved period
-at the new confirmation time; expired periods and gaps are retained.
-
-**Saving evidence does not activate prices.** Use **Grid → Activate saved grid
-prices**, select a saved snapshot, compare the rates and explicitly confirm.
-The selection begins at confirmation, never at the earlier import date. Imported
-VAT-inclusive transfer, energy tax and fixed grid fees replace the corresponding
-manual charges, including the manual high/low transfer schedule. They are never
-added twice to components already included in the base electricity price, and VAT
-is not added to gross rates again. Supplier fees and demand settings are separate.
-Manual amounts/schedules remain saved for an explicit return to Manual.
-
-This first activation supports SEK and the same IANA timezone as HA's cost
-calendar. Each selected snapshot is detached from the import-history periods;
-saving new evidence does not change it. After its actual price-validity end,
-missing rates are marked as incomplete, with no silent manual fallback. Current
-prices, cost rate, local cost accounting and forecast calculations use the same
-selection. Forecast windows cannot extend into an unpriced imported segment.
-
-Already booked variable costs are retained. On a new confirmed activation,
-annual (`P1Y`) fixed components accrue as annual price / calendar-year days
-(365 or 366) × elapsed local calendar days. Monthly (`P1M`) components and
-manual fees retain monthly rate / month days × elapsed local-day fraction.
-Mixed annual/monthly components accrue separately, including fractions of
-23/25-hour days. The displayed monthly equivalent is a comparison amount.
-For a 31-day month changing from 310 to 620 SEK/month at the start of day 15,
-the month's fee is `14 × 10 + 17 × 20 = 480 SEK`, not 620 SEK. Returning to manual
-prices and later manual fixed-fee edits retain the earlier segments too. Unknown
-earlier fixed fees remain partial; no zero-valued history is invented.
-
-Existing saved selections retain the earlier monthly-normalized calculation
-until explicitly reactivated, even if the source price is unchanged. Reactivation
-starts a new calculation segment; it never reprices earlier days or closed months.
-Reload/restart preserves both methods and their exact cutover. Repeating an
-already-current activation is a no-op. New source-period selections use grid-price
-checkpoint version 2; version 1 remains readable with its original meaning.
-
-Accrual retains full Decimal precision and the existing display rounding.
-For example, 2,460 SEK/year over 91 days in 2026 accrues 613.315068… SEK,
-displayed as 613.32. The supplied Göteborg invoice shows 613.31, reproducible by
-rounding the net line before VAT. Provider-specific invoice rounding remains a
-separate reconciliation rule; this estimate does not promise invoice-cent equality.
-The 365-day basis matches that invoice; the 366-day leap-year model has automated
-coverage and still needs operator billing verification.
-
-Selection and fixed-fee segments share one versioned statistics checkpoint with
-the cost ledger. The new source is published only after an acknowledged atomic
-write. Routine checkpoint delays and Recorder publication rates are unchanged.
-On restart, saved selections and booked amounts are restored; unobserved variable
-consumption during downtime remains unpriced, as before. The initial bound is
-120 selection/fee segments; further changes are rejected without deleting data.
-
-Under **Grid → Saved Eltariff prices**, inspect retained periods in tariff-local
-time and the latest saved amounts, also after reload/restart without API access.
-This separate per-entry Store is written atomically only on a new explicit
-confirmation, with no background polling or Recorder publication. Failed writes
-are not acknowledged; unreadable/unsupported history is not replaced with an
-empty history. The initial limit is 120 periods; reaching it rejects new imports
-without deleting earlier evidence. Automatic updates and future-tariff selection
-remain separate work.
+Price boundaries, existing annual/monthly fixed-fee accrual, booked amounts and
+history are retained across manual saving and restart. Annual fees keep their
+original calendar-day calculation; monthly-normalized older segments keep their
+original meaning. Unobserved consumption is not reconstructed. Imported prices
+are neither copied into manual settings nor used to reprice earlier periods.
+Existing evidence files remain untouched; new installations create none.
 
 ### Manual charges
 

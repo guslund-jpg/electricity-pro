@@ -1,4 +1,4 @@
-"""Atomic grid-source changes exercised through real HA checkpoints and flows."""
+"""Saved development price boundaries, real accounting and restart recovery."""
 
 import asyncio
 from copy import deepcopy
@@ -16,12 +16,9 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util.file import WriteError
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
-from custom_components.electricity_pro.eltariff import EltariffError
-from custom_components.electricity_pro.eltariff_imports import EltariffImports
+from custom_components.electricity_pro.grid_prices import GridPriceError
 from custom_components.electricity_pro.grid_prices import GridPrices
 from custom_components.electricity_pro.pricing import PriceCompleteness
-from tests.flow_helpers import grid_advanced
-from tests.flow_helpers import form_values
 from tests.test_grid_prices import annual_tariff, local, tariff, ZONE
 
 
@@ -51,9 +48,6 @@ async def setup(hass, setup_electricity_pro, freezer, *, complete=False, fixed=3
         fixed_supplier_fee_monthly=0,
         fixed_grid_fee_monthly=fixed,
     )
-    await EltariffImports(hass, entry.entry_id).async_confirm(
-        tariff(), dt_util.utcnow()
-    )
     return entry
 
 
@@ -74,7 +68,7 @@ async def test_activation_replaces_manual_rates_once_and_does_not_reprice_open_d
     assert runtime.data.results.household_variable_month == D("1.55")
     before_settings = deepcopy((dict(entry.data), dict(entry.options)))
     freezer.move_to(local(15, 12) + timedelta(minutes=2))
-    await runtime.async_activate_eltariff(0)
+    await runtime.async_change_grid_prices(tariff())
     assert (entry.data, entry.options) == before_settings
     assert runtime.data.context.grid_fee_per_kwh == D(".23")
     assert runtime.data.context.energy_tax_per_kwh == D(".45")
@@ -94,18 +88,15 @@ async def test_activation_replaces_manual_rates_once_and_does_not_reprice_open_d
 
 
 @pytest.mark.parametrize("complete", [False, True])
-async def test_reload_preserves_bookings_and_selected_rates_even_after_new_import(
+async def test_reload_preserves_bookings_and_rates_until_an_explicit_price_boundary(
     hass, setup_electricity_pro, freezer, complete
 ):
     entry = await setup(hass, setup_electricity_pro, freezer, complete=complete)
-    await entry.runtime_data.async_activate_eltariff(0)
+    await entry.runtime_data.async_change_grid_prices(tariff())
     await meter(hass, freezer, local(15, 12) + timedelta(minutes=1), 101)
     before = entry.runtime_data.data.results
     assert before.household_variable_month == (D("1.25") if complete else D("1.93"))
     selected = entry.runtime_data.grid_prices
-    await EltariffImports(hass, entry.entry_id).async_confirm(
-        tariff("930"), dt_util.utcnow()
-    )
     assert entry.runtime_data.grid_prices == selected
     assert await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
@@ -121,9 +112,9 @@ async def test_reload_preserves_bookings_and_selected_rates_even_after_new_impor
     with patch.object(
         runtime._store, "async_save", wraps=runtime._store.async_save
     ) as save:
-        await runtime.async_activate_eltariff(0)
+        await runtime.async_change_grid_prices(tariff())
         save.assert_not_called()
-    await runtime.async_activate_eltariff(1)
+    await runtime.async_change_grid_prices(tariff("930"))
     assert runtime.grid_prices.selected.gross_amounts()["fixed"] == D(930)
 
 
@@ -137,8 +128,7 @@ async def test_annual_price_changes_and_reload_preserve_booked_costs(
     before = runtime._read().results
     identities = {s.entity_id for s in hass.states.async_all("sensor")}
     settings = deepcopy((dict(entry.data), dict(entry.options)))
-    await EltariffImports(hass, entry.entry_id).async_confirm(annual_tariff(), at)
-    await runtime.async_activate_eltariff(1)
+    await runtime.async_change_grid_prices(annual_tariff())
     assert (
         runtime.data.results.household_variable_month == before.household_variable_month
     )
@@ -194,7 +184,7 @@ async def test_fresh_core_restores_annual_selection_and_real_accounting_checkpoi
     from pytest_homeassistant_custom_component.common import MockConfigEntry
 
     from custom_components.electricity_pro.coordinator import ElectricityProCoordinator
-    from tests.test_eltariff_imports import core
+    from tests.saved_grid_helpers import core
 
     entry = await setup(hass, setup_electricity_pro, freezer)
     runtime = entry.runtime_data
@@ -275,10 +265,10 @@ async def test_return_to_manual_and_later_grid_edit_preserve_fixed_and_variable_
     hass, setup_electricity_pro, freezer
 ):
     entry = await setup(hass, setup_electricity_pro, freezer)
-    await entry.runtime_data.async_activate_eltariff(0)
+    await entry.runtime_data.async_change_grid_prices(tariff())
     await meter(hass, freezer, local(15, 12) + timedelta(minutes=1), 101)
     freezer.move_to(local(20))
-    await entry.runtime_data.async_activate_eltariff(None)
+    await entry.runtime_data.async_change_grid_prices(None)
     assert entry.runtime_data.data.context.grid_fee_per_kwh == D(".1")
     assert entry.runtime_data.data.results.household_fixed_grid_month == D(145 + 90)
     assert entry.runtime_data.data.results.household_variable_month == D("1.93")
@@ -316,13 +306,13 @@ async def test_failed_write_preserves_previous_selection_and_disk_checkpoint(
         patch.object(
             runtime._store, "_write_prepared_data", side_effect=WriteError("disk full")
         ),
-        pytest.raises(EltariffError, match="storage_failed"),
+        pytest.raises(GridPriceError, match="storage_failed"),
     ):
-        await runtime.async_activate_eltariff(0)
+        await runtime.async_change_grid_prices(tariff())
     assert runtime.grid_prices == GridPrices(str(ZONE))
     assert runtime.data.context.grid_fee_per_kwh == D(".1")
     assert path.read_bytes() == before
-    await runtime.async_activate_eltariff(0)
+    await runtime.async_change_grid_prices(tariff())
     assert runtime.grid_prices.revision == 1
 
 
@@ -341,7 +331,7 @@ async def test_held_write_freezes_publication_and_cancellation_until_acknowledge
         await original(data)
 
     with patch.object(runtime._store, "_async_write_data", side_effect=held):
-        task = asyncio.create_task(runtime.async_activate_eltariff(0))
+        task = asyncio.create_task(runtime.async_change_grid_prices(tariff()))
         try:
             await asyncio.wait_for(entered.wait(), 3)
             assert runtime.grid_prices.selected is None
@@ -368,7 +358,7 @@ async def test_held_write_freezes_publication_and_cancellation_until_acknowledge
     )
 
 
-@pytest.mark.parametrize("fault", ["zone", "currency", "expired", "index", "stopping"])
+@pytest.mark.parametrize("fault", ["zone", "currency", "expired", "stopping"])
 async def test_invalid_activation_does_not_write_or_replace_manual_source(
     hass, setup_electricity_pro, freezer, fault
 ):
@@ -388,59 +378,11 @@ async def test_invalid_activation_does_not_write_or_replace_manual_source(
     with patch.object(
         runtime._store, "async_save", wraps=runtime._store.async_save
     ) as save:
-        with pytest.raises(EltariffError):
-            if fault == "index":
-                await runtime.async_activate_eltariff(99)
-            else:
-                await runtime.async_change_grid_prices(source)
+        with pytest.raises(GridPriceError):
+            await runtime.async_change_grid_prices(source)
         save.assert_not_called()
     hass.set_state(CoreState.running)
     assert runtime.grid_prices.selected is None
-
-
-async def open_activation(hass, entry, source):
-    manager = hass.config_entries.options
-    result = await manager.async_init(entry.entry_id)
-    result = await manager.async_configure(
-        result["flow_id"], {"next_step_id": "grid_settings"}
-    )
-    result = await grid_advanced(manager, result)
-    result = await manager.async_configure(
-        result["flow_id"], {"next_step_id": "eltariff_use"}
-    )
-    result = await manager.async_configure(result["flow_id"], {"source": source})
-    return manager, result
-
-
-async def test_flow_explicit_confirmation_and_return_manual_keep_settings(
-    hass, setup_electricity_pro, freezer
-):
-    entry = await setup(hass, setup_electricity_pro, freezer)
-    before = deepcopy((dict(entry.data), dict(entry.options)))
-    manager, result = await open_activation(hass, entry, "0")
-    fields = form_values(result)
-    assert fields["confirm"] is False
-    assert (
-        fields["selected_transfer"] == "0.23"
-        and fields["manual_grid_fee_per_kwh"] == "0.1"
-    )
-    result = await manager.async_configure(result["flow_id"], {"confirm": False})
-    assert entry.runtime_data.grid_prices.selected is None
-    manager.async_abort(result["flow_id"])
-    manager, result = await open_activation(hass, entry, "0")
-    result = await manager.async_configure(
-        result["flow_id"], {"confirm": True, "selected_transfer": "0"}
-    )
-    assert result["step_id"].startswith("grid_choice")
-    assert entry.runtime_data.grid_prices.selected == tariff()
-    manager.async_abort(result["flow_id"])
-    freezer.move_to(local(16))
-    manager, result = await open_activation(hass, entry, "manual")
-    result = await manager.async_configure(result["flow_id"], {"confirm": True})
-    assert result["step_id"].startswith("grid_choice")
-    assert entry.runtime_data.grid_prices.selected is None
-    assert (entry.data, entry.options) == before
-    manager.async_abort(result["flow_id"])
 
 
 async def test_two_price_changes_inside_meter_interval_keep_exact_components(
@@ -448,7 +390,7 @@ async def test_two_price_changes_inside_meter_interval_keep_exact_components(
 ):
     entry = await setup(hass, setup_electricity_pro, freezer)
     runtime = entry.runtime_data
-    await runtime.async_activate_eltariff(0)
+    await runtime.async_change_grid_prices(tariff())
     freezer.move_to(local(15, 12) + timedelta(minutes=1))
     next_terms = tariff("930")
     next_terms = replace(
@@ -462,10 +404,7 @@ async def test_two_price_changes_inside_meter_interval_keep_exact_components(
             for c in next_terms.components
         ),
     )
-    await EltariffImports(hass, entry.entry_id).async_confirm(
-        next_terms, dt_util.utcnow()
-    )
-    await runtime.async_activate_eltariff(1)
+    await runtime.async_change_grid_prices(next_terms)
     await meter(hass, freezer, local(15, 12) + timedelta(minutes=2), 102)
     assert runtime.data.results.household_variable_month == D("1.93") + D("2.55")
     parts = dict(runtime.data.results.household_variable_breakdown_month.components)
@@ -473,58 +412,8 @@ async def test_two_price_changes_inside_meter_interval_keep_exact_components(
     assert runtime.data.results.household_fixed_grid_month.quantize(D(".0001")) == D(
         "145.0347"
     )
-    await runtime.async_activate_eltariff(None)
+    await runtime.async_change_grid_prices(None)
     assert runtime.data.results.household_variable_month == D("4.48")
-
-
-async def test_manual_form_can_edit_dormant_rates_and_periodize_after_return(
-    hass, setup_electricity_pro, freezer
-):
-    from tests.flow_helpers import start_grid, confirm_grid
-
-    entry = await setup(hass, setup_electricity_pro, freezer)
-    await entry.runtime_data.async_activate_eltariff(0)
-    manager = hass.config_entries.options
-    result = await start_grid(manager, entry.entry_id)
-    result = await confirm_grid(
-        manager, result, {"fixed_grid_fee_monthly": 930, "grid_fee_per_kwh": 0.7}
-    )
-    await hass.async_block_till_done()
-    assert result["type"].value == "create_entry"
-    assert entry.runtime_data.grid_prices.selected == tariff()
-    assert entry.runtime_data.data.context.fixed_grid_fee_this_month == D(620)
-    assert entry.options["fixed_grid_fee_monthly"] == 930
-    freezer.move_to(local(16))
-    await entry.runtime_data.async_activate_eltariff(None)
-    assert entry.runtime_data.data.context.fixed_grid_fee_this_month == D(930)
-    freezer.move_to(local(17))
-    result = await start_grid(manager, entry.entry_id)
-    result = await confirm_grid(manager, result, {"fixed_grid_fee_monthly": 310})
-    await hass.async_block_till_done()
-    assert result["type"].value == "create_entry"
-    # 14.5 days at 10, half a day at 20, one day at 30; no repricing.
-    assert entry.runtime_data.data.results.household_fixed_grid_month == D(185)
-    assert entry.runtime_data.data.context.fixed_grid_fee_this_month == D(310)
-
-
-async def test_flow_validation_and_write_failure_leave_confirmation_pending(
-    hass, setup_electricity_pro, freezer
-):
-    entry = await setup(hass, setup_electricity_pro, freezer)
-    manager, result = await open_activation(hass, entry, "0")
-    with patch.object(
-        entry.runtime_data._store,
-        "_write_prepared_data",
-        side_effect=WriteError("disk full"),
-    ):
-        result = await manager.async_configure(result["flow_id"], {"confirm": True})
-    assert result["step_id"] == "eltariff_activate"
-    assert result["errors"] == {"base": "eltariff_storage_failed"}
-    assert form_values(result)["confirm"] is False
-    assert entry.runtime_data.grid_prices.selected is None
-    result = await manager.async_configure(result["flow_id"], {"confirm": True})
-    assert result["step_id"].startswith("grid_choice")
-    manager.async_abort(result["flow_id"])
 
 
 async def test_corrupt_grid_section_cannot_be_overwritten_by_restore(
@@ -533,7 +422,7 @@ async def test_corrupt_grid_section_cannot_be_overwritten_by_restore(
     from custom_components.electricity_pro.coordinator import ElectricityProCoordinator
 
     entry = await setup(hass, setup_electricity_pro, freezer)
-    await entry.runtime_data.async_activate_eltariff(0)
+    await entry.runtime_data.async_change_grid_prices(tariff())
     checkpoint = deepcopy(entry.runtime_data._statistics_data())
     checkpoint["grid_prices"]["version"] = 999
     original = entry.runtime_data
@@ -552,7 +441,7 @@ async def test_currency_change_does_not_add_sek_fees_to_foreign_price(
     hass, setup_electricity_pro, freezer
 ):
     entry = await setup(hass, setup_electricity_pro, freezer)
-    await entry.runtime_data.async_activate_eltariff(0)
+    await entry.runtime_data.async_change_grid_prices(tariff())
     hass.states.async_set("sensor.test_price", "1", {"unit_of_measurement": "EUR/kWh"})
     await hass.async_block_till_done()
     assert entry.runtime_data.data.context.energy_tax_per_kwh is None
@@ -631,7 +520,8 @@ async def test_concurrent_duplicate_activation_uses_one_checkpoint_write(
         runtime._store, "async_save", wraps=runtime._store.async_save
     ) as save:
         await asyncio.gather(
-            runtime.async_activate_eltariff(0), runtime.async_activate_eltariff(0)
+            runtime.async_change_grid_prices(tariff()),
+            runtime.async_change_grid_prices(tariff()),
         )
         assert save.call_count == 1
     assert runtime.grid_prices.revision == 1

@@ -6,8 +6,9 @@ from typing import Any
 import probatio as vol
 from homeassistant.config_entries import ConfigFlowResult
 
-from .grid_config import AMOUNT_KEYS, TIME_OF_USE, UNCONFIGURED, grid_mode
-from .grid_selection import GridSelectionFlow, summary_values
+from .grid_config import AMOUNT_KEYS, TIME_OF_USE, UNCONFIGURED, GridFlow, grid_mode
+from .saved_grid_tariff import summary_values
+from .saved_grid_prices import ImportedTerms
 
 GRID_MENU_STEPS = (
     "grid_choice",
@@ -29,11 +30,19 @@ def _text(value: object) -> str:
     )
 
 
-class GridMenuFlow(GridSelectionFlow):
-    """Use native menu rows for options; retain the guided installation forms."""
+class GridMenuFlow(GridFlow):
+    """Manual menu retaining saved development prices until explicit manual saving."""
+
+    _grid_choice_error: str | None = None
+
+    def _grid_active_terms(self) -> ImportedTerms | None:
+        raise NotImplementedError
+
+    async def _async_grid_manual(self) -> ConfigFlowResult:
+        raise NotImplementedError
 
     def _navigation_key(self, step_id: str | None) -> str | None:
-        # A manual/API/expiry change still returns to the same Grid screen.
+        # A manual/saved-price/expiry change still returns to the same Grid screen.
         return (
             "grid_choice"
             if step_id in GRID_MENU_STEPS
@@ -61,7 +70,7 @@ class GridMenuFlow(GridSelectionFlow):
                 else "grid_choice_expired"
             )
             summary = {key: _text(value) for key, value in values.items()}
-            choices = ["grid_refresh", "grid_operator", "grid_manual", "grid_advanced"]
+            choices = ["grid_manual", "demand_settings"]
         else:
             defaults = self._grid_defaults()
             mode = grid_mode(defaults)
@@ -76,7 +85,7 @@ class GridMenuFlow(GridSelectionFlow):
                 key: _text(defaults.get(key))
                 for key in (*AMOUNT_KEYS, "grid_fee_high_per_kwh")
             }
-            choices = ["grid_operator", "grid_manual", "grid_advanced"]
+            choices = ["grid_manual", "demand_settings"]
         return self.async_show_menu(
             step_id=step_id, menu_options=choices, description_placeholders=summary
         )
@@ -86,15 +95,6 @@ class GridMenuFlow(GridSelectionFlow):
     async_step_grid_choice_manual = async_step_grid_choice
     async_step_grid_choice_time_of_use = async_step_grid_choice
     async_step_grid_choice_expired = async_step_grid_choice
-
-    async def async_step_grid_refresh(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        current = self._grid_active_terms()
-        if current is None:
-            return await self.async_step_grid_choice()
-        self._grid_refresh_id = current.tariff_id
-        return await self._async_fetch_grid(current.operator)
 
     async def async_step_grid_manual(
         self, user_input: dict[str, Any] | None = None

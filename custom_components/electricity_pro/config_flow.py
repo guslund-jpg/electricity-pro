@@ -54,9 +54,9 @@ from .pricing import (
     PricingStrategy,
     VatTreatment,
 )
-from .grid_config import grid_schema
+from .grid_config import GridFlow, grid_schema
 from .coordinator import ElectricityProCoordinator
-from .eltariff import EltariffError
+from .grid_prices import GridPriceError
 from decimal import Decimal
 from .source_adapters import DiscoveredSource, discover_tibber_sources
 from .settings import resolve_settings
@@ -81,11 +81,9 @@ from .production_config import ProductionFlow
 from .insight_config import InsightFlow
 from .hourly_import_config import HourlyImportFlow
 from .demand_tariff_config import DemandTariffFlow
-from .eltariff_config import EltariffFlow
-from .grid_selection import GridSelectionFlow, INITIAL_GRID_TARIFF, initial_terms
+from .saved_grid_tariff import INITIAL_GRID_TARIFF, initial_terms
 from .grid_menu import GridMenuFlow
-from .eltariff_prices import ImportedTerms
-from .eltariff_imports import EltariffImports
+from .saved_grid_prices import ImportedTerms
 from .hourly_import_storage import HourlyImportCollection
 from .review_config import ReviewFlow
 from .markup_estimate import CONF_ESTIMATE_MARKUP, MarkupEstimate, async_estimate_markup
@@ -509,7 +507,7 @@ class ElectricityProConfigFlow(
     MeasurementFlow,
     MarketPriceFlow,
     SupplierFlow,
-    GridSelectionFlow,
+    GridFlow,
     ProductionFlow,
     InsightFlow,
     ReviewFlow,
@@ -605,7 +603,7 @@ class ElectricityProConfigFlow(
         )
         if self._selected_tibber_source is not None:
             self._selected_tibber_source.data.update(values)
-        return await self.async_step_grid_choice()
+        return await self.async_step_grid()
 
     def _grid_defaults(self) -> dict[str, Any]:
         return (
@@ -613,9 +611,6 @@ class ElectricityProConfigFlow(
             if self._selected_tibber_source
             else {}
         )
-
-    def _grid_selection_values(self) -> dict[str, Any]:
-        return {**(self._market_values or {}), **(self._supplier_values or {})}
 
     async def _async_grid_complete(self, values: dict[str, Any]) -> ConfigFlowResult:
         self._grid_values = values
@@ -675,30 +670,12 @@ class ElectricityProConfigFlow(
         ):
             data.pop(CONF_FORECAST_PRICE_AREA, None)
         self._pending_review_values = deepcopy(data)
-        if self._grid_initial_terms is not None:
-            self._pending_review_values[INITIAL_GRID_TARIFF] = {
-                "terms": self._grid_initial_terms.as_dict()
-            }
         return await self.async_step_review()
 
     def _review_defaults(self) -> dict[str, Any] | None:
         return deepcopy(self._pending_review_values)
 
     async def _async_review_complete(self, values: dict[str, Any]) -> ConfigFlowResult:
-        if self._grid_initial_terms is not None:
-            try:
-                now = dt_util.utcnow()
-                self._validate_grid_selection(self._grid_initial_terms)
-            except EltariffError as error:
-                self._grid_choice_error = f"eltariff_{error}"
-                return await self.async_step_grid_choice()
-            values = {
-                **values,
-                INITIAL_GRID_TARIFF: {
-                    "terms": self._grid_initial_terms.as_dict(),
-                    "confirmed_at": now.isoformat(),
-                },
-            }
         return self.async_create_entry(title="Electricity Pro", data=values)
 
     async def async_step_tibber(
@@ -765,7 +742,6 @@ class ElectricityProOptionsFlow(
     InsightFlow,
     HourlyImportFlow,
     DemandTariffFlow,
-    EltariffFlow,
     ReviewFlow,
     _MarkupEstimateFlow,
     OptionsFlow,
@@ -774,7 +750,6 @@ class ElectricityProOptionsFlow(
 
     _review_step_id = "overview"
     _offer_fixed_export_price = True
-    _grid_options = True
 
     def __init__(self) -> None:
         """Initialize the options flow."""
@@ -850,7 +825,7 @@ class ElectricityProOptionsFlow(
         return self._settings_defaults()
 
     def _grid_active_terms(self) -> ImportedTerms | None:
-        runtime = self._eltariff_runtime()
+        runtime = self._grid_runtime()
         if runtime is not None and runtime.grid_prices.periods:
             return runtime.grid_prices.selected
         try:
@@ -858,48 +833,12 @@ class ElectricityProOptionsFlow(
         except ValueError, KeyError, TypeError:
             return None
 
-    async def _async_grid_tariff_selected(
-        self, terms: ImportedTerms
-    ) -> ConfigFlowResult:
-        runtime = self._eltariff_runtime()
-        if (
-            INITIAL_GRID_TARIFF in self.config_entry.data
-            and self.config_entry.state
-            in (
-                ConfigEntryState.NOT_LOADED,
-                ConfigEntryState.SETUP_ERROR,
-                ConfigEntryState.SETUP_RETRY,
-            )
-        ):
-            if runtime is not None and runtime.grid_prices.periods:
-                raise EltariffError("not_loaded")
-            self.hass.config_entries.async_update_entry(
-                self.config_entry,
-                data={
-                    **self.config_entry.data,
-                    INITIAL_GRID_TARIFF: {
-                        "terms": terms.as_dict(),
-                        "confirmed_at": dt_util.utcnow().isoformat(),
-                    },
-                },
-            )
-            return self.async_create_entry(
-                title="", data=dict(self.config_entry.options)
-            )
-        if runtime is None or self.config_entry.state is not ConfigEntryState.LOADED:
-            raise EltariffError("not_loaded")
-        await EltariffImports(self.hass, self.config_entry.entry_id).async_confirm(
-            terms, dt_util.utcnow()
-        )
-        await runtime.async_change_grid_prices(terms)
-        return await self.async_step_grid_choice()
-
     async def _async_grid_manual(self) -> ConfigFlowResult:
         if self.config_entry.state in (
             ConfigEntryState.SETUP_IN_PROGRESS,
             ConfigEntryState.UNLOAD_IN_PROGRESS,
         ):
-            self._grid_choice_error = "eltariff_not_loaded"
+            self._grid_choice_error = "grid_prices_not_loaded"
             return await self.async_step_grid_choice()
         if (
             INITIAL_GRID_TARIFF in self.config_entry.data
@@ -914,7 +853,7 @@ class ElectricityProOptionsFlow(
             ConfigEntryState.SETUP_IN_PROGRESS,
             ConfigEntryState.UNLOAD_IN_PROGRESS,
         ):
-            self._grid_choice_error = "eltariff_not_loaded"
+            self._grid_choice_error = "grid_prices_not_loaded"
             return await self.async_step_grid_choice()
         if (
             INITIAL_GRID_TARIFF in self.config_entry.data
@@ -923,7 +862,7 @@ class ElectricityProOptionsFlow(
             data = dict(self.config_entry.data)
             data.pop(INITIAL_GRID_TARIFF)
             self.hass.config_entries.async_update_entry(self.config_entry, data=data)
-        runtime = self._eltariff_runtime()
+        runtime = self._grid_runtime()
         if self._grid_manual_from_api or (
             runtime is not None
             and runtime.grid_prices.periods
@@ -935,20 +874,20 @@ class ElectricityProOptionsFlow(
                     runtime is None
                     or self.config_entry.state is not ConfigEntryState.LOADED
                 ):
-                    raise EltariffError("not_loaded")
+                    raise GridPriceError("not_loaded")
                 await runtime.async_change_grid_prices(
                     None,
                     manual_fixed=Decimal(str(raw)) if raw is not None else None,
                     manual_override=True,
                     manual_settings=values if self._grid_manual_from_api else None,
                 )
-            except EltariffError as error:
+            except GridPriceError as error:
                 return self.async_show_form(
                     step_id="grid",
                     data_schema=self.add_suggested_values_to_schema(
                         grid_schema(self._grid_mode), values
                     ),
-                    errors={"base": f"eltariff_{error}"},
+                    errors={"base": f"grid_prices_{error}"},
                 )
         return self.async_create_entry(
             title="", data={**self.config_entry.options, **values}
@@ -1005,15 +944,9 @@ class ElectricityProOptionsFlow(
     def _demand_defaults(self) -> dict[str, Any]:
         return self._settings_defaults()
 
-    def _eltariff_runtime(self) -> ElectricityProCoordinator | None:
+    def _grid_runtime(self) -> ElectricityProCoordinator | None:
         runtime = getattr(self.config_entry, "runtime_data", None)
         return runtime if isinstance(runtime, ElectricityProCoordinator) else None
-
-    def _eltariff_entry_id(self) -> str:
-        return self.config_entry.entry_id
-
-    def _eltariff_manual_defaults(self) -> dict[str, Any]:
-        return self._settings_defaults()
 
     def _demand_collection(self) -> HourlyImportCollection | None:
         collection = getattr(
@@ -1045,22 +978,8 @@ class ElectricityProOptionsFlow(
     async def async_step_grid_settings(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        """Open the shared assisted selection before advanced settings."""
+        """Show manual charges and the separate optional demand controls."""
         return await self.async_step_grid_choice(user_input)
-
-    async def async_step_grid_advanced(
-        self, user_input: dict[str, Any] | None = None
-    ) -> ConfigFlowResult:
-        return self.async_show_menu(
-            step_id="grid_advanced",
-            menu_options=[
-                "grid",
-                "eltariff",
-                "eltariff_saved",
-                "eltariff_use",
-                "demand_settings",
-            ],
-        )
 
     async def async_step_demand_settings(
         self, user_input: dict[str, Any] | None = None

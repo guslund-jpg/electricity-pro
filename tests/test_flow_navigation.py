@@ -13,7 +13,7 @@ from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers import selector
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
-from tests.flow_helpers import choose_grid_action, form_values
+from tests.flow_helpers import form_values
 
 from custom_components.electricity_pro.config_flow import (
     ElectricityProConfigFlow,
@@ -33,10 +33,6 @@ COMMON_STEPS = (
     "market_area",
     "supplier",
     "supplier_tibber",
-    "grid_choice",
-    "grid_operator",
-    "grid_tariff",
-    "grid_tariff_review",
     "grid",
     "energy_flows",
     "flow_compatibility",
@@ -53,12 +49,6 @@ OPTIONS_STEPS = (
     "overview",
     "hourly_import",
     "demand_tariff",
-    "eltariff",
-    "eltariff_tariff",
-    "eltariff_preview",
-    "eltariff_saved",
-    "eltariff_use",
-    "eltariff_activate",
 )
 
 
@@ -136,9 +126,6 @@ async def test_every_form_handles_back_before_side_effects_or_field_access(
     with (
         patch("homeassistant.helpers.storage.Store.async_save") as save,
         patch(
-            "custom_components.electricity_pro.coordinator.ElectricityProCoordinator.async_activate_eltariff"
-        ) as activate,
-        patch(
             "custom_components.electricity_pro.coordinator.ElectricityProCoordinator.async_change_grid_prices"
         ) as change,
     ):
@@ -147,7 +134,6 @@ async def test_every_form_handles_back_before_side_effects_or_field_access(
     assert flow._grid_manual_from_api is False
     assert "_supplier_values" not in flow.__dict__
     save.assert_not_called()
-    activate.assert_not_called()
     change.assert_not_called()
 
 
@@ -165,9 +151,8 @@ async def test_options_back_traverses_immediate_parents_and_preserves_settings(h
     grid = await manager.async_configure(
         root["flow_id"], {"next_step_id": "grid_settings"}
     )
-    advanced = await choose_grid_action(manager, grid, "advanced")
     demand = await manager.async_configure(
-        advanced["flow_id"], {"next_step_id": "demand_settings"}
+        grid["flow_id"], {"next_step_id": "demand_settings"}
     )
     leaf = await manager.async_configure(
         demand["flow_id"], {"next_step_id": "demand_tariff"}
@@ -175,7 +160,6 @@ async def test_options_back_traverses_immediate_parents_and_preserves_settings(h
     with patch("homeassistant.helpers.storage.Store.async_save") as save:
         for expected, payload in (
             ("demand_settings", {NAVIGATION: "back", "confirm": True}),
-            ("grid_advanced", {"next_step_id": BACK_STEP}),
             ("grid_choice_manual", {"next_step_id": BACK_STEP}),
             ("menu", {"next_step_id": BACK_STEP}),
         ):
@@ -229,7 +213,7 @@ def test_every_back_control_has_nonempty_translations(filename):
                 continue  # Options-only export editor; Grid options use native menu rows.
             step = resource[flow]["step"][name]
             assert step["data"][NAVIGATION].strip()
-        for step in ("grid_advanced", "demand_settings") if flow == "options" else ():
+        for step in ("demand_settings",) if flow == "options" else ():
             assert resource[flow]["step"][step]["menu_options"][BACK_STEP].strip()
 
 

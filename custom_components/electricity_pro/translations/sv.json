@@ -120,64 +120,6 @@
         "covered_so_far": "Preliminärt estimat; avslutade timmar täcks hittills"
       }
     },
-    "eltariff_charge_status": {
-      "options": {
-        "known": "Känt belopp inklusive moms",
-        "missing": "Tillämpligt belopp saknas",
-        "unsupported": "Prismodellen eller enheten stöds inte",
-        "invalid": "Ogiltigt eller tvetydigt prisunderlag",
-        "vat_missing": "Belopp inklusive moms saknas; moms antas inte"
-      }
-    },
-    "eltariff_import_status": {
-      "options": {
-        "ready": "Prisunderlaget kan sparas efter bekräftelse",
-        "unsupported": "Komplett prisunderlag som stöds saknas",
-        "saved": "Prisperioden är sparad; beräkningen är oförändrad",
-        "duplicate": "Samma prisunderlag är redan sparat; ingen ny period skapades",
-        "stored": "Sparade prisperioder",
-        "empty": "Inga sparade prisperioder",
-        "invalid": "Det sparade underlaget kunde inte läsas; inget har skrivits över"
-      }
-    },
-    "eltariff_source": {
-      "options": {
-        "manual": "Manuell"
-      }
-    },
-    "grid_choice": {
-      "options": {
-        "goteborg": "Göteborg Energi Nät",
-        "halmstad": "Halmstads Energi och Miljö Nät",
-        "falu": "Falu Elnät",
-        "manual": "Ange avgifter manuellt",
-        "later": "Konfigurera senare",
-        "refresh": "Hämta aktuella avgifter",
-        "change": "Byt nätbolag eller tariff",
-        "advanced": "Avancerat och effektavgift",
-        "back": "Tillbaka"
-      }
-    },
-    "grid_decision": {
-      "options": {
-        "use": "Använd dessa avgifter",
-        "retry": "Hämta på nytt",
-        "change": "Välj på nytt",
-        "manual": "Ange avgifter manuellt"
-      }
-    },
-    "grid_tariff_status": {
-      "options": {
-        "active": "Giltiga priser",
-        "expired": "Utgångna priser – hämta aktuella avgifter"
-      }
-    },
-    "grid_source_status": {
-      "options": {
-        "manual": "Manuella avgifter",
-        "not_configured": "Inte konfigurerat"
-      }
-    },
     "configuration_navigation": {
       "options": {
         "continue": "Fortsätt",
@@ -606,73 +548,6 @@
         "data_description": {
           "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
-      },
-      "grid_choice": {
-        "title": "Elnät",
-        "description": "Välj nätbolag för att hämta avgifterna, eller välj manuell inmatning. Nuvarande API-priser visas när de finns. Effektavgift hanteras separat.",
-        "data": {
-          "operator": "Nätbolag",
-          "tariff": "Tariff",
-          "fixed": "Fast nätavgift, jämförelse per månad (inkl. moms)",
-          "transfer": "Överföringsavgift (inkl. moms)",
-          "tax": "Energiskatt (inkl. moms)",
-          "validity": "Giltighet och tidszon",
-          "tariff_status": "Prisstatus",
-          "choice": "Välj",
-          "source_status": "Nuvarande priskälla",
-          "annual_fixed": "Fast avgift enligt prislistan (SEK/år, inkl. moms)",
-          "monthly_component": "Separat månadsdel (SEK/månad, inkl. moms)",
-          "configuration_navigation": "Navigering"
-        },
-        "data_description": {
-          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
-        }
-      },
-      "grid_operator": {
-        "title": "Välj nätbolag",
-        "description": "Välj ditt elnätsbolag, som kan vara ett annat bolag än din elhandlare.",
-        "data": {
-          "operator": "Nätbolag",
-          "configuration_navigation": "Navigering"
-        },
-        "data_description": {
-          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
-        }
-      },
-      "grid_tariff": {
-        "title": "Välj tariff",
-        "description": "Välj tariffen som motsvarar ditt nätavtal. Kontrollera namn och avtalsvillkor; välj inte enbart efter pris.",
-        "data": {
-          "tariff_id": "Tariff",
-          "configuration_navigation": "Navigering"
-        },
-        "data_description": {
-          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
-        }
-      },
-      "grid_tariff_review": {
-        "title": "Granska nätavgifter",
-        "description": "Avgifterna inkluderar moms och ersätter motsvarande manuella avgifter. Effektavgift ingår inte. Välj Använd dessa avgifter för att bekräfta; vid nyinstallation aktiveras valet först när installationen slutförs. Avbryt för att behålla nuvarande val.",
-        "data": {
-          "operator": "Nätbolag",
-          "tariff": "Tariff",
-          "fixed": "Fast nätavgift, jämförelse per månad (inkl. moms)",
-          "transfer": "Överföringsavgift (inkl. moms)",
-          "tax": "Energiskatt (inkl. moms)",
-          "validity": "Giltighet och tidszon",
-          "tariff_status": "Prisstatus",
-          "fixed_status": "Fast avgift",
-          "transfer_status": "Överföring",
-          "tax_status": "Energiskatt",
-          "decision": "Fortsätt",
-          "excluded_components": "Antal särskilda avgifter utanför importen",
-          "annual_fixed": "Fast avgift enligt prislistan (SEK/år, inkl. moms)",
-          "monthly_component": "Separat månadsdel (SEK/månad, inkl. moms)",
-          "configuration_navigation": "Navigering"
-        },
-        "data_description": {
-          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
-        }
       }
     },
     "error": {
@@ -695,20 +570,7 @@
       "invalid_good_price_settings": "Välj Fast prisgräns eller Adaptiv bedömning, använd en percentil mellan 1 och 100 och ange ett giltigt pristak eller lämna taket tomt.",
       "invalid_vat_suggestion": "Ange en ändlig momssats mellan 0 och 100 procent innan du bekräftar, eller lämna bekräftelsen avmarkerad för att behålla den tidigare inställningen.",
       "markup_estimate_unavailable": "Ingen tillförlitlig uppskattning finns. Kontrollera momssatsen, att elområdena stämmer överens, att källorna är tillgängliga, att Tibber-hemmens namn är unika och att valutan stämmer. Priserna måste ha minst fyra exakt matchande avslutade intervall som tillsammans täcker en timme, med ett tillägg som är noll eller större och varierar med högst 0,01 per kWh. Flera Tibber-konton stöds inte. Försök igen senare eller avmarkera bekräftelsen för att använda manuell prissättning.",
-      "tibber_sources_not_found": "Inget aktiverat Tibber-hem med en entitet för aktuell effekt hittades. Välj anpassade eller blandade källor, eller aktivera Tibbers effektentitet.",
-      "eltariff_unsupported_tariff": "Tariffen saknar stöd för automatisk import. Välj en annan tariff eller ange avgifterna manuellt.",
-      "eltariff_cannot_connect": "Tarifftjänsten kunde inte nås. Försök igen senare. Sparade priser är oförändrade.",
-      "eltariff_authentication": "Den offentliga tjänsten nekade åtkomst. Inga inloggningsuppgifter skickades och inga inställningar ändrades.",
-      "eltariff_invalid_response": "Tariffsvaret är ofullständigt eller ogiltigt. Sparade priser är oförändrade.",
-      "eltariff_unsupported_version": "Denna API-version stöds inte av förhandsgranskningen.",
-      "eltariff_no_tariffs": "Inga aktuella konsumtionstariffer för nätbolaget hittades.",
-      "eltariff_invalid_operator": "Välj ett av nätbolagen i listan.",
-      "eltariff_expired": "Tariffen gäller inte längre. Öppna förhandsgranskningen igen för att hämta aktuella tariffer.",
-      "eltariff_storage_invalid": "Sparat prisunderlag är oläsbart eller ogiltigt och har inte skrivits över.",
-      "eltariff_storage_failed": "Sparandet kunde inte bekräftas. Det tidigare aktiva valet är kvar. Försök igen senare.",
-      "eltariff_import_invalid": "Prisunderlaget kan inte sparas. Kontrollera giltighet och komplett underlag och hämta priserna på nytt.",
-      "eltariff_activation_invalid": "Priserna kan inte aktiveras. Kontrollera giltighet, att tariffens tidszon matchar HA och att aktuell priskälla är i SEK/kWh.",
-      "eltariff_not_loaded": "Ladda Electricity Pro innan du aktiverar sparade nätpriser."
+      "tibber_sources_not_found": "Inget aktiverat Tibber-hem med en entitet för aktuell effekt hittades. Välj anpassade eller blandade källor, eller aktivera Tibbers effektentitet."
     },
     "abort": {
       "review_unavailable": "Ingen installationskonfiguration finns att granska. Starta installationen igen."
@@ -1212,122 +1074,21 @@
           "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
-      "eltariff": {
-        "title": "Förhandsgranska nättariff (Eltariff)",
-        "description": "Hämta offentlig tariffinformation för Göteborg, Halmstad eller Falu. Välj ett avtal och granska priserna. Ett separat bekräftelseval krävs för att spara prisunderlag. Beräkningen ändras inte.",
-        "data": {
-          "operator": "Nätbolag",
-          "configuration_navigation": "Navigering"
-        },
-        "data_description": {
-          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
-        }
-      },
-      "eltariff_tariff": {
-        "title": "Välj tariff att förhandsgranska",
-        "description": "Välj ditt aktuella avtal för nätimport. Kontrollera produkt och säkringsstorlek mot nätavtalet. Framtida och avslutade tariffer samt exportavtal visas inte.",
-        "data": {
-          "tariff_id": "Tariff",
-          "configuration_navigation": "Navigering"
-        },
-        "data_description": {
-          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
-        }
-      },
-      "eltariff_preview": {
-        "title": "Förhandsgranskning av nättariff",
-        "description": "Granska beloppen inklusive moms och jämför med de manuella avgifterna. P1Y betyder per år och P1M per månad. Månadsbeloppet visas avrundat; priser per kWh behåller sin precision. Giltigheten slutar före angivet slutdatum. Effektavgifter och dynamiska priser ingår inte. Kryssa uttryckligen i rutan för att spara ett prisunderlag för senare användning. Beräkningen använder fortfarande manuella avgifter. Utan markering återgår du utan att spara.",
-        "data": {
-          "tariff": "Tariff och produkt",
-          "validity": "Giltighet och tariffens tidszon",
-          "fixed_status": "Fast nätavgift: underlag",
-          "fixed_amount": "Fast nätavgift omräknad per månad (SEK, ca)",
-          "fixed_published": "Fast avgift enligt källan",
-          "transfer_status": "Elöverföring: underlag",
-          "transfer_amount": "Elöverföringspris (SEK/kWh)",
-          "tax_status": "Energiskatt: underlag",
-          "tax_amount": "Energiskatt (SEK/kWh)",
-          "excluded_components": "Tariffkomponenter utanför förhandsgranskningen",
-          "evaluated_on": "Prisdatum i tariffens tidszon",
-          "manual_fixed_grid_fee_monthly": "Manuell fast nätavgift (SEK/månad)",
-          "manual_grid_fee_per_kwh": "Manuellt överföringspris/lågpris (SEK/kWh)",
-          "manual_grid_fee_high_per_kwh": "Manuellt överföringspris, högperiod (SEK/kWh)",
-          "manual_energy_tax_per_kwh": "Manuell energiskatt (SEK/kWh)",
-          "import_status": "Sparande av prisunderlag",
-          "price_validity": "Prisunderlagets giltighet",
-          "save_prices": "Bekräfta att spara priserna; aktivering görs separat",
-          "configuration_navigation": "Navigering"
-        },
-        "data_description": {
-          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
-        }
-      },
-      "eltariff_saved": {
-        "title": "Sparade Eltariff-priser",
-        "description": "Detta är sparade prisunderlag. De börjar användas först efter separat aktivering under Elnät. Tider visas i tariffens lokala tidszon; sluttider är exklusive. Bekräfta för att återgå till Elnät.",
-        "data": {
-          "import_status": "Sparstatus",
-          "period_count": "Antal sparade prisperioder",
-          "periods": "Sparade perioder och avtal",
-          "stored_fixed": "Senast sparad fast nätavgift (SEK/månad, ca)",
-          "stored_transfer": "Senast sparat överföringspris (SEK/kWh)",
-          "stored_tax": "Senast sparad energiskatt (SEK/kWh)",
-          "configuration_navigation": "Navigering"
-        },
-        "data_description": {
-          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
-        }
-      },
-      "eltariff_use": {
-        "title": "Välj källa för nätpriser",
-        "description": "Välj en sparad tariff eller återgå till manuella avgifter. Nästa steg visar jämförelsen; inget ändras ännu.",
-        "data": {
-          "source": "Priskälla",
-          "configuration_navigation": "Navigering"
-        },
-        "data_description": {
-          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
-        }
-      },
-      "eltariff_activate": {
-        "title": "Bekräfta nätpriser",
-        "description": "Bekräfta för att börja använda valet nu. Importerade överföringspriser, energiskatt och fast nätavgift ersätter motsvarande manuella avgifter inklusive hög-/lågtariff. Manuella inställningar finns kvar för återgång. Priserna inkluderar moms. Redan bokförda kostnader bevaras; fast nätavgift periodiseras från bytestidpunkten. Vid ny bekräftelse periodiseras årsavgifter efter kalenderårets dagar; månadsbeloppet är ett jämförelsevärde. Utgångna priser blir saknat underlag utan automatisk återgång. Tariffens tidszon måste matcha HA och valutan vara SEK. Effektavgifter ingår inte.",
-        "data": {
-          "active": "Nuvarande val",
-          "selected": "Nytt val och giltighet",
-          "selected_fixed": "Ny fast nätavgift (månadsjämförelse, SEK, oavrundad)",
-          "selected_transfer": "Nytt överföringspris (SEK/kWh)",
-          "selected_tax": "Ny energiskatt (SEK/kWh)",
-          "confirm": "Bekräfta prisbytet från nu",
-          "manual_fixed_grid_fee_monthly": "Manuell fast nätavgift (SEK/månad)",
-          "manual_grid_fee_per_kwh": "Manuellt överföringspris/lågpris (SEK/kWh)",
-          "manual_grid_fee_high_per_kwh": "Manuellt överföringspris, högperiod (SEK/kWh)",
-          "manual_energy_tax_per_kwh": "Manuell energiskatt (SEK/kWh)",
-          "configuration_navigation": "Navigering"
-        },
-        "data_description": {
-          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
-        }
-      },
       "grid_choice": {
         "title": "Elnät",
-        "description": "**{operator}**\n{tariff}\n\n- Fast nätavgift, jämförelse per månad: {fixed}\n- Överföringsavgift: {transfer}\n- Energiskatt: {tax}\n- Giltighet: {validity}\n\nAvgifterna inkluderar moms. Effektavgift hanteras separat.",
+        "description": "**{operator}**\n{tariff}\n\n- Fast nätavgift, jämförelse per månad: {fixed}\n- Överföringsavgift: {transfer}\n- Energiskatt: {tax}\n- Giltighet: {validity}\n\nAvgifterna inkluderar moms. Effektavgift hanteras separat.\n\nTidigare sparade priser används inom sin giltighetstid. API-hämtning är pausad. Spara manuella avgifter för att byta; Tillbaka och Avbryt behåller nuvarande val.",
         "menu_options": {
-          "grid_refresh": "Hämta aktuella avgifter",
-          "grid_operator": "Välj eller byt nätbolag och tariff",
-          "grid_manual": "Ange avgifter manuellt",
-          "grid_advanced": "Avancerat och effektavgift",
+          "grid_manual": "Redigera nätavgifter",
+          "demand_settings": "Mätning och effektavgift",
           "navigation_back": "Tillbaka"
         }
       },
       "grid_choice_expired": {
         "title": "Elnät",
-        "description": "**De sparade avgifterna är inte giltiga nu. Hämta aktuella avgifter och granska dem innan du bekräftar.**\n\n**{operator}**\n{tariff}\n\n- Fast nätavgift, jämförelse per månad: {fixed}\n- Överföringsavgift: {transfer}\n- Energiskatt: {tax}\n- Giltighet: {validity}\n\nAvgifterna inkluderar moms. Effektavgift hanteras separat.",
+        "description": "**De sparade avgifterna är inte giltiga nu. Ange aktuella avgifter manuellt; tidigare kostnader bevaras.**\n\n**{operator}**\n{tariff}\n\n- Fast nätavgift, jämförelse per månad: {fixed}\n- Överföringsavgift: {transfer}\n- Energiskatt: {tax}\n- Giltighet: {validity}\n\nAvgifterna inkluderar moms. Effektavgift hanteras separat.\n\nTidigare sparade priser används inom sin giltighetstid. API-hämtning är pausad. Spara manuella avgifter för att byta; Tillbaka och Avbryt behåller nuvarande val.",
         "menu_options": {
-          "grid_refresh": "Hämta aktuella avgifter",
-          "grid_operator": "Välj eller byt nätbolag och tariff",
-          "grid_manual": "Ange avgifter manuellt",
-          "grid_advanced": "Avancerat och effektavgift",
+          "grid_manual": "Redigera nätavgifter",
+          "demand_settings": "Mätning och effektavgift",
           "navigation_back": "Tillbaka"
         }
       },
@@ -1335,9 +1096,8 @@
         "title": "Elnät",
         "description": "**Manuella nätavgifter**\n\n- Fast nätavgift per månad: {fixed_grid_fee_monthly}\n- Överföringsavgift per kWh: {grid_fee_per_kwh}\n- Energiskatt per kWh: {energy_tax_per_kwh}\n\nBeloppen inkluderar moms och använder priskällans valuta. Ett streck betyder att avgiften saknas. Effektavgift hanteras separat.",
         "menu_options": {
-          "grid_operator": "Välj eller byt nätbolag och tariff",
-          "grid_manual": "Ange avgifter manuellt",
-          "grid_advanced": "Avancerat och effektavgift",
+          "grid_manual": "Redigera nätavgifter",
+          "demand_settings": "Mätning och effektavgift",
           "navigation_back": "Tillbaka"
         }
       },
@@ -1345,19 +1105,17 @@
         "title": "Elnät",
         "description": "**Manuella nätavgifter med hög-/lågtariff**\n\n- Fast nätavgift per månad: {fixed_grid_fee_monthly}\n- Överföring, lågperiod per kWh: {grid_fee_per_kwh}\n- Överföring, högperiod per kWh: {grid_fee_high_per_kwh}\n- Energiskatt per kWh: {energy_tax_per_kwh}\n\nBeloppen inkluderar moms och använder priskällans valuta. Ett streck betyder att avgiften saknas. Effektavgift hanteras separat.",
         "menu_options": {
-          "grid_operator": "Välj eller byt nätbolag och tariff",
-          "grid_manual": "Ange avgifter manuellt",
-          "grid_advanced": "Avancerat och effektavgift",
+          "grid_manual": "Redigera nätavgifter",
+          "demand_settings": "Mätning och effektavgift",
           "navigation_back": "Tillbaka"
         }
       },
       "grid_choice_empty": {
         "title": "Elnät",
-        "description": "**Nätavgifter är inte konfigurerade.**\n\nVälj nätbolag och tariff för att hämta avgifter, eller ange dem manuellt. Effektavgift hanteras separat.",
+        "description": "**Nätavgifter är inte konfigurerade.**\n\nAnge avgifterna från ditt nätavtal manuellt. Effektavgift hanteras separat.",
         "menu_options": {
-          "grid_operator": "Välj eller byt nätbolag och tariff",
-          "grid_manual": "Ange avgifter manuellt",
-          "grid_advanced": "Avancerat och effektavgift",
+          "grid_manual": "Redigera nätavgifter",
+          "demand_settings": "Mätning och effektavgift",
           "navigation_back": "Tillbaka"
         }
       },
@@ -1370,64 +1128,6 @@
         },
         "data_description": {
           "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
-        }
-      },
-      "grid_operator": {
-        "title": "Välj nätbolag",
-        "description": "Välj ditt elnätsbolag, som kan vara ett annat bolag än din elhandlare.",
-        "data": {
-          "operator": "Nätbolag",
-          "configuration_navigation": "Navigering"
-        },
-        "data_description": {
-          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
-        }
-      },
-      "grid_tariff": {
-        "title": "Välj tariff",
-        "description": "Välj tariffen som motsvarar ditt nätavtal. Kontrollera namn och avtalsvillkor; välj inte enbart efter pris.",
-        "data": {
-          "tariff_id": "Tariff",
-          "configuration_navigation": "Navigering"
-        },
-        "data_description": {
-          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
-        }
-      },
-      "grid_tariff_review": {
-        "title": "Granska nätavgifter",
-        "description": "Avgifterna inkluderar moms och ersätter motsvarande manuella avgifter. Effektavgift ingår inte. Välj Använd dessa avgifter för att bekräfta; vid nyinstallation aktiveras valet först när installationen slutförs. Avbryt för att behålla nuvarande val.",
-        "data": {
-          "operator": "Nätbolag",
-          "tariff": "Tariff",
-          "fixed": "Fast nätavgift, jämförelse per månad (inkl. moms)",
-          "transfer": "Överföringsavgift (inkl. moms)",
-          "tax": "Energiskatt (inkl. moms)",
-          "validity": "Giltighet och tidszon",
-          "tariff_status": "Prisstatus",
-          "fixed_status": "Fast avgift",
-          "transfer_status": "Överföring",
-          "tax_status": "Energiskatt",
-          "decision": "Fortsätt",
-          "excluded_components": "Antal särskilda avgifter utanför importen",
-          "annual_fixed": "Fast avgift enligt prislistan (SEK/år, inkl. moms)",
-          "monthly_component": "Separat månadsdel (SEK/månad, inkl. moms)",
-          "configuration_navigation": "Navigering"
-        },
-        "data_description": {
-          "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
-        }
-      },
-      "grid_advanced": {
-        "title": "Avancerade elnätsinställningar",
-        "description": "Välj nätavgifter eller inställningar för effektavgift.",
-        "menu_options": {
-          "grid": "Nätavgifter",
-          "demand_settings": "Effektavgift",
-          "eltariff": "Förhandsgranska nättariff (Eltariff)",
-          "eltariff_saved": "Sparade Eltariff-priser",
-          "eltariff_use": "Aktivera sparade nätpriser",
-          "navigation_back": "Tillbaka"
         }
       }
     },
@@ -1468,19 +1168,9 @@
       "demand_source_confirmation_required": "Bekräfta källan för timvis nätimport för denna anläggning.",
       "invalid_demand_settings": "Sparade effektprisperioder är ogiltiga och har inte skrivits över.",
       "demand_source_changed": "Källan för timvis nätimport ändrades medan formuläret var öppet. Granska den och bekräfta på nytt.",
-      "eltariff_cannot_connect": "Tarifftjänsten kunde inte nås. Försök igen senare. Sparade priser är oförändrade.",
-      "eltariff_authentication": "Den offentliga tjänsten nekade åtkomst. Inga inloggningsuppgifter skickades och inga inställningar ändrades.",
-      "eltariff_invalid_response": "Tariffsvaret är ofullständigt eller ogiltigt. Sparade priser är oförändrade.",
-      "eltariff_unsupported_version": "Denna API-version stöds inte av förhandsgranskningen.",
-      "eltariff_no_tariffs": "Inga aktuella konsumtionstariffer för nätbolaget hittades.",
-      "eltariff_invalid_operator": "Välj ett av nätbolagen i listan.",
-      "eltariff_expired": "Tariffen gäller inte längre. Öppna förhandsgranskningen igen för att hämta aktuella tariffer.",
-      "eltariff_storage_invalid": "Sparat prisunderlag är oläsbart eller ogiltigt och har inte skrivits över.",
-      "eltariff_storage_failed": "Sparandet kunde inte bekräftas. Det tidigare aktiva valet är kvar. Försök igen senare.",
-      "eltariff_import_invalid": "Prisunderlaget kan inte sparas. Kontrollera giltighet och komplett underlag och hämta priserna på nytt.",
-      "eltariff_activation_invalid": "Priserna kan inte aktiveras. Kontrollera giltighet, att tariffens tidszon matchar HA och att aktuell priskälla är i SEK/kWh.",
-      "eltariff_not_loaded": "Ladda Electricity Pro innan du aktiverar sparade nätpriser.",
-      "eltariff_unsupported_tariff": "Tariffen saknar stöd för automatisk import. Välj en annan tariff eller ange avgifterna manuellt."
+      "grid_prices_storage_failed": "Sparningen kunde inte bekräftas. Det tidigare prisvalet behålls. Försök igen.",
+      "grid_prices_not_loaded": "Ladda Electricity Pro innan du ändrar sparade nätpriser.",
+      "grid_prices_activation_invalid": "Nätpriserna kunde inte ändras. Kontrollera avgifterna och spara igen."
     }
   },
   "entity": {

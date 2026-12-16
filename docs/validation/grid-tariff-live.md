@@ -1,7 +1,7 @@
 # Unreleased grid-tariff live verification
 
 **Scope update, 16 December 2026:** unreleased invoice reconciliation is parked;
-API setup is agreed for parking in a separate change. The records below retain
+API setup is also parked; saved development prices remain readable. The records below retain
 their original builds, outcomes and limitations. See the
 [feature scope decision](../development/feature-scope-after-v1.8.2.md).
 No test-instance change is part of this scope update.

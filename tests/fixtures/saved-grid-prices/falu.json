@@ -1,0 +1,45 @@
+{
+  "operator": "falu",
+  "api_version": "0.3.2",
+  "tariff_id": "8dc14e32-58d2-555f-b6fa-77d91dd91354",
+  "product": "FEV-LGH-16A",
+  "timezone": "Europe/Stockholm",
+  "tariff_from": "2025-11-01",
+  "tariff_until": "2031-01-01",
+  "valid_from": "2026-01-01",
+  "valid_until": "2027-01-01",
+  "name": "Säkring Lägenhet 16 A",
+  "fetched_at": "2026-12-04T12:00:00+00:00",
+  "components": [
+    {
+      "role": "fixed",
+      "id": "7e79bc75-e4cc-59c2-98dd-63421a5187c9",
+      "valid_from": "2025-11-01",
+      "valid_until": "2031-01-01",
+      "net": "108.0",
+      "gross": "135.0",
+      "unit": "P1M",
+      "currency": "SEK"
+    },
+    {
+      "role": "tax",
+      "id": "6d16e173-bebc-5330-a410-de0700dddd55",
+      "valid_from": "2026-01-01",
+      "valid_until": "2027-01-01",
+      "net": "0.36",
+      "gross": "0.45",
+      "unit": "kWh",
+      "currency": "SEK"
+    },
+    {
+      "role": "transfer",
+      "id": "1e916e1c-0d73-5b05-9ecc-a7520cfbc946",
+      "valid_from": "2025-11-01",
+      "valid_until": "2031-01-01",
+      "net": "0.09",
+      "gross": "0.1125",
+      "unit": "kWh",
+      "currency": "SEK"
+    }
+  ]
+}

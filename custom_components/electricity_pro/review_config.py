@@ -35,8 +35,8 @@ from .flow_compatibility import (
 )
 from .flow_sources import FLOW_KEYS
 from .grid_config import SCHEDULE_DEFAULTS, TIME_OF_USE, grid_errors, grid_mode
-from .grid_selection import initial_terms
-from .eltariff import OPERATORS
+from .saved_grid_tariff import initial_terms
+from .saved_grid_prices import SAVED_GRID_OPERATORS
 from .insight_config import insight_errors
 from .measurement_config import ADVANCED_MEASUREMENTS
 from .pricing import (
@@ -230,7 +230,7 @@ def _review_grid_source(group: _Group, values: Mapping[str, Any]) -> None:
     if selected is not None:
         group.text(
             "grid_operator_tariff",
-            f"{OPERATORS[selected.operator].name} · {selected.name} ({selected.product})",
+            f"{SAVED_GRID_OPERATORS[selected.operator]} · {selected.name} ({selected.product})",
         )
 
 
