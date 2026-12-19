@@ -122,6 +122,19 @@ class DemandTariffFlow(NavigationFlow):
     _opened_demand = False
     _shown_demand_scope: DemandScope | None = None
 
+    def _demand_needs_confirmation(
+        self, defaults: dict[str, Any], snapshot: CommittedImportSnapshot | None
+    ) -> bool:
+        try:
+            return (
+                defaults.get(DEMAND_ENABLED) is not True
+                or snapshot is None
+                or DemandScope.from_dict(defaults.get(DEMAND_SCOPE))
+                != DemandScope(snapshot.binding.source, snapshot.epoch)
+            )
+        except KeyError, ValueError, TypeError:
+            return True
+
     def _demand_defaults(self) -> dict[str, Any]:
         raise NotImplementedError
 
@@ -142,7 +155,10 @@ class DemandTariffFlow(NavigationFlow):
         period, errors = _period_input(values)
         if snapshot is None:
             errors["base"] = "demand_hourly_source_required"
-        if values.get(_CONFIRM) is not True:
+        if (
+            self._demand_needs_confirmation(defaults, snapshot)
+            and values.get(_CONFIRM) is not True
+        ):
             errors[_CONFIRM] = "demand_source_confirmation_required"
         if errors or period is None or snapshot is None:
             return None, errors
@@ -223,9 +239,10 @@ class DemandTariffFlow(NavigationFlow):
             ): selector.BooleanSelector(),
             vol.Required(_VAT_RATE): selector.TextSelector(),
             vol.Required(_FROM): selector.TextSelector(),
-            vol.Required(_CONFIRM, default=False): selector.BooleanSelector(),
             **_preview_fields(demand_preview(collection, defaults), snapshot),
         }
+        if self._demand_needs_confirmation(defaults, snapshot):
+            fields[vol.Optional(_CONFIRM, default=False)] = selector.BooleanSelector()
         return self.async_show_form(
             step_id="demand_tariff",
             data_schema=self.add_suggested_values_to_schema(vol.Schema(fields), values),

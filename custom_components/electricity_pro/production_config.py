@@ -7,6 +7,12 @@ from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.helpers import entity_registry as er, selector
 
 from .flow_navigation import NavigationFlow
+from .source_confirmation import (
+    SourceFingerprints,
+    previously_confirmed,
+    replaced_while_editing,
+    source_fingerprints,
+)
 
 from .const import DOMAIN
 from .export_price_config import (
@@ -28,8 +34,9 @@ from .flow_compatibility import (
     PRESENCE_OPTIONS,
 )
 
-PRODUCTION_KEYS = (*FLOW_KEYS, *COMPATIBILITY_KEYS)
 CONF_CONFIRM_SEMANTICS = "confirm_flow_semantics"
+CONF_FLOW_CONFIRMATION = "flow_source_confirmation"
+PRODUCTION_KEYS = (*FLOW_KEYS, *COMPATIBILITY_KEYS, CONF_FLOW_CONFIRMATION)
 
 
 class ProductionFlow(NavigationFlow):
@@ -42,6 +49,22 @@ class ProductionFlow(NavigationFlow):
     _offer_fixed_export_price = False
     _export_price_edited = False
     _export_price_terms: ExportPriceTerms | None = None
+    _production_shown_sources: SourceFingerprints
+
+    def _production_sources(self) -> SourceFingerprints:
+        return source_fingerprints(
+            self.hass,
+            {key: (self._production_values or {}).get(key) for key in FLOW_KEYS},
+        )
+
+    def _production_needs_confirmation(self) -> bool:
+        return not (
+            any(self._production_reference.get(key) for key in FLOW_KEYS)
+            and previously_confirmed(
+                self._production_reference.get(CONF_FLOW_CONFIRMATION),
+                self._production_sources(),
+            )
+        )
 
     def _production_defaults(self) -> dict[str, Any]:
         raise NotImplementedError
@@ -76,9 +99,11 @@ class ProductionFlow(NavigationFlow):
                         exclude_entities=own,
                     )
                 )
-            fields[vol.Optional(CONF_CONFIRM_SEMANTICS, default=False)] = (
-                selector.BooleanSelector()
-            )
+            self._production_shown_sources = self._production_sources()
+            if self._production_needs_confirmation():
+                fields[vol.Optional(CONF_CONFIRM_SEMANTICS, default=False)] = (
+                    selector.BooleanSelector()
+                )
         return vol.Schema(fields)
 
     async def _async_clear_production(self) -> ConfigFlowResult:
@@ -94,6 +119,11 @@ class ProductionFlow(NavigationFlow):
                 key.replace("_phase_convention", "_entity")
             ):
                 values[key] = "unknown"
+        if (
+            CONF_FLOW_CONFIRMATION in values
+            or CONF_FLOW_CONFIRMATION in self._production_reference
+        ):
+            values[CONF_FLOW_CONFIRMATION] = None
         self._production_values = values
         return await self._async_production_complete(values)
 
@@ -141,15 +171,30 @@ class ProductionFlow(NavigationFlow):
                     ):
                         errors[key] = "invalid_flow_source"
                 confirmed = user_input.get(CONF_CONFIRM_SEMANTICS) is True
-                if sources and not confirmed:
+                fingerprints = self._production_sources()
+                replaced = replaced_while_editing(
+                    self._production_shown_sources, fingerprints
+                )
+                if sources and (
+                    replaced
+                    or (self._production_needs_confirmation() and not confirmed)
+                ):
+                    confirmed = False
                     errors["base"] = "confirm_flow_semantics"
                 if not errors:
                     if not sources:
                         return await self._async_clear_production()
+                    self._production_values[CONF_FLOW_CONFIRMATION] = fingerprints
                     for key in PHASE_KEYS:
                         source_key = key.replace("_phase_convention", "_entity")
+                        previous = self._production_reference.get(
+                            CONF_FLOW_CONFIRMATION
+                        )
                         if selected[source_key] != self._production_reference.get(
                             source_key
+                        ) or (
+                            isinstance(previous, dict)
+                            and previous.get(source_key) != fingerprints.get(source_key)
                         ):
                             self._production_values[key] = "unknown"
                     self._production_review_pending = True
@@ -172,6 +217,11 @@ class ProductionFlow(NavigationFlow):
         if not self._production_review_pending:
             return await self.async_step_energy_flows()
         assert self._production_values is not None
+        if user_input is not None and (
+            self._production_values.get(CONF_FLOW_CONFIRMATION)
+            != self._production_sources()
+        ):
+            return await self.async_step_energy_flows()
         phases = tuple(
             key
             for key in PHASE_KEYS
@@ -271,6 +321,8 @@ class ProductionFlow(NavigationFlow):
             else:
                 self._export_price_terms = None
             if not errors:
+                if values.get(CONF_FLOW_CONFIRMATION) != self._production_sources():
+                    return await self.async_step_energy_flows()
                 self._export_price_edited = True
                 return await self._async_production_complete(dict(values))
             defaults.update(user_input)

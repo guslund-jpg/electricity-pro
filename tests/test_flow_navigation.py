@@ -161,10 +161,10 @@ async def test_options_back_traverses_immediate_parents_and_preserves_settings(h
         for expected, payload in (
             ("demand_settings", {NAVIGATION: "back", "confirm": True}),
             ("grid_choice_manual", {"next_step_id": BACK_STEP}),
-            ("menu", {"next_step_id": BACK_STEP}),
         ):
             leaf = await manager.async_configure(leaf["flow_id"], payload)
             assert leaf["step_id"] == expected
+    assert BACK_STEP not in leaf["menu_options"]
     assert (entry.data, entry.options) == before
     save.assert_not_called()
     manager.async_abort(leaf["flow_id"])

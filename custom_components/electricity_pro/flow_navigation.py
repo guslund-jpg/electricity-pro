@@ -22,6 +22,7 @@ _DRAFT_PREFIXES = (
     "_supplier_",
     "_grid_",
     "_production_",
+    "_hourly_import_",
     "_insight_",
     "_vat_",
     "_markup_",
@@ -91,6 +92,19 @@ class _Frame:
 class NavigationFlow(ConfigEntryBaseFlow):
     """Remember displayed screens and their transient drafts, never saved state."""
 
+    _navigation_root_sections: frozenset[str] = frozenset()
+
+    def _navigation_has_parent(self, step_id: str | None) -> bool:
+        frames = self._navigation_frames
+        return bool(
+            frames
+            and frames[0].result.get("step_id") != step_id
+            and not (
+                frames[0].result.get("step_id") == "menu"
+                and self._navigation_key(step_id) in self._navigation_root_sections
+            )
+        )
+
     @property
     def _navigation_frames(self) -> list[_Frame]:
         return cast(list[_Frame], self.__dict__.setdefault("_navigation_history", []))
@@ -130,8 +144,7 @@ class NavigationFlow(ConfigEntryBaseFlow):
         last_step: bool | None = None,
         preview: str | None = None,
     ) -> ConfigFlowResult:
-        frames = self._navigation_frames
-        if frames and frames[0].result.get("step_id") != step_id:
+        if self._navigation_has_parent(step_id):
             data_schema = NavigationSchema(data_schema or vol.Schema({}))
         return self._navigation_remember(
             super().async_show_form(
@@ -154,8 +167,7 @@ class NavigationFlow(ConfigEntryBaseFlow):
         description_placeholders: Mapping[str, str] | None = None,
     ) -> ConfigFlowResult:
         options = list(cast(Iterable[str], menu_options))
-        frames = self._navigation_frames
-        if frames and frames[0].result.get("step_id") != step_id:
+        if self._navigation_has_parent(step_id):
             options.append(BACK_STEP)
         return self._navigation_remember(
             super().async_show_menu(

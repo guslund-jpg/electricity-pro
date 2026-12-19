@@ -296,7 +296,7 @@
           "grid_export_energy_entity": "Livstidsregister för energi som levererats till elnätet, i Wh/kWh. Ska vara separat från importerad energi.",
           "household_power_entity": "Hela hushållets AC-last, inklusive vanlig elbilsladdning och distributionsförluster men exklusive batteriladdning. En importgivare mäter bara effekten som tas från elnätet. Den visar inte den del av hushållets behov som täcks av egen produktion eller batteri och kan även inkludera batteriladdning. Välj därför en separat källa för hushållets last.",
           "household_energy_entity": "Livstidsregister för samma hushållslast exklusive batteriladdning, i Wh/kWh. Registret ska omfatta hushållets elanvändning oavsett om elen kommer från nätet, egen produktion eller batteri. Ett importregister mäter bara energin från nätet och kan även inkludera batteriladdning.",
-          "confirm_flow_semantics": "De valda källorna har dessa betydelser för hela anläggningen på AC-sidan och visar livstidsenergi. Ingen anläggningsbalans, batterifördelning eller exportintäkt beräknas.",
+          "confirm_flow_semantics": "Bekräfta när du aktiverar eller byter källor. Redan bekräftade, oförändrade registrerade källor behöver inte bekräftas igen. Källorna avser hela anläggningen på AC-sidan och livstidsenergi.",
           "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
@@ -779,7 +779,7 @@
           "grid_export_energy_entity": "Livstidsregister för energi som levererats till elnätet, i Wh/kWh. Ska vara separat från importerad energi.",
           "household_power_entity": "Hela hushållets AC-last, inklusive vanlig elbilsladdning och distributionsförluster men exklusive batteriladdning. En importgivare mäter bara effekten som tas från elnätet. Den visar inte den del av hushållets behov som täcks av egen produktion eller batteri och kan även inkludera batteriladdning. Välj därför en separat källa för hushållets last.",
           "household_energy_entity": "Livstidsregister för samma hushållslast exklusive batteriladdning, i Wh/kWh. Registret ska omfatta hushållets elanvändning oavsett om elen kommer från nätet, egen produktion eller batteri. Ett importregister mäter bara energin från nätet och kan även inkludera batteriladdning.",
-          "confirm_flow_semantics": "De valda källorna har dessa betydelser för hela anläggningen på AC-sidan och visar livstidsenergi. Ingen anläggningsbalans, batterifördelning eller exportintäkt beräknas.",
+          "confirm_flow_semantics": "Bekräfta när du aktiverar eller byter källor. Redan bekräftade, oförändrade registrerade källor behöver inte bekräftas igen. Källorna avser hela anläggningen på AC-sidan och livstidsenergi.",
           "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
@@ -1043,7 +1043,7 @@
         "data_description": {
           "hourly_import_entity": "Wh eller kWh. Valet är oberoende av befintliga källor för energi och kostnader.",
           "hourly_import_timestamp_attribute": "Lämna tomt för HA:s rapporttid. Ange annars ett attribut med tidszonsangiven tidsstämpel som följer varje verklig energirapport.",
-          "confirm_lifetime_import": "Bekräfta källans innebörd varje gång du sparar. Byte eller avstängning bryter kontinuiteten och behåller avslutade block.",
+          "confirm_lifetime_import": "Bekräfta vid aktivering, källbyte eller ändrad tidsstämpel. Oförändrade, bekräftade registrerade källor behöver inte bekräftas igen. Byte eller avstängning bryter kontinuiteten och behåller avslutade block.",
           "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },
@@ -1070,7 +1070,7 @@
         "data_description": {
           "demand_price_per_kw": "Noll betyder en känd nollavgift. Ange priset enligt ditt nätavtal.",
           "demand_valid_from": "Nya eller ändrade priser gäller från denna eller en framtida månad. Tidigare perioder behålls.",
-          "confirm_demand_source": "Äldre mätarepoker blandas inte automatiskt in efter källbyte.",
+          "confirm_demand_source": "Bekräfta vid aktivering eller ny källa/mätarepok. Enbart prisändringar behåller den bekräftade källan. Äldre mätarepoker blandas inte automatiskt in efter källbyte.",
           "configuration_navigation": "Tillbaka går till föregående steg utan att spara ändringarna på denna sida."
         }
       },

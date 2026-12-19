@@ -21,6 +21,13 @@
 
 ### Changed
 
+- Simplify the seven Configure sections by removing first-level navigation
+  controls; retain Back in deeper steps and the setup wizard. Reuse reviewed
+  production/export, hourly-import and demand source confirmations, retaining
+  explicit consent on activation and source/meter changes. Older source bindings
+  need one confirmation to record their registry identity. Accounting and
+  measurement-history formats are unchanged.
+
 - Park unreleased Eltariff API fetching, normalization, operator/tariff selection,
   import and activation dialogs on the reference branch. Use manual setup and a
   two-choice Grid menu. Preserve confirmed development price periods, accounting,
