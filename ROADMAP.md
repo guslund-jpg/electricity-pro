@@ -74,11 +74,12 @@ Make the current experience easier to understand, maintain and trust:
   [Dashboard verification and limits](docs/validation/dashboard-compatibility.md)
 - **Keep grid setup simple.** Use manual charges and a compact Grid menu.
   API setup and invoice reconciliation are parked on the reference branch;
-  the remaining development-price reader is removed before beta. Transition the
-  test installation once, accepting a changed current-month estimate while
-  preserving energy totals, completed hours and Recorder history.
+  the remaining development-price reader is removed. The test installation's
+  manual transition, reload and restart are live-verified, preserving energy
+  totals, completed hours and compared Recorder history. Continue bounded manual
+  workflow testing before beta; a changed test-month estimate was accepted.
   [Feature scope and data preservation](docs/development/feature-scope-after-v1.8.2.md),
-  [historical verification](docs/validation/grid-tariff-live.md),
+  [manual-transition verification and limits](docs/validation/grid-tariff-live.md#pr-578-manual-price-transition-live-verification),
   [tariff follow-up #165](https://github.com/guslund-jpg/electricity-pro/issues/165)
 - **Make optional demand estimates understandable.** Unreleased `main` has a
   separate monthly view in all six dashboards, now live-verified. Continue bounded
