@@ -35,8 +35,6 @@ from .flow_compatibility import (
 )
 from .flow_sources import FLOW_KEYS
 from .grid_config import SCHEDULE_DEFAULTS, TIME_OF_USE, grid_errors, grid_mode
-from .saved_grid_tariff import initial_terms
-from .saved_grid_prices import SAVED_GRID_OPERATORS
 from .insight_config import insight_errors
 from .measurement_config import ADVANCED_MEASUREMENTS
 from .pricing import (
@@ -211,32 +209,8 @@ GAP_OPTIONS = [
 ]
 
 
-def _review_grid_values(values: Mapping[str, Any]) -> Mapping[str, Any]:
-    selected = initial_terms(dict(values))
-    if selected is not None:
-        amounts = selected.gross_amounts()
-        return {
-            **values,
-            "grid_fee_per_kwh": amounts["transfer"],
-            "energy_tax_per_kwh": amounts["tax"],
-            "fixed_grid_fee_monthly": amounts["fixed"],
-            "grid_fee_high_per_kwh": None,
-        }
-    return values
-
-
-def _review_grid_source(group: _Group, values: Mapping[str, Any]) -> None:
-    selected = initial_terms(dict(values))
-    if selected is not None:
-        group.text(
-            "grid_operator_tariff",
-            f"{SAVED_GRID_OPERATORS[selected.operator]} · {selected.name} ({selected.product})",
-        )
-
-
 def review_schema(hass: HomeAssistant, values: Mapping[str, Any]) -> vol.Schema:
     """Render a saved configuration or final setup draft without modifying it."""
-    values = _review_grid_values(values)
     groups = {
         name: _Group(hass)
         for name in (
@@ -364,7 +338,6 @@ def review_schema(hass: HomeAssistant, values: Mapping[str, Any]) -> vol.Schema:
     )
 
     grid = groups["grid"]
-    _review_grid_source(grid, values)
     mode = grid_mode(dict(values))
     grid.choice(
         "grid_mode", mode, ("unconfigured", "constant", TIME_OF_USE), "grid_mode"

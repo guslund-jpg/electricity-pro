@@ -12,7 +12,6 @@ from homeassistant.config_entries import (
     ConfigEntry,
     ConfigFlowResult,
     OptionsFlow,
-    ConfigEntryState,
 )
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import HomeAssistantError
@@ -54,10 +53,7 @@ from .pricing import (
     PricingStrategy,
     VatTreatment,
 )
-from .grid_config import GridFlow, grid_schema
-from .coordinator import ElectricityProCoordinator
-from .grid_prices import GridPriceError
-from decimal import Decimal
+from .grid_config import GridFlow
 from .source_adapters import DiscoveredSource, discover_tibber_sources
 from .settings import resolve_settings
 from .measurement_config import (
@@ -81,9 +77,7 @@ from .production_config import ProductionFlow
 from .insight_config import InsightFlow
 from .hourly_import_config import HourlyImportFlow
 from .demand_tariff_config import DemandTariffFlow
-from .saved_grid_tariff import INITIAL_GRID_TARIFF, initial_terms
 from .grid_menu import GridMenuFlow
-from .saved_grid_prices import ImportedTerms
 from .hourly_import_storage import HourlyImportCollection
 from .review_config import ReviewFlow
 from .markup_estimate import CONF_ESTIMATE_MARKUP, MarkupEstimate, async_estimate_markup
@@ -837,71 +831,7 @@ class ElectricityProOptionsFlow(
     def _grid_defaults(self) -> dict[str, Any]:
         return self._settings_defaults()
 
-    def _grid_active_terms(self) -> ImportedTerms | None:
-        runtime = self._grid_runtime()
-        if runtime is not None and runtime.grid_prices.periods:
-            return runtime.grid_prices.selected
-        try:
-            return initial_terms(dict(self.config_entry.data))
-        except ValueError, KeyError, TypeError:
-            return None
-
-    async def _async_grid_manual(self) -> ConfigFlowResult:
-        if self.config_entry.state in (
-            ConfigEntryState.SETUP_IN_PROGRESS,
-            ConfigEntryState.UNLOAD_IN_PROGRESS,
-        ):
-            self._grid_choice_error = "grid_prices_not_loaded"
-            return await self.async_step_grid_choice()
-        if (
-            INITIAL_GRID_TARIFF in self.config_entry.data
-            and self.config_entry.state is not ConfigEntryState.LOADED
-        ):
-            return await self.async_step_grid()
-        self._grid_manual_from_api = self._grid_active_terms() is not None
-        return await self.async_step_grid()
-
     async def _async_grid_complete(self, values: dict[str, Any]) -> ConfigFlowResult:
-        if self.config_entry.state in (
-            ConfigEntryState.SETUP_IN_PROGRESS,
-            ConfigEntryState.UNLOAD_IN_PROGRESS,
-        ):
-            self._grid_choice_error = "grid_prices_not_loaded"
-            return await self.async_step_grid_choice()
-        if (
-            INITIAL_GRID_TARIFF in self.config_entry.data
-            and self.config_entry.state is not ConfigEntryState.LOADED
-        ):
-            data = dict(self.config_entry.data)
-            data.pop(INITIAL_GRID_TARIFF)
-            self.hass.config_entries.async_update_entry(self.config_entry, data=data)
-        runtime = self._grid_runtime()
-        if self._grid_manual_from_api or (
-            runtime is not None
-            and runtime.grid_prices.periods
-            and runtime.grid_prices.selected is None
-        ):
-            raw = values.get("fixed_grid_fee_monthly")
-            try:
-                if (
-                    runtime is None
-                    or self.config_entry.state is not ConfigEntryState.LOADED
-                ):
-                    raise GridPriceError("not_loaded")
-                await runtime.async_change_grid_prices(
-                    None,
-                    manual_fixed=Decimal(str(raw)) if raw is not None else None,
-                    manual_override=True,
-                    manual_settings=values if self._grid_manual_from_api else None,
-                )
-            except GridPriceError as error:
-                return self.async_show_form(
-                    step_id="grid",
-                    data_schema=self.add_suggested_values_to_schema(
-                        grid_schema(self._grid_mode), values
-                    ),
-                    errors={"base": f"grid_prices_{error}"},
-                )
         return self.async_create_entry(
             title="", data={**self.config_entry.options, **values}
         )
@@ -945,21 +875,13 @@ class ElectricityProOptionsFlow(
         )
 
     def _review_defaults(self) -> dict[str, Any]:
-        values = self._settings_defaults()
-        selected = self._grid_active_terms()
-        if selected is not None:
-            values[INITIAL_GRID_TARIFF] = {"terms": selected.as_dict()}
-        return values
+        return self._settings_defaults()
 
     def _hourly_import_defaults(self) -> dict[str, Any]:
         return self._settings_defaults()
 
     def _demand_defaults(self) -> dict[str, Any]:
         return self._settings_defaults()
-
-    def _grid_runtime(self) -> ElectricityProCoordinator | None:
-        runtime = getattr(self.config_entry, "runtime_data", None)
-        return runtime if isinstance(runtime, ElectricityProCoordinator) else None
 
     def _demand_collection(self) -> HourlyImportCollection | None:
         collection = getattr(

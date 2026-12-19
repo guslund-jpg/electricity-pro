@@ -23,10 +23,10 @@ settings. You can edit one section at a time. Then
 [add a dashboard](../../examples/dashboards/README.md#quick-installation).
 
 On unreleased `main`, **Configure → Grid** (**Elnät**) is a clickable menu.
-Its summary shows manual charges, missing setup or previously confirmed
-development prices and their validity. Choose **Edit grid charges** or
-**Measurements and demand charge**. Manual edits take effect only when successfully saved; existing
-valid prices continue while editing or cancelling. API fetching is parked.
+Its summary shows the configured manual charges or missing setup. Choose
+**Edit grid charges** or **Measurements and demand charge**. Manual edits take
+effect only when successfully saved; cancelling leaves the saved amounts in use.
+API fetching and saved imported prices are parked before release.
 
 On unreleased `main`, the first screen of each of the seven Configure sections
 uses the close button to cancel, without a Continue/Back navigation field or menu
@@ -476,32 +476,21 @@ then not added to the live value, preventing double counting.
 <a id="confirmed-import-and-activation"></a>
 <!-- markdownlint-enable MD033 -->
 
-### Manual setup and saved development prices
+### Manual grid setup
 
 New installations enter grid charges manually after the supplier screen. In
-**Configure → Grid**, the summary is followed by **Edit grid charges**,
-**Measurements and demand charge**, and **Back**. Use amounts from your grid
-agreement, including VAT, in the same currency as your electricity prices.
-Demand collection/estimates remain optional and separate from cost totals.
+**Configure → Grid**, the summary is followed by **Edit grid charges** and
+**Measurements and demand charge**. Use amounts from your grid agreement,
+including VAT, in the same currency as your electricity prices. Demand collection
+and estimates remain optional and separate from cost totals. For an annual fixed
+fee, enter the monthly amount (annual fee divided by 12).
 
-API fetching, operator/tariff selection, saved-import tools and invoice
-reconciliation are parked before release. The complete implementation is
+API fetching, operator/tariff selection, saved imported prices and invoice
+reconciliation are parked before release. Their complete implementation is
 preserved on the [reference branch](https://github.com/guslund-jpg/electricity-pro/tree/codex/parked-eltariff-invoice-20261216).
 See the [scope decision](../development/feature-scope-after-v1.8.2.md).
-
-If the development installation already uses confirmed imported prices, the
-summary still shows those prices and their validity. They remain in use until
-expiry or a successful manual save. Open **Edit grid charges**, review the saved
-manual amounts and save explicitly to switch. Back, Cancel and failed saving
-retain the current selection. Expired prices remain incomplete; they do not
-silently fall back to manual amounts. No API refresh or reactivation is offered.
-
-Price boundaries, existing annual/monthly fixed-fee accrual, booked amounts and
-history are retained across manual saving and restart. Annual fees keep their
-original calendar-day calculation; monthly-normalized older segments keep their
-original meaning. Unobserved consumption is not reconstructed. Imported prices
-are neither copied into manual settings nor used to reprice earlier periods.
-Existing evidence files remain untouched; new installations create none.
+This unreleased development-data transition is not an upgrade requirement for
+users of published v1.8.2.
 
 ### Manual charges
 

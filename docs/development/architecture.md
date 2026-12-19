@@ -117,8 +117,7 @@ Paths are relative to `custom_components/electricity_pro/`.
 | `market_config.py` | Native Nord Pool entry, bidding-area and currency review before supplier configuration |
 | `supplier_config.py` | Shared supplier declarations, VAT/markup assistance, fixed fees and optional daily cost source |
 | `grid_config.py` | Grid amounts, high/low schedule, Workday source and draft validation |
-| `grid_menu.py` | Manual charge summary, read-only saved development prices and optional demand controls |
-| `saved_grid_prices.py`, `saved_grid_tariff.py`, `grid_prices.py` | Detached saved-price decoding, confirmed-draft recovery and unchanged selection/accrual checkpoints; no API acquisition |
+| `grid_menu.py` | Manual charge summary and optional demand controls |
 | `production_config.py`, `insight_config.py` | Optional measured-flow declarations and fixed/adaptive usage preferences |
 | `review_config.py` | Read-only final setup draft and options overview with configured price-component coverage |
 | `source_adapters.py` | Guided discovery and provider-specific configuration assistance |
@@ -171,17 +170,14 @@ Paths are relative to `custom_components/electricity_pro/`.
 
 API acquisition and normalization are parked with the unreleased configuration
 dialogs on the [reference branch](https://github.com/guslund-jpg/electricity-pro/tree/codex/parked-eltariff-invoice-20261216).
-Runtime retains only detached saved-price codecs, frozen accepted source
-identities and original grid-period calculation/validation. Existing checkpoints
-restore without consulting endpoints or role profiles. The independent evidence
-store is dormant: no reads, writes or deletion. A previously confirmed setup
-draft can complete its statistics checkpoint, preserving its original consent
-time, and is cleared only after acknowledgement.
-
-The Grid menu offers manual editing and separate measurement/demand controls.
-Valid saved development prices continue until explicit manual saving or expiry;
-expired prices remain missing. Price changes retain the transactional checkpoint
-and publication freeze. See the [scope decision](feature-scope-after-v1.8.2.md).
+The remaining development-price readers and their transaction/confirmation paths
+are also removed before beta. `main` uses manual constant/high-low grid charges
+and monthly fixed fees only. There is no API tariff format, imported-price expiry
+filter or setup-draft recovery on the runtime path. The historical import evidence
+store is dormant. The one test installation has an explicitly approved targeted
+transition, accepting a changed current-month estimate while protecting energy,
+hour blocks, closed archives and Recorder history. See the
+[scope decision](feature-scope-after-v1.8.2.md).
 
 ### Hourly import foundation (#165)
 
@@ -433,27 +429,11 @@ setup draft or saved settings. Native selectors carry English/Swedish labels and
 choices through Home Assistant's frontend translations. No review-only fields
 are persisted.
 
-`GridSelectionFlow` is the primary Grid path in installation and options. The
-same public client and immutable tariff terms supply operator selection, tariff
-selection and a review; manual amounts stay in `GridFlow`. Raw preview/evidence
-and demand controls remain in the secondary `grid_advanced` menu. Options reuse
-the existing import confirmation and acknowledged prospective price-change path.
-A failed activation can leave inactive evidence, but cannot select unacknowledged
-prices; retries deduplicate that evidence. The final configuration review derives
-API amounts in a detached display view rather than copying them into manual keys.
-
-New installations keep `initial_grid_tariff` only in the setup draft until final
-confirmation. The created entry carries exact terms and a confirmation instant.
-Before listeners, cost observations or entities start, the coordinator validates
-the selection, confirms its evidence and acknowledges the initial price checkpoint.
-It then removes the one-time entry field. A crash after the checkpoint but before
-field removal restores the existing price sequence instead of reactivating it.
-An existing statistics file without a valid price sequence is never overwritten
-by this bootstrap. Failure retains the draft for retry or an explicit options
-replacement/manual choice. The entry update listener is attached after startup
-so consuming that one-time field cannot trigger a recursive reload. Ledger,
-hour-block and price checkpoint formats are unchanged; no background fetching
-or new Recorder entities are introduced.
+`GridMenuFlow` renders the manual-charge summary and routes to `GridFlow` or
+separate hourly/demand controls. The setup wizard uses `GridFlow` directly.
+Editing remains a draft until a successful form completion; Back/Cancel cannot
+save an amount or activate a source. The options update uses the normal reload
+path. No API selection or initial imported-price draft is available.
 
 Component coverage delegates to the existing pricing/VAT calculations and
 complete-source guard. Live declarations and raw Nord Pool forecasts are reviewed
@@ -737,22 +717,16 @@ and a separate rounded representation for the dashboard.
 Decimal strings, partial-coverage labels, calculations and one-minute
 publication keep their existing contracts.
 
-`grid_prices.py` retains explicit selection boundaries and a per-period fixed-fee
-calculation version. Restored version-1 periods retain monthly normalization.
-New confirmed imports use each component's original `P1Y`/`P1M` unit with calendar
-year/month day divisors and actual fractions of local DST days. Reactivating an
-unchanged old import starts a new period; later duplicates do not. Version-2 grid
-checkpoints preserve both methods, while old readers reject the new format rather
-than silently reprice it. Source evidence, the cost ledger, closed archives and
-Recorder publication contracts are unchanged. Invoice net/VAT rounding remains
-separate from exact accrual and shared monetary display rounding.
+Fixed grid charges use the existing monthly calendar accrual in
+`household_cost.py`, alongside supplier fees. API annual-fee periods and their
+saved codecs are parked with the original implementation. Existing monetary
+display rounding and the separate demand estimate are unchanged.
 
 Invoice reconciliation is parked before release. Its response-only HA action,
 coordinator hook and three comparison/input modules are absent from `main`.
 The [historical contract](invoice-reconciliation.md) and
 [feature scope decision](feature-scope-after-v1.8.2.md) retain the reference branch
-and reintroduction criteria. Hourly import, grid price periods, the cost ledger
-and their stores remain unchanged.
+and reintroduction criteria. Hourly import, the cost ledger and their retained checkpoint formats remain.
 
 For fixed-rate export, `export_observation.py` pairs the directional counter's
 latest accepted increment with its two HA receipt timestamps. It selects one

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import hashlib
 import json
 import logging
@@ -10,19 +9,17 @@ from collections.abc import Callable, Mapping
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
-from pathlib import Path
 from typing import Any, TypedDict
 
-from homeassistant.config_entries import ConfigEntry, ConfigEntryState
+from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_HOMEASSISTANT_STOP, UnitOfEnergy
 from homeassistant.core import (
     Event,
     EventStateChangedData,
     HomeAssistant,
-    CoreState,
     callback,
 )
-from homeassistant.exceptions import HomeAssistantError, ConfigEntryError
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import (
     async_track_state_change_event,
@@ -54,8 +51,8 @@ from .calculations import (
     calculate_effective_price_breakdown,
     effective_price_metadata,
 )
+from .household_cost import accrued_fixed_fees
 from .cost_ledger import CostLedger, VariableCostSummary
-from .grid_config import GRID_KEYS, grid_errors, grid_mode
 from .exceptions import ActionValidationError
 from .monthly_cost_archive import MonthlyVariableCost, MonthlyVariableCostArchive
 from .directional_flow_tracker import (
@@ -72,10 +69,6 @@ from .hourly_import_storage import HourlyImportCollection
 from .demand_publication import DemandEstimatePublication
 from .flow_sources import CHANNELS
 from .flow_compatibility import PowerInput
-from .grid_prices import GridPrices, GridPriceError
-from .saved_grid_tariff import INITIAL_GRID_TARIFF, initial_terms, validate_selection
-from .saved_grid_prices import ImportedTerms
-from .pricing import PriceComponent
 from .const import (
     CONF_ENERGY_TAX_PER_KWH,
     CONF_FORECAST_NORDPOOL_CONFIG_ENTRY,
@@ -164,21 +157,14 @@ class _StatisticsStore(Store[dict[str, Any]]):
         hass: HomeAssistant,
         key: str,
         saved: Callable[[dict[str, Any]], None],
-        current: Callable[[dict[str, Any]], bool] = lambda _: True,
     ) -> None:
         super().__init__(hass, _STORAGE_VERSION, key, atomic_writes=True)
         self._saved = saved
-        self._current = current
 
     async def _async_write_data(self, data: dict[str, Any]) -> None:
         # Store.async_save also returns on a failed write or a deferred final write.
-        # HA holds its write lock here. Resolve delayed snapshots before checking
-        # their revision; an older queued snapshot must not undo an activation.
-        if "data_func" in data:
-            data["data"] = data.pop("data_func")()
-        if self._current(data["data"]):
-            await super()._async_write_data(data)
-            self._saved(data["data"])
+        await super()._async_write_data(data)
+        self._saved(data["data"])
 
 
 class _DataUpdates(TypedDict, total=False):
@@ -302,9 +288,6 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
             hass=hass,
             entry=entry,
         )
-        self._grid_change_lock = asyncio.Lock()
-        self._pending_grid_prices: GridPrices | None = None
-        self._deferred_rollover: datetime | None = None
         self._flows = DirectionalFlowTracker(
             self._local_timezone, self._provider.flow_sources.bindings
         )
@@ -341,21 +324,12 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
             hass,
             f"{DOMAIN}.{entry.entry_id}.statistics",
             self._async_statistics_saved,
-            self._grid_checkpoint_current,
         )
         self._statistics_components = self._build_statistics_components()
 
     async def async_start(self) -> None:
         """Start listening for provider source changes."""
-        initial = self._entry.data.get(INITIAL_GRID_TARIFF)
-        had_statistics = (
-            await self.hass.async_add_executor_job(Path(self._store.path).exists)
-            if initial is not None
-            else False
-        )
         await self._async_restore_statistics()
-        if initial is not None:
-            await self._async_initialize_grid_tariff(had_statistics)
         self._entry.async_on_unload(self._async_save_statistics)
         await self.hourly_import.async_start()
         self._entry.async_on_unload(self.hourly_import.async_stop)
@@ -415,216 +389,6 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
         )
 
         self.async_set_updated_data(self._read(power_observed=True))
-        prices = self._provider.grid_prices
-        if (
-            prices.periods
-            and prices.selected is None
-            and prices.periods[-1].manual_fixed != self._provider.manual_fixed_grid_fee
-        ):
-            await self.async_change_grid_prices(None)
-
-    @property
-    def grid_prices(self) -> GridPrices:
-        return self._provider.grid_prices
-
-    async def _async_initialize_grid_tariff(self, had_statistics: bool) -> None:
-        """Consume a confirmed setup draft once, before the first priced reading."""
-        if not self.grid_prices.periods:
-            if had_statistics:
-                raise ConfigEntryError(
-                    "Initial grid tariff cannot replace existing statistics"
-                )
-            try:
-                terms = initial_terms(dict(self._entry.data))
-                if terms is None:
-                    raise ValueError("Missing initial tariff")
-                at = datetime.fromisoformat(
-                    self._entry.data[INITIAL_GRID_TARIFF]["confirmed_at"]
-                )
-                if at.utcoffset() is None:
-                    raise ValueError("Initial tariff confirmation needs an offset")
-                validate_selection(terms, at, str(self._local_timezone))
-                validate_selection(terms, dt_util.utcnow(), str(self._local_timezone))
-                unit = self._provider.read().readings.current_price_unit
-                if unit is not None and _currency_from_price_unit(unit) != "SEK":
-                    raise ValueError("Imported grid prices require SEK")
-                proposed = self.grid_prices.change(at, terms, None)
-                self._pending_grid_prices = proposed
-                snapshot = self._statistics_data()
-                snapshot["grid_prices"] = proposed.as_dict()
-                task = asyncio.create_task(self._store.async_save(snapshot))
-                interrupted = False
-                while not task.done():
-                    try:
-                        await asyncio.shield(task)
-                    except asyncio.CancelledError:
-                        interrupted = True
-                task.result()
-                if self.grid_prices != proposed:
-                    raise ValueError("Initial tariff write was not acknowledged")
-                if interrupted:
-                    raise asyncio.CancelledError
-            except (
-                HomeAssistantError,
-                OSError,
-                ValueError,
-                KeyError,
-                TypeError,
-            ) as error:
-                raise ConfigEntryError(
-                    "Grid tariff setup could not be completed; retry or save manual grid charges in options"
-                ) from error
-            finally:
-                self._pending_grid_prices = None
-        data = dict(self._entry.data)
-        data.pop(INITIAL_GRID_TARIFF)
-        self.hass.config_entries.async_update_entry(self._entry, data=data)
-
-    def _grid_checkpoint_current(self, data: dict[str, Any]) -> bool:
-        expected = self._pending_grid_prices or self.grid_prices
-        return bool(data.get("grid_prices", {}).get("revision", 0) == expected.revision)
-
-    async def async_change_grid_prices(
-        self,
-        terms: ImportedTerms | None,
-        *,
-        manual_fixed: Decimal | None = None,
-        manual_override: bool = False,
-        manual_settings: dict[str, Any] | None = None,
-    ) -> None:
-        """Acknowledge one coherent cost checkpoint before publishing the new source."""
-        async with self._grid_change_lock:
-            if self.hass.state in (
-                CoreState.stopping,
-                CoreState.final_write,
-                CoreState.stopped,
-            ):
-                raise GridPriceError("storage_failed")
-            provider = None
-            if manual_settings is not None:
-                manual_settings = dict(manual_settings)
-                if (
-                    terms is not None
-                    or set(manual_settings) != set(GRID_KEYS)
-                    or grid_errors(manual_settings, grid_mode(manual_settings))
-                ):
-                    raise GridPriceError("activation_invalid")
-                provider = ElectricityProEntityProvider(
-                    self.hass, self._entry, grid_settings=manual_settings
-                )
-                workday = manual_settings.get(CONF_GRID_FEE_WORKDAY_ENTITY)
-                await self._async_refresh_non_working_dates(
-                    dt_util.now(),
-                    provider=provider,
-                    workday_entity=workday if isinstance(workday, str) else None,
-                )
-                manual_override = True
-                manual_fixed = provider.manual_fixed_grid_fee
-                if self.hass.state in (
-                    CoreState.stopping,
-                    CoreState.final_write,
-                    CoreState.stopped,
-                ):
-                    raise GridPriceError("storage_failed")
-                if (
-                    self._entry.state is not ConfigEntryState.LOADED
-                    or getattr(self._entry, "runtime_data", None) is not self
-                ):
-                    raise GridPriceError("not_loaded")
-            before = self._read()
-            now = dt_util.now().astimezone(self._local_timezone)
-            manual = (
-                self._provider.manual_fixed_grid_fee
-                if not manual_override
-                else manual_fixed
-            )
-            try:
-                proposed = self.grid_prices.change(now, terms, manual)
-            except ValueError as error:
-                raise GridPriceError("activation_invalid") from error
-            if proposed == self.grid_prices and manual_settings is None:
-                return
-            if (
-                terms is not None
-                and _currency_from_price_unit(before.readings.current_price_unit)
-                != "SEK"
-            ):
-                raise GridPriceError("activation_invalid")
-            self._pending_grid_prices = proposed
-            snapshot = self._statistics_data_for_save()
-            snapshot["grid_prices"] = proposed.as_dict()
-            # Cancellation must not release the freeze while executor I/O is live.
-            task = asyncio.create_task(self._store.async_save(snapshot))
-            interrupted = False
-            try:
-                while not task.done():
-                    try:
-                        await asyncio.shield(task)
-                    except asyncio.CancelledError:
-                        interrupted = True
-                task.result()
-                if self.grid_prices != proposed:
-                    raise GridPriceError("storage_failed")
-                if provider is not None and manual_settings is not None:
-                    # Publish the edited amounts only after the price checkpoint
-                    # is acknowledged, even when the saving task was cancelled.
-                    provider.grid_prices = proposed
-                    self._provider = provider
-                    self.hass.config_entries.async_update_entry(
-                        self._entry,
-                        options={**self._entry.options, **manual_settings},
-                    )
-                # Resolve at consent, even if the disk write crosses expiry.
-                # The old source reading still covers the open meter interval.
-                context = replace(
-                    before.context,
-                    grid_fee_per_kwh=self._provider.grid_fee_at(now),
-                    energy_tax_per_kwh=self._provider.energy_tax_at(now),
-                )
-                breakdown = calculate_effective_price_breakdown(
-                    before.readings.current_price,
-                    context.pricing_metadata,
-                    context.grid_fee_per_kwh,
-                    context.energy_tax_per_kwh,
-                    context.supplier_markup_per_kwh,
-                )
-                effective = calculate_declared_effective_price(
-                    before.readings.current_price,
-                    context.pricing_metadata,
-                    context.grid_fee_per_kwh,
-                    context.energy_tax_per_kwh,
-                    context.supplier_markup_per_kwh,
-                )
-                if (
-                    context.pricing_metadata is None
-                    or effective_price_metadata(
-                        context.pricing_metadata,
-                        context.grid_fee_per_kwh,
-                        context.energy_tax_per_kwh,
-                        context.supplier_markup_per_kwh,
-                    ).completeness.value
-                    != "complete"
-                ):
-                    effective = None
-                self._local_costs.observe_price(
-                    now,
-                    before.results.current_supplier_price,
-                    effective,
-                    breakdown
-                    if breakdown is not None and breakdown.total == effective
-                    else None,
-                )
-            except (HomeAssistantError, OSError, ValueError) as error:
-                raise GridPriceError("storage_failed") from error
-            finally:
-                self._pending_grid_prices = None
-                if self._deferred_rollover is not None:
-                    rollover, self._deferred_rollover = self._deferred_rollover, None
-                    self._async_daily_rollover(rollover)
-                self.async_set_updated_data(self._read())
-                self._recalculate_forecast_insights()
-            if interrupted:
-                raise asyncio.CancelledError
 
     @property
     def export_compensation(self) -> ExportIntervalResult | None:
@@ -708,8 +472,6 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
     @callback
     def _schedule_statistics_save(self, *, immediate: bool = False) -> None:
         """Keep the first pending deadline while routine readings accumulate."""
-        if self._pending_grid_prices is not None:
-            return
         if self._statistics_save_pending and not immediate:
             return
         self._statistics_save_pending = True
@@ -737,12 +499,6 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
 
     @callback
     def _async_statistics_saved(self, data: dict[str, Any]) -> None:
-        pending = self._pending_grid_prices
-        if pending is not None and data.get("grid_prices") == pending.as_dict():
-            self._provider.grid_prices = pending
-            self._adaptive_tariff_signature = _adaptive_tariff_signature(
-                self._entry, pending
-            )
         self._async_export_statistics_saved(data)
         history = self._variable_cost_history
         if history is None or _VARIABLE_COST_STATISTICS not in data:
@@ -783,8 +539,7 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
 
     async def _async_save_statistics(self) -> None:
         """Flush the latest checkpoint for unload or a user-initiated reset."""
-        async with self._grid_change_lock:
-            await self._store.async_save(self._statistics_data_for_save())
+        await self._store.async_save(self._statistics_data_for_save())
 
     async def _async_timing_tick(self, now: datetime) -> None:
         """Close timing-history segments while source states remain quiet."""
@@ -793,9 +548,6 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
     @callback
     def _async_daily_rollover(self, now: datetime) -> None:
         """Finalize timing history and clear daily state at local midnight."""
-        if self._pending_grid_prices is not None:
-            self._deferred_rollover = now
-            return
         local_now = now.astimezone(self._local_timezone)
         self._read_flows(local_now)
         inputs = self._provider.read()
@@ -1141,10 +893,6 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
 
     async def async_confirm_meter_reset(self) -> None:
         """Accept a known lifetime meter replacement, retaining existing totals."""
-        if self._pending_grid_prices is not None:
-            raise HomeAssistantError(
-                "A grid price change is being saved; retry shortly"
-            )
         if not self._provider.energy_source_is_lifetime_total:
             raise ActionValidationError(
                 "This action requires a lifetime accumulated energy source",
@@ -1169,10 +917,6 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
 
     async def async_reset_monthly_energy(self) -> None:
         """Discard only this entry's monthly energy total and establish a baseline."""
-        if self._pending_grid_prices is not None:
-            raise HomeAssistantError(
-                "A grid price change is being saved; retry shortly"
-            )
         data = self._read()
         energy = _energy_in_kwh(
             data.results.current_energy, data.results.current_energy_unit
@@ -1221,15 +965,6 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
     def _build_statistics_components(self) -> tuple[StatisticsComponent, ...]:
         """Register existing sections in their original load and dump order."""
         return (
-            StatisticsComponent(
-                ("grid_prices",),
-                self._restore_grid_prices,
-                lambda: (
-                    {"grid_prices": self.grid_prices.as_dict()}
-                    if self.grid_prices.periods
-                    else {}
-                ),
-            ),
             StatisticsComponent(
                 (_RECORDER_PERIOD_BASELINE,),
                 self._restore_recorder_period_baseline,
@@ -1372,33 +1107,8 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
             ),
         )
 
-    def _restore_grid_prices(self, stored: Checkpoint) -> None:
-        self._provider.grid_prices = GridPrices.from_dict(
-            stored["grid_prices"], str(self._local_timezone)
-        )
-        self._adaptive_tariff_signature = _adaptive_tariff_signature(
-            self._entry, self.grid_prices
-        )
-
     def _cost_scope_matches(self, previous: object) -> bool:
-        if not self.grid_prices.periods:
-            return previous == self._local_cost_scope
-        if not isinstance(previous, dict) or not isinstance(
-            previous.get("settings"), dict
-        ):
-            return False
-
-        def without_grid(scope: dict[str, Any]) -> dict[str, Any]:
-            return {
-                **scope,
-                "settings": {
-                    k: v
-                    for k, v in scope.get("settings", {}).items()
-                    if not k.startswith("grid_fee_") and k != CONF_ENERGY_TAX_PER_KWH
-                },
-            }
-
-        return without_grid(previous) == without_grid(self._local_cost_scope)
+        return previous == self._local_cost_scope
 
     def _restore_recorder_period_baseline(self, stored: Checkpoint) -> None:
         self.recorder_period_baseline = RecorderPeriodBaseline.from_dict(
@@ -1550,12 +1260,6 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
     @callback
     def _read(self, *, power_observed: bool = False) -> ElectricityProData:
         """Read provider data and update derived statistics."""
-        if self._pending_grid_prices is not None and self.data is not None:
-            return self.data
-        return self._read_sources(power_observed=power_observed)
-
-    def _read_sources(self, *, power_observed: bool = False) -> ElectricityProData:
-        """Consume source observations only outside an atomic grid-price change."""
         inputs = self._provider.read()
         source_energy_kwh = _energy_in_kwh(
             inputs.readings.import_energy_value,
@@ -1674,7 +1378,6 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
         history = self._variable_cost_history
         currency = _currency_from_price_unit(inputs.readings.current_price_unit)
         before = ledger.as_dict()
-        self._expire_imported_costs(now, inputs)
         bookings = ledger.update(
             now,
             source_energy_kwh,
@@ -1698,7 +1401,7 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
                 pending_since=ledger.pending_interval_start(now),
             )
             should_save |= history.dirty
-        fixed_fees = self.grid_prices.fixed_fees(
+        fixed_fees = accrued_fixed_fees(
             now,
             inputs.context.fixed_supplier_fee_this_month,
             inputs.context.fixed_grid_fee_this_month,
@@ -1857,23 +1560,6 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
             maximum_hold=_TIMING_POWER_MAX_HOLD,
         )
 
-    def _expire_imported_costs(self, now: datetime, inputs: ProviderSnapshot) -> None:
-        pending = self._local_costs.pending_interval_start(now)
-        metadata = inputs.context.pricing_metadata
-        if pending is None or (
-            metadata is not None
-            and all(
-                metadata.scope.includes(c)
-                for c in (PriceComponent.VARIABLE_GRID_FEE, PriceComponent.ENERGY_TAX)
-            )
-        ):
-            return
-        for boundary in self.grid_prices.boundaries(pending, now):
-            if self.grid_prices.amount_at("transfer", boundary, Decimal(0)) is None:
-                self._local_costs.expire_effective_price(
-                    boundary.astimezone(self._local_timezone)
-                )
-
     def _update_adaptive_price_history(
         self,
         inputs: ProviderSnapshot,
@@ -1961,8 +1647,6 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
                 pricing_metadata=replace(interval.pricing_metadata, vat_rate=rate),
             )
             for interval in self._forecast_cache.intervals
-            if self.grid_prices.covers(interval.start, interval.end)
-            and (self.grid_prices.selected is None or interval.currency == "SEK")
         ]
         now = dt_util.now()
         inputs = self._provider.read()
@@ -2102,25 +1786,12 @@ def _currency_from_price_unit(unit: str | None) -> str | None:
     return None
 
 
-def _adaptive_tariff_signature(
-    entry: ConfigEntry, grid: GridPrices | None = None
-) -> str:
+def _adaptive_tariff_signature(entry: ConfigEntry) -> str:
     """Return a stable fingerprint for price-affecting configuration."""
     settings = resolve_settings(entry.data, entry.options)
     relevant_settings = {
         key: settings[key] for key in _ADAPTIVE_SCOPE_CONFIG_KEYS if key in settings
     }
-    if grid is not None and grid.selected is not None:
-        relevant_settings = {
-            k: v
-            for k, v in relevant_settings.items()
-            if not k.startswith("grid_fee_") and k != CONF_ENERGY_TAX_PER_KWH
-        }
-        relevant_settings["eltariff_rates"] = {
-            role: str(amount)
-            for role, amount in grid.selected.gross_amounts().items()
-            if role != "fixed"
-        }
     serialized = json.dumps(
         relevant_settings,
         ensure_ascii=True,

@@ -107,12 +107,11 @@ async def test_every_form_handles_back_before_side_effects_or_field_access(
     """Even consent flags and malformed fields cannot enter a leaf's save path."""
     flow = flow_class()
     flow.hass, flow.flow_id, flow.handler = hass, "navigation-test", DOMAIN
-    flow._grid_manual_from_api = False
     parent = flow.async_show_form(step_id="parent", data_schema=vol.Schema({}))
     child = flow.async_show_form(
         step_id=step, data_schema=vol.Schema({vol.Required("amount"): int})
     )
-    flow._grid_manual_from_api = True
+    flow._grid_values = {"unsaved": True}
     flow._supplier_values = {"unsaved": True}
     submitted = child["data_schema"](
         {
@@ -125,16 +124,12 @@ async def test_every_form_handles_back_before_side_effects_or_field_access(
     )
     with (
         patch("homeassistant.helpers.storage.Store.async_save") as save,
-        patch(
-            "custom_components.electricity_pro.coordinator.ElectricityProCoordinator.async_change_grid_prices"
-        ) as change,
     ):
         result = await getattr(flow, f"async_step_{step}")(submitted)
     assert result["step_id"] == parent["step_id"]
-    assert flow._grid_manual_from_api is False
+    assert "_grid_values" not in flow.__dict__
     assert "_supplier_values" not in flow.__dict__
     save.assert_not_called()
-    change.assert_not_called()
 
 
 async def test_options_back_traverses_immediate_parents_and_preserves_settings(hass):
