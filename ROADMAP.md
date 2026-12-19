@@ -72,10 +72,11 @@ Make the current experience easier to understand, maintain and trust:
   Retain v2/v3 compatibility and repeat bounded frontend checks as dependencies
   change; physical touch-device and synthetic edge-case limits remain explicit.
   [Dashboard verification and limits](docs/validation/dashboard-compatibility.md)
-- **Keep grid setup simple.** Make manual charges the primary journey. API setup
-  and invoice reconciliation are parked on the reference branch. Preserve existing
-  development price periods and accounting while removing API fetching and choices. This is a scope decision, not a new release or
-  a change to the live installation.
+- **Keep grid setup simple.** Use manual charges and a compact Grid menu.
+  API setup and invoice reconciliation are parked on the reference branch;
+  the remaining development-price reader is removed before beta. Transition the
+  test installation once, accepting a changed current-month estimate while
+  preserving energy totals, completed hours and Recorder history.
   [Feature scope and data preservation](docs/development/feature-scope-after-v1.8.2.md),
   [historical verification](docs/validation/grid-tariff-live.md),
   [tariff follow-up #165](https://github.com/guslund-jpg/electricity-pro/issues/165)
@@ -139,8 +140,8 @@ balance. [Storage and whole-home planning #244](https://github.com/guslund-jpg/e
   regulatory and API readiness after Ei's report, due **12 April 2027**; that is a
   proposal deadline, not a promise of final rules or a harmonized API. Prioritize
   **Mölndal Energi Nät** if a documented tariff API becomes available and passes
-  support review. Retain the bounded saved-price reader for development data,
-  with no new API imports or reactivation screens.
+  support review. No saved API-price reader or reactivation path remains on
+  `main`; reintroduction starts from current code and verified requirements.
   [Ei's project and timetable](https://ei.se/om-oss/projekt/pagaende/regeringsuppdrag-om-effektavgifter),
   [tariff follow-up #165](https://github.com/guslund-jpg/electricity-pro/issues/165),
   [tariff catalogue #175](https://github.com/guslund-jpg/electricity-pro/issues/175)

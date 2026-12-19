@@ -1,7 +1,8 @@
 # Feature scope after v1.8.2
 
-**Decision: 16 December 2026.** Simplify the next release around manual setup.
-Beta remains on hold; this decision does not change the HA test installation.
+**Decision: 16 December; development-price removal approved 19 December 2026.**
+Simplify the next release around manual setup. Beta remains on hold. The approved
+one-time test transition accepts a changed current-month cost estimate.
 The features below were developed after v1.8.2 and have not been released.
 Existing released functionality is unaffected.
 
@@ -9,18 +10,20 @@ Existing released functionality is unaffected.
 
 | Feature | Decision/status | Main modules | Saved state | Settings |
 | --- | --- | --- | --- | --- |
-| Manual grid charges | Retain | `grid_config.py`, `grid_tariff.py`, `grid_prices.py` | Config entry/options and statistics checkpoint | Grid → manual charges |
+| Manual grid charges | Retain | `grid_config.py`, `grid_tariff.py`, `grid_menu.py` | Config entry/options and statistics checkpoint | Grid → manual charges |
 | Hourly import | Retain, opt-in experimental | `hourly_import.py`, `import_blocks.py`, `hourly_import_source.py`, `hourly_import_storage.py` | Independent hourly-import store | Grid → measurements and demand charge → measurements |
 | Demand estimate | Retain, opt-in experimental; pause expansion | `demand_tariff.py`, `demand_tariff_config.py`, `demand_preview.py`, `demand_publication.py` | Config entry/options; committed hours | Grid → measurements and demand charge → tariff |
 | Quarter-hour calculation | Retain pure foundation, inactive | `quarter_hour_import.py`, shared `import_blocks.py` | No HA collection/store | None |
 | Eltariff API setup | Parked | Acquisition, normalization and dialogs on reference branch | Existing import evidence remains untouched | No fetch, operator/tariff, import or activation screens |
-| Confirmed development prices | Retain data-preservation path | `saved_grid_prices.py`, `saved_grid_tariff.py`, `grid_prices.py` | Existing statistics checkpoint; same format | Read-only summary; switch only by saving manual charges |
+| Confirmed development prices | Removed before beta; never released | Code retained on the reference branch | Remove API-only test metadata once; retain other checkpoint sections | Manual charges only |
 | Invoice reconciliation | Parked in this change | Archived `invoice_reconciliation.py`, `grid_invoice_input.py`, `invoice_action.py` | No own store; response only | Removed `reconcile_grid_invoice` HA action |
 
-Store names use the configuration entry ID:
-`electricity_pro.<entry_id>.statistics`, `.hourly_import` and `.eltariff_imports`.
-They are HA integration stores, separate from Recorder history. No store, entity,
-closed-month amount or Recorder row is deleted or repriced by parking these features.
+The retained stores are `electricity_pro.<entry_id>.statistics` and
+`.hourly_import`, separate from Recorder history. Removing development prices
+is a targeted operation on the one test installation, not a general migration or
+a statistics reset. Existing entity identities and closed-month variable amounts
+are retained. Dormant `.eltariff_imports` evidence may remain as an unused file;
+the integration does not read or write it.
 Demand estimates remain separate from cost totals and retain their existing
 measurement-gap and provisional billing-calendar limits.
 
@@ -37,32 +40,28 @@ The [historical invoice action](../reference/invoice-reconciliation.md) and
 [comparison contract](invoice-reconciliation.md) retain their original file
 addresses and evidence; their examples no longer describe an available action.
 
-## Saved development prices after API parking
+## Development-price exit decision
 
-No released API compatibility promise is needed. The development installation
-has used imported prices, however, so removal must preserve acknowledged price
-boundaries, booked costs and fixed-fee accrual for months containing price changes.
-Switching to manual entry alone does not remove that dependency: earlier annual
-fee segments still contribute to the current month.
+The API and invoice work never shipped in an official release. Remove the
+remaining `saved_grid_prices.py`, `saved_grid_tariff.py` and `grid_prices.py`
+readers, confirmed-draft recovery, imported-price filters and coordinator
+transaction. Normal manual high/low pricing, fixed monthly accrual, hourly
+collection, demand estimates and the inactive quarter calculation remain.
+No general compatibility layer or month/year closing wait is required.
 
-The detached reader and calculator retain the existing component/period format,
-original annual/monthly accrual versions, source identity and ledger scope. No
-network endpoints or normalization profiles remain on the runtime path. Existing
-import-evidence files are neither read nor changed. Previously confirmed initial
-setup drafts can finish their acknowledged statistics checkpoint once; they
-cannot create new imports. Invalid/expired drafts fail closed and allow explicit
-manual replacement in options. Retrying after a committed write cannot replay it.
+For the test installation, confirm the active values, take a limited recovery
+copy and replace the saved API selection with manual transfer, tax and monthly
+fixed fees. The agreed starting values are 0.23/kWh, 0.45/kWh and 205/month,
+including VAT (2460/year divided by 12). Remove only API-specific entry and
+checkpoint metadata. Keep booked variable costs and their manual configuration
+scope coherent; an older API segment must not reset unrelated state on restart.
+The current month's fixed-fee estimate may change to normal monthly accrual.
 
-Existing valid prices stay in use until their actual expiry or a successful
-manual save. Expired prices remain missing; dormant manual amounts never become
-an automatic fallback. Back/Cancel and failed writes retain the prior source and
-settings. Earlier price boundaries, booked variable amounts, closed archives and
-fixed-fee accrual survive manual saving and restart. New installations use the
-existing manual forms directly, creating no imported-price draft or evidence file.
-
-This is a bounded data-preservation path, not ongoing API compatibility. Remove
-it only after a separately verified transition can preserve all affected data.
-Any live installation or transition requires separate approval. Beta stays on hold.
+Preserve energy totals, lifetime-counter baselines, completed hour blocks and
+their source/epoch, closed archives, entities and Recorder history. Do not delete
+or rebuild the statistics store or database. Verify offline transformation and
+manual startup/reload, then compare live preservation evidence after deployment.
+The transition is authorized separately from release; beta remains on hold.
 
 Reconsider API setup after the April 2027 review when operator coverage and tariff
 selection offer a clear benefit over manual entry. More providers alone do not
@@ -70,7 +69,7 @@ prove a simpler setup; require usable tariff names, complete fee evidence and
 explicit validity. Reconsider invoices only for a concrete comparison need.
 Keep [#165](https://github.com/guslund-jpg/electricity-pro/issues/165) open.
 
-## Local verification
+## Historical parking verification
 
 HA Core 2026.10.4, Python 3.14; GitHub CI is checked separately:
 

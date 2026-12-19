@@ -206,43 +206,9 @@ async def test_forecast_results_keep_elapsed_durations_across_both_dst_changes(
     assert result.average_scheduling_price == Decimal("0.6083333333333333333333333333")
 
 
-async def test_imported_rates_match_live_price_and_never_plan_past_expiry(
-    hass, freezer
-):
-    from dataclasses import replace
-    from tests.test_grid_prices import local, tariff
-
-    source = tariff(end=local(16).date())
-    now = local(15, 22)
-    subject, raw = await _subject(hass, freezer, now=now)
-    subject._provider.grid_prices = subject.grid_prices.change(
-        now, source, Decimal(310)
-    )
-    subject._recalculate_forecast_insights()
-    assert subject._provider.read().context.grid_fee_per_kwh == Decimal(".23")
-    assert subject.cheapest_1h_window.start == now + _HOUR
-    assert subject.cheapest_1h_window.average_scheduling_price == Decimal(".155")
-    assert subject.cheapest_2h_window.end == local(16)
-    assert subject.cheapest_3h_window is None
-    assert len(subject.adaptive_forecast_prices) == 8
-    assert subject.price_direction.next_scheduling_price == Decimal(".155")
-    assert subject.forecast_intervals == raw
-    subject.forecast_intervals[:] = [replace(i, currency="EUR") for i in raw]
-    subject._recalculate_forecast_insights()
-    assert subject.cheapest_1h_window is None
-    assert subject.adaptive_forecast_prices == ()
-    subject.forecast_intervals[:] = raw
-    freezer.move_to(local(16))
-    subject._recalculate_forecast_insights()
-    assert subject.cheapest_1h_window is None
-    assert subject.price_direction is None
-
-
-async def test_manual_high_low_schedule_is_dormant_until_explicit_return(hass, freezer):
-    from tests.test_grid_prices import local, tariff
-
-    now = local(15, 12)
-    subject, _ = await _subject(
+async def test_manual_high_low_schedule_retains_forecast_boundaries(hass, freezer):
+    now = datetime(2026, 12, 15, 11, tzinfo=UTC)
+    subject, raw = await _subject(
         hass,
         freezer,
         now=now,
@@ -255,14 +221,10 @@ async def test_manual_high_low_schedule_is_dormant_until_explicit_return(hass, f
         },
     )
     assert subject._provider.grid_fee_at(now) == Decimal(".9")
-    subject._provider.grid_prices = subject.grid_prices.change(
-        now, tariff(), Decimal(310)
-    )
-    assert subject._provider.grid_fee_at(now) == Decimal(".23")
-    assert subject._provider.grid_fee_at(now + timedelta(hours=12)) == Decimal(".23")
-    assert subject._provider.grid_fee_change_times(now, now + timedelta(hours=12)) == ()
-    subject._provider.grid_prices = subject.grid_prices.change(
-        now + timedelta(minutes=1), None, Decimal(310)
-    )
-    assert subject._provider.grid_fee_at(now + timedelta(minutes=2)) == Decimal(".9")
     assert subject._provider.grid_fee_at(now + timedelta(hours=12)) == Decimal(".2")
+    assert subject._provider.grid_fee_change_times(now, now + timedelta(hours=12)) == (
+        datetime(2026, 12, 15, 21, tzinfo=UTC),
+    )
+    subject._recalculate_forecast_insights()
+    assert subject.forecast_intervals == raw
+    assert subject.cheapest_1h_window is not None

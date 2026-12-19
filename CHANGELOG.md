@@ -4,81 +4,35 @@
 
 ## [Unreleased]
 
+### Added
+
+- Optional hourly import collection from a confirmed lifetime-import sensor,
+  independent of the meter reader. Completed hours survive restart; measurement
+  gaps stay visible. (#165)
+- Optional monthly demand-charge estimate using three daily hour peaks, with
+  tariff/VAT settings and a separate view in all six dashboards. The estimate
+  does not add to existing cost totals or cost charts. The first model uses fixed
+  UTC+1 billing days; comparison with a complete operator billing period and
+  summer boundaries remain open. (#165)
+- Back navigation in deeper configuration steps and the setup wizard, in English
+  and Swedish. Back discards the current screen without saving or activating it.
+
+### Changed
+
+- Show grid charges in a compact English/Swedish Grid menu, with direct manual
+  editing and optional measurements/demand settings together. Use constant or
+  high/low charges from your agreement; unknown amounts can remain blank. (#165)
+- Simplify the seven Configure sections by removing first-level navigation
+  controls; use the close button to cancel. Reuse reviewed production/export,
+  hourly-import and demand source confirmations, retaining explicit consent on
+  activation and source/meter changes. Existing source bindings need one
+  confirmation to record their registry identity.
+
 ### Fixed
 
 - Keep the filtered monthly-cost legend and native time-chart tooltips in
   English/Swedish Enhanced and Enhanced Clean with ApexCharts Card v2 and v3.
   Preserve current-power headers, forecast gaps, stacking and monetary tooltips.
-
-- Open editable manual grid charges directly from an active API tariff. Keep
-  that tariff while editing or cancelling, and apply the reviewed manual values
-  only after a successful save, preserving booked costs and price history. (#165)
-
-- Preserve saved annual fixed grid fees with their calendar-year-day accrual
-  and earlier monthly-normalized fee segments. Keep booked history,
-  including after price changes and restart. Monthly/manual fees and shared
-  monetary rounding are unchanged. (#165)
-
-### Changed
-
-- Simplify the seven Configure sections by removing first-level navigation
-  controls; retain Back in deeper steps and the setup wizard. Reuse reviewed
-  production/export, hourly-import and demand source confirmations, retaining
-  explicit consent on activation and source/meter changes. Older source bindings
-  need one confirmation to record their registry identity. Accounting and
-  measurement-history formats are unchanged.
-
-- Park unreleased Eltariff API fetching, normalization, operator/tariff selection,
-  import and activation dialogs on the reference branch. Use manual setup and a
-  two-choice Grid menu. Preserve confirmed development price periods, accounting,
-  fee accrual and history until explicit manual saving; Back/Cancel and expired
-  prices cannot silently switch the source. Keep hourly/demand/quarter work. (#165)
-
-- Park unreleased invoice reconciliation on a reference branch. Remove its
-  response-only HA action and comparison helpers; retain historical documentation,
-  hourly import, demand estimates, accounting and stored history. (#165)
-
-- Show Configure → Grid as a clickable English/Swedish menu with a compact
-  charge summary, explicit missing/expired states and Back last. Keep manual
-  save-only switching and accounting unchanged.
-
-- Group optional demand measurements and tariff settings under Grid → Demand
-  charge in English and Swedish. Retain the existing settings, source
-  confirmations, accounting and storage formats. (#165)
-
-### Added
-
-- Add Back navigation to configuration sub-screens in English and Swedish.
-  Return without validating or saving the current form, retain earlier setup
-  entries as drafts and keep explicit confirmations separate from navigation.
-
-- Show the existing demand-charge estimate and status separately in all six
-  dashboards. Use committed hours, preserve known zero and expose gaps/missing
-  data. Keep cost totals, cost charts and storage formats unchanged; publish
-  changed previews without per-power-report writes or statistical sums. (#165)
-
-- Add an internal, reader-independent lifetime-import hour-block calculator
-  with bounded boundary interpolation, explicit gaps and restartable state.
-  Quarter-hour spot pricing remains separate from hourly import measurement.
-  (#165, #546)
-- Add an optional HA import-report adapter with scoped listeners, unchanged-value
-  freshness, startup/reconnection confirmation and a 60-second age limit.
-  Local Recorder tests compare actual writes against a control. No helpers or
-  Recorder exclusions are installed automatically. (#165, #547)
-- Add opt-in hourly-import source selection in English and Swedish and an
-  independent atomic hour-block store. Preserve up to 90 days / 2,160 blocks,
-  checkpoint routine changes every five minutes and save known hour boundaries
-  promptly. Source changes break continuity while retaining completed hours;
-  existing cost accounting and Recorder entities remain unchanged. (#165)
-- Add opt-in demand tariff settings and a saved-data preview in English and
-  Swedish. Select the three highest daily hour peaks from one confirmed source
-  scope, apply monthly price/VAT periods and report incomplete coverage. This
-  first model uses fixed UTC+1 days and months, pending comparison with operator
-  billing records. It adds no entities or amounts to existing cost totals. (#165)
-- Add a pure quarter-hour import calculator using the shared 15/60-minute
-  boundary kernel. Preserve the existing hour calculation/checkpoint contract
-  and document a bounded active-day storage design. Quarter collection and
-  persistence are not activated. (#165)
 
 ## [1.8.2] - 2026-12-03
 

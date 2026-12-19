@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping
+from collections.abc import Callable
 from dataclasses import replace
 from datetime import date, datetime, time
 from decimal import Decimal, InvalidOperation
-from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
@@ -55,8 +54,6 @@ from .grid_tariff import HighLowGridTariff
 from .flow_sources import FlowSources
 from .pricing_config import resolve_pricing_metadata
 from .settings import resolve_settings
-from .grid_prices import GridPrices
-from .pricing import PriceComponent
 
 
 class ElectricityProEntityProvider:
@@ -67,19 +64,13 @@ class ElectricityProEntityProvider:
         hass: HomeAssistant,
         entry: ConfigEntry,
         grid_fee_at: Callable[[datetime], Decimal | None] | None = None,
-        *,
-        grid_settings: Mapping[str, Any] | None = None,
     ) -> None:
         """Initialize the entity provider."""
         self._hass = hass
-        settings = {
-            **resolve_settings(entry.data, entry.options),
-            **(grid_settings or {}),
-        }
+        settings = resolve_settings(entry.data, entry.options)
         self.flow_sources = FlowSources(hass, settings)
         self._local_timezone = dt_util.get_default_time_zone()
         self._grid_fee_at = grid_fee_at
-        self.grid_prices = GridPrices(str(self._local_timezone))
         self._pricing_metadata = resolve_pricing_metadata(entry.data, entry.options)
 
         # Preserve the required setup-data key contract, even with an override.
@@ -125,7 +116,7 @@ class ElectricityProEntityProvider:
         self._energy_tax_per_kwh = self._normalize_adjustment(
             settings.get(CONF_ENERGY_TAX_PER_KWH)
         )
-        self._scheduled_grid_tariff = _scheduled_grid_tariff(entry, grid_settings)
+        self._scheduled_grid_tariff = _scheduled_grid_tariff(entry)
         self._good_price_threshold = self._normalize_adjustment(
             settings.get(CONF_GOOD_PRICE_THRESHOLD)
         )
@@ -193,9 +184,6 @@ class ElectricityProEntityProvider:
 
     def grid_fee_at(self, at: datetime) -> Decimal | None:
         """Return the configured grid fee at a timestamp."""
-        period = self.grid_prices.period_at(at)
-        if period is not None and period.terms is not None:
-            return self.grid_prices.amount_at("transfer", at, None)
         if self._grid_fee_at is not None:
             return self._grid_fee_at(at)
         if self._scheduled_grid_tariff is not None:
@@ -204,33 +192,8 @@ class ElectricityProEntityProvider:
             )
         return self._grid_fee_per_kwh
 
-    @property
-    def manual_fixed_grid_fee(self) -> Decimal | None:
-        return self._fixed_grid_fee_monthly
-
     def energy_tax_at(self, at: datetime) -> Decimal | None:
-        return self.grid_prices.amount_at("tax", at, self._energy_tax_per_kwh)
-
-    def fixed_grid_fee_at(self, at: datetime) -> Decimal | None:
-        period = self.grid_prices.period_at(at)
-        manual = period.manual_fixed if period else self._fixed_grid_fee_monthly
-        return self.grid_prices.amount_at("fixed", at, manual)
-
-    def _selected_grid_price_unavailable(
-        self, context: CalculationContext, unit: str | None
-    ) -> bool:
-        if self.grid_prices.selected is None:
-            return False
-        if unit not in (None, "SEK/kWh"):
-            return True
-        metadata = context.pricing_metadata
-        return metadata is not None and any(
-            amount is None and not metadata.scope.includes(component)
-            for component, amount in (
-                (PriceComponent.VARIABLE_GRID_FEE, context.grid_fee_per_kwh),
-                (PriceComponent.ENERGY_TAX, context.energy_tax_per_kwh),
-            )
-        )
+        return self._energy_tax_per_kwh
 
     def set_grid_tariff_excluded_dates(self, excluded_dates: frozenset[date]) -> None:
         """Replace the calendar exclusions used by the scheduled grid tariff."""
@@ -244,24 +207,10 @@ class ElectricityProEntityProvider:
         self, start: datetime, end: datetime
     ) -> tuple[datetime, ...]:
         """Expose scheduled tariff boundaries for duration-weighted insights."""
-        imported = self.grid_prices.boundaries(start, end)
-        if (
-            self.grid_prices.selected is not None
-            or self._scheduled_grid_tariff is None
-            or self._grid_fee_at is not None
-        ):
-            return imported
-        return tuple(
-            sorted(
-                set(
-                    imported
-                    + self._scheduled_grid_tariff.change_boundaries(
-                        start,
-                        end,
-                        self._local_timezone,
-                    )
-                )
-            )
+        if self._scheduled_grid_tariff is None or self._grid_fee_at is not None:
+            return ()
+        return self._scheduled_grid_tariff.change_boundaries(
+            start, end, self._local_timezone
         )
 
     @callback
@@ -358,21 +307,12 @@ class ElectricityProEntityProvider:
         context = CalculationContext(
             pricing_metadata=self._pricing_metadata,
             fixed_supplier_fee_this_month=self._fixed_supplier_fee_monthly,
-            fixed_grid_fee_this_month=self.fixed_grid_fee_at(at),
+            fixed_grid_fee_this_month=self._fixed_grid_fee_monthly,
             grid_fee_per_kwh=self.grid_fee_at(at),
             supplier_markup_per_kwh=self._supplier_markup_per_kwh,
             energy_tax_per_kwh=self.energy_tax_at(at),
             good_price_threshold=self._good_price_threshold,
         )
-        if self._selected_grid_price_unavailable(context, current_price_unit):
-            # Do not publish a lower apparent price when required imported rates
-            # expire, or add SEK fees to a base price in another currency.
-            context = replace(
-                context,
-                pricing_metadata=None,
-                grid_fee_per_kwh=None,
-                energy_tax_per_kwh=None,
-            )
         return ProviderSnapshot(readings=readings, context=context)
 
     @staticmethod
@@ -564,11 +504,9 @@ class ElectricityProEntityProvider:
         return volts
 
 
-def _scheduled_grid_tariff(
-    entry: ConfigEntry, grid_settings: Mapping[str, Any] | None = None
-) -> HighLowGridTariff | None:
+def _scheduled_grid_tariff(entry: ConfigEntry) -> HighLowGridTariff | None:
     """Build an optional high/low grid tariff from entry settings."""
-    values = {**resolve_settings(entry.data, entry.options), **(grid_settings or {})}
+    values = resolve_settings(entry.data, entry.options)
     low_fee = ElectricityProEntityProvider._normalize_adjustment(
         values.get(CONF_GRID_FEE_PER_KWH)
     )
