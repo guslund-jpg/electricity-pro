@@ -18,6 +18,13 @@ from .hourly_import_settings import (
     HOURLY_IMPORT_TIMESTAMP,
     HOURLY_IMPORT_REVISION,
     HOURLY_IMPORT_CONFIRMED,
+    HOURLY_IMPORT_CONFIRMATION,
+)
+from .source_confirmation import (
+    SourceFingerprints,
+    previously_confirmed,
+    replaced_while_editing,
+    source_fingerprints,
 )
 
 _ENABLED = "collect_hourly_import"
@@ -25,7 +32,11 @@ _CONFIRM = "confirm_lifetime_import"
 
 
 def _source_errors(
-    hass: HomeAssistant, values: dict[str, Any], previous: dict[str, Any]
+    hass: HomeAssistant,
+    values: dict[str, Any],
+    previous: dict[str, Any],
+    *,
+    confirmation_required: bool = True,
 ) -> dict[str, str]:
     entity = values.get(HOURLY_IMPORT_ENTITY)
     if (
@@ -57,13 +68,37 @@ def _source_errors(
                 raise ValueError
         except InvalidOperation, ValueError:
             return {HOURLY_IMPORT_ENTITY: "hourly_import_invalid_source"}
-    if values.get(_CONFIRM) is not True:
+    if confirmation_required and values.get(_CONFIRM) is not True:
         return {_CONFIRM: "hourly_import_confirmation_required"}
     return {}
 
 
 class HourlyImportFlow(NavigationFlow):
     """Collect only the new source's options, with an explicit role confirmation."""
+
+    _hourly_import_shown_sources: SourceFingerprints
+
+    def _hourly_confirmation(
+        self, values: dict[str, Any], defaults: dict[str, Any]
+    ) -> tuple[dict[str, Any], bool]:
+        sources = source_fingerprints(
+            self.hass, {HOURLY_IMPORT_ENTITY: values.get(HOURLY_IMPORT_ENTITY)}
+        )
+        proof = {
+            "sources": sources,
+            "timestamp_attribute": values.get(HOURLY_IMPORT_TIMESTAMP),
+        }
+        saved = defaults.get(HOURLY_IMPORT_CONFIRMATION)
+        confirmed = (
+            defaults.get(HOURLY_IMPORT_CONFIRMED) is True
+            and defaults.get(HOURLY_IMPORT_ENTITY) == values.get(HOURLY_IMPORT_ENTITY)
+            and defaults.get(HOURLY_IMPORT_TIMESTAMP)
+            == values.get(HOURLY_IMPORT_TIMESTAMP)
+            and isinstance(saved, dict)
+            and saved.get("timestamp_attribute") == proof["timestamp_attribute"]
+            and previously_confirmed(saved.get("sources"), sources)
+        )
+        return proof, not confirmed
 
     def _hourly_import_defaults(self) -> dict[str, Any]:
         raise NotImplementedError
@@ -95,7 +130,19 @@ class HourlyImportFlow(NavigationFlow):
             stamp = stamp or None
             values[HOURLY_IMPORT_ENTITY] = entity
             values[HOURLY_IMPORT_TIMESTAMP] = stamp
-            errors = _source_errors(self.hass, values, defaults) if enabled else {}
+            proof, required = self._hourly_confirmation(values, defaults)
+            if replaced_while_editing(
+                self._hourly_import_shown_sources, proof["sources"]
+            ):
+                values[_CONFIRM] = False
+                required = True
+            errors = (
+                _source_errors(
+                    self.hass, values, defaults, confirmation_required=required
+                )
+                if enabled
+                else {}
+            )
             if not errors:
                 revision = defaults.get(HOURLY_IMPORT_REVISION, 0)
                 if type(revision) is not int or revision < 0:
@@ -104,6 +151,16 @@ class HourlyImportFlow(NavigationFlow):
                     entity != defaults.get(HOURLY_IMPORT_ENTITY)
                     or stamp != defaults.get(HOURLY_IMPORT_TIMESTAMP)
                     or bool(enabled) != bool(defaults.get(HOURLY_IMPORT_CONFIRMED))
+                    or (
+                        enabled
+                        and defaults.get(HOURLY_IMPORT_CONFIRMATION) is not None
+                        and defaults[HOURLY_IMPORT_CONFIRMATION] != proof
+                    )
+                )
+                confirmation = (
+                    {HOURLY_IMPORT_CONFIRMATION: proof if enabled else None}
+                    if enabled or HOURLY_IMPORT_CONFIRMATION in defaults
+                    else {}
                 )
                 return await self._async_hourly_import_complete(
                     {
@@ -111,6 +168,7 @@ class HourlyImportFlow(NavigationFlow):
                         HOURLY_IMPORT_TIMESTAMP: stamp,
                         HOURLY_IMPORT_CONFIRMED: bool(enabled),
                         HOURLY_IMPORT_REVISION: revision + int(changed),
+                        **confirmation,
                     }
                 )
         schema = vol.Schema(
@@ -122,9 +180,14 @@ class HourlyImportFlow(NavigationFlow):
                     selector.EntitySelectorConfig(domain="sensor")
                 ),
                 vol.Optional(HOURLY_IMPORT_TIMESTAMP): selector.TextSelector(),
-                vol.Required(_CONFIRM, default=False): selector.BooleanSelector(),
             }
         )
+        proof, required = self._hourly_confirmation(values, defaults)
+        self._hourly_import_shown_sources = proof["sources"]
+        if required:
+            schema = schema.extend(
+                {vol.Optional(_CONFIRM, default=False): selector.BooleanSelector()}
+            )
         return self.async_show_form(
             step_id="hourly_import",
             data_schema=self.add_suggested_values_to_schema(schema, values),

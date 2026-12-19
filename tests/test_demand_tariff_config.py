@@ -81,9 +81,10 @@ async def open_form(hass, options=None, *, source_ready=True):
 
 
 async def submit(hass, form, **changes):
-    return await hass.config_entries.options.async_configure(
-        form["flow_id"], {**SUBMIT, **changes}
-    )
+    values = {**SUBMIT, **changes}
+    if "confirm_demand_source" not in form["data_schema"].schema:
+        values.pop("confirm_demand_source")
+    return await hass.config_entries.options.async_configure(form["flow_id"], values)
 
 
 def configured(**changes):
@@ -154,7 +155,6 @@ async def test_readonly_preview_uses_saved_price_and_persisted_hours(hass):
         ("demand_vat_rate", "-1", "invalid_demand_vat"),
         ("demand_valid_from", "2026-13", "invalid_demand_month"),
         ("demand_valid_from", "2026-12-01", "invalid_demand_month"),
-        ("confirm_demand_source", False, "demand_source_confirmation_required"),
     ],
 )
 async def test_invalid_tariff_inputs_do_not_change_saved_options(

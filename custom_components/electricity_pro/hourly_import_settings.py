@@ -10,6 +10,7 @@ HOURLY_IMPORT_ENTITY = "hourly_import_entity"
 HOURLY_IMPORT_TIMESTAMP = "hourly_import_timestamp_attribute"
 HOURLY_IMPORT_REVISION = "hourly_import_revision"
 HOURLY_IMPORT_CONFIRMED = "hourly_import_confirmed"
+HOURLY_IMPORT_CONFIRMATION = "hourly_import_confirmation"
 
 
 @dataclass(frozen=True, slots=True)

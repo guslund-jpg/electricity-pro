@@ -77,7 +77,6 @@ async def test_grid_and_demand_back_navigation_never_saves_or_enables_anything(h
     assert list(grid["menu_options"]) == [
         "grid_manual",
         "demand_settings",
-        "navigation_back",
     ]
     demand = await choose(manager, grid, "demand_settings")
     assert list(demand["menu_options"]) == [
@@ -86,11 +85,8 @@ async def test_grid_and_demand_back_navigation_never_saves_or_enables_anything(h
         "navigation_back",
     ]
     grid = await choose(manager, demand, "navigation_back")
-    back = await manager.async_configure(
-        grid["flow_id"], {"next_step_id": "navigation_back"}
-    )
-    assert back["menu_options"] == root["menu_options"]
-    manager.async_abort(back["flow_id"])
+    assert "navigation_back" not in grid["menu_options"]
+    manager.async_abort(grid["flow_id"])
     assert config.data == before_data and config.options == before_options
 
 

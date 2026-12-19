@@ -750,6 +750,19 @@ class ElectricityProOptionsFlow(
 
     _review_step_id = "overview"
     _offer_fixed_export_price = True
+    _navigation_root_sections = frozenset(
+        {
+            "measurements",
+            "market_prices",
+            "supplier",
+            "supplier_tibber",
+            "grid_choice",
+            "energy_flows",
+            "insights",
+            "insights_adaptive",
+            "overview",
+        }
+    )
 
     def __init__(self) -> None:
         """Initialize the options flow."""

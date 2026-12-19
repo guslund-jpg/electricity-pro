@@ -41,7 +41,7 @@ async def rendered(hass, language, menu):
         "Tillbaka" if language == "sv" else "Back"
     )
     assert menu["type"] == "menu"
-    assert menu["menu_options"][-1] == BACK_STEP
+    assert menu["menu_options"] == ["grid_manual", "demand_settings"]
     assert NAVIGATION not in menu["data_schema"].schema
     assert set(menu["data_schema"].schema) == {"next_step_id"}
     return text
@@ -85,15 +85,10 @@ async def test_manual_empty_and_time_of_use_summaries_are_localized_without_writ
         assert set(menu["menu_options"]) == {
             "grid_manual",
             "demand_settings",
-            BACK_STEP,
         }
-        root = await manager.async_configure(
-            menu["flow_id"], {"next_step_id": BACK_STEP}
-        )
-        assert root["step_id"] == "menu"
+        manager.async_abort(menu["flow_id"])
     assert (entry.data, entry.options) == before
     save.assert_not_called()
-    manager.async_abort(root["flow_id"])
 
 
 @pytest.mark.parametrize("language", ["sv", "en"])
@@ -116,7 +111,6 @@ async def test_saved_price_summary_shows_rates_and_validity_and_keeps_saved_pric
         assert set(menu["menu_options"]) == {
             "grid_manual",
             "demand_settings",
-            BACK_STEP,
         }
         for value in (
             "620.00 SEK",
@@ -128,10 +122,9 @@ async def test_saved_price_summary_shows_rates_and_validity_and_keeps_saved_pric
             assert value in text
         if expired:
             assert ("inte giltiga" if language == "sv" else "not valid") in text
-        await manager.async_configure(menu["flow_id"], {"next_step_id": BACK_STEP})
+        manager.async_abort(menu["flow_id"])
     assert (entry.data, entry.options, entry.runtime_data.grid_prices) == before
     save.assert_not_called()
-    manager.async_abort(menu["flow_id"])
 
 
 async def test_saved_tariff_names_remain_literal_markdown(

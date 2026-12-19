@@ -25,12 +25,14 @@ settings. You can edit one section at a time. Then
 On unreleased `main`, **Configure → Grid** (**Elnät**) is a clickable menu.
 Its summary shows manual charges, missing setup or previously confirmed
 development prices and their validity. Choose **Edit grid charges** or
-**Measurements and demand charge**. **Back** (**Tillbaka**) is last and returns
-without saving. Manual edits take effect only when successfully saved; existing
+**Measurements and demand charge**. Manual edits take effect only when successfully saved; existing
 valid prices continue while editing or cancelling. API fetching is parked.
 
-On unreleased `main`, every configuration sub-screen offers **Back** (**Tillbaka**).
-In forms, select it under **Navigation** and submit; in menus, choose **Back**.
+On unreleased `main`, the first screen of each of the seven Configure sections
+uses the close button to cancel, without a Continue/Back navigation field or menu
+row. Close ends the whole options flow; reopen Configure to choose another section.
+Deeper options steps and the setup wizard retain **Back** (**Tillbaka**).
+In those forms, select it under **Navigation** and submit; in menus, choose **Back**.
 It returns to the previous displayed screen without saving or activating the
 current edits, even when required fields are empty or invalid. Earlier setup
 entries remain available as drafts. Changes explicitly saved before navigating
@@ -72,7 +74,9 @@ translations; reopening only the Configure dialog may not refresh them.
 On `main`, **Configure → Grid → Demand charge → 1. Measurements**
 (**Elnät → Effektavgift → 1. Mätunderlag**) enables optional hour-block collection.
 It is off by default. Select a lifetime active
-grid-import counter in Wh/kWh and explicitly confirm its meaning when saving.
+grid-import counter in Wh/kWh and explicitly confirm its meaning on activation
+or when changing its source or timestamp interpretation. A registered, previously
+confirmed binding needs no repeated confirmation on an unchanged save.
 This selection is independent of the existing energy/cost source. Daily totals,
 export and net power are not suitable. Existing offline bindings can be retained.
 
@@ -109,7 +113,8 @@ For example, daily peaks of 8, 7 and 6 kW average 7 kW. At 49 SEK/kW including
 VAT, the estimate is **343.00 SEK**. VAT is added only when the entered price
 excludes it. Current-month corrections and future price periods are supported;
 closed historical price periods cannot be changed. Future prices do not reprice
-earlier months. A source change requires explicit confirmation and never mixes
+earlier months. Price-only edits reuse the confirmed source. Activation or a
+changed source/meter epoch requires explicit confirmation and never mixes
 the new source's hours with the previous measurement scope.
 
 This model is informed by Göteborg Energi's ordinary villa tariff: three peaks
@@ -249,8 +254,18 @@ The optional-source switch is inferred from existing bindings. Leave it off for
 ordinary import monitoring. Enabling it and confirming displays the six existing
 AC production, directional export and non-storage household selectors. Select
 only verified whole-site sources; power and lifetime energy are independent.
-Confirm their meanings before continuing. See the
+Confirm their meanings when enabling or changing sources; unchanged registered
+sources reuse the saved confirmation. See the
 [source requirements](production-export.md#what-this-increment-provides).
+
+Production/export and hourly-import confirmations remember the entity registry
+identity with the saved settings. Older settings without this record need one
+confirmation on their next save. A changed registry identity requires a new
+confirmation, including replacement during an open form. Unregistered sources
+continue to require confirmation because their identity cannot be verified.
+These checks do not detect an unreported physical meter replacement behind an
+unchanged entity; existing meter-reset actions still require separate explicit
+confirmation. No accounting or measurement-history format is changed.
 
 Any selected source requires installation review. Generation and battery
 presence stay Unknown unless explicitly declared; missing sensors never imply

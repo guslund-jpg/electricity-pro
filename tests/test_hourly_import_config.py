@@ -9,6 +9,7 @@ from custom_components.electricity_pro.const import DOMAIN
 from custom_components.electricity_pro.hourly_import_settings import (
     HOURLY_IMPORT_ENTITY,
     HOURLY_IMPORT_CONFIRMED,
+    HOURLY_IMPORT_CONFIRMATION,
     HOURLY_IMPORT_TIMESTAMP,
     HOURLY_IMPORT_REVISION,
     HourlyImportSettings,
@@ -71,6 +72,17 @@ async def test_default_off_and_zero_source_can_be_explicitly_enabled(hass):
         HOURLY_IMPORT_CONFIRMED: True,
         HOURLY_IMPORT_TIMESTAMP: "report_seen",
         HOURLY_IMPORT_REVISION: 1,
+        HOURLY_IMPORT_CONFIRMATION: {
+            "sources": {
+                HOURLY_IMPORT_ENTITY: {
+                    "entity_id": ENTITY,
+                    "registry_id": None,
+                    "unique_id": None,
+                    "device_id": None,
+                }
+            },
+            "timestamp_attribute": "report_seen",
+        },
     }
 
 

@@ -547,7 +547,7 @@
           "grid_export_energy_entity": "Lifetime energy delivered to the grid, in Wh/kWh. Keep it separate from imported energy.",
           "household_power_entity": "Whole-site AC load, including ordinary EV charging and distribution losses, excluding battery charging. A grid-import sensor measures only power drawn from the grid. It excludes the share of household demand supplied by local generation or battery discharge and can also include battery charging. Select a separate household-load source.",
           "household_energy_entity": "Lifetime register for the same household load, excluding battery charging, in Wh/kWh. It must cover household consumption whether supplied by the grid, local generation or battery discharge. An import register measures only energy drawn from the grid and can also include battery charging.",
-          "confirm_flow_semantics": "The selected sources have these whole-site AC meanings and lifetime energy periods. No site balance, battery attribution or export revenue is calculated.",
+          "confirm_flow_semantics": "Confirm when enabling or changing sources. Unchanged, previously confirmed registered sources need no repeated confirmation. Sources describe whole-site AC measurements and lifetime energy.",
           "configuration_navigation": "Back returns to the previous step without saving changes on this screen."
         }
       },
@@ -887,7 +887,7 @@
           "grid_export_energy_entity": "Lifetime energy delivered to the grid, in Wh/kWh. Keep it separate from imported energy.",
           "household_power_entity": "Whole-site AC load, including ordinary EV charging and distribution losses, excluding battery charging. A grid-import sensor measures only power drawn from the grid. It excludes the share of household demand supplied by local generation or battery discharge and can also include battery charging. Select a separate household-load source.",
           "household_energy_entity": "Lifetime register for the same household load, excluding battery charging, in Wh/kWh. It must cover household consumption whether supplied by the grid, local generation or battery discharge. An import register measures only energy drawn from the grid and can also include battery charging.",
-          "confirm_flow_semantics": "The selected sources have these whole-site AC meanings and lifetime energy periods. No site balance, battery attribution or export revenue is calculated.",
+          "confirm_flow_semantics": "Confirm when enabling or changing sources. Unchanged, previously confirmed registered sources need no repeated confirmation. Sources describe whole-site AC measurements and lifetime energy.",
           "configuration_navigation": "Back returns to the previous step without saving changes on this screen."
         }
       },
@@ -1215,7 +1215,7 @@
         "data_description": {
           "hourly_import_entity": "Wh or kWh. This selection is independent of the existing energy and cost sources.",
           "hourly_import_timestamp_attribute": "Leave blank to use HA report time. Otherwise select an attribute with an aware timestamp accompanying each actual energy report.",
-          "confirm_lifetime_import": "Confirm the source meaning each time you save. Changing or disabling the source breaks continuity and preserves completed blocks.",
+          "confirm_lifetime_import": "Confirm on activation, source replacement or a changed timestamp attribute. Unchanged, confirmed registered sources need no repeated confirmation. Changing or disabling collection breaks continuity and retains completed blocks.",
           "configuration_navigation": "Back returns to the previous step without saving changes on this screen."
         }
       },
@@ -1242,7 +1242,7 @@
         "data_description": {
           "demand_price_per_kw": "Zero means a known zero charge. Enter the price from your grid agreement.",
           "demand_valid_from": "New or changed prices start this month or a future month. Earlier periods are retained.",
-          "confirm_demand_source": "Earlier meter epochs are not automatically combined after source changes.",
+          "confirm_demand_source": "Confirm on activation or a new source/meter epoch. Price-only edits retain the confirmed source. Earlier meter epochs are not automatically mixed after a source change.",
           "configuration_navigation": "Back returns to the previous step without saving changes on this screen."
         }
       },
