@@ -2,17 +2,18 @@
 
 **Scope update, 19 December 2026:** API setup, saved API-price readers and invoice
 reconciliation are parked before release. The approved one-time manual transition
-accepts a changed test-month estimate while retaining energy, hour blocks and
-Recorder history. The records below retain their original builds, API selections,
-outcomes and limitations; they do not describe the current configuration path.
+is live-verified below, accepting a changed test-month estimate while retaining
+energy, hour blocks and compared Recorder history. Earlier API records retain
+their original builds, selections, outcomes and limitations; their former next
+steps are superseded by the current manual-setup scope.
 See the [feature scope decision](../development/feature-scope-after-v1.8.2.md).
-Live completion of this removal is recorded separately after deployment.
 
-**Live runs: 5 and 7 December 2026, Europe/Stockholm (CET). Updated 7 December.**
+**Live runs: 5, 7 and 19 December 2026, Europe/Stockholm (CET). Updated 19 December.**
 These are merged development changes after published v1.8.2, not a new release.
-The manifest still says **1.8.2** and the test instance retained **HA Core
-2026.11.3**. The #567 run separately updated all six dashboards. **Beta remains
-on hold.** Earlier runs below retain their own scope and final-state records.
+The manifest still says **1.8.2**. The #578 run used **HA Core 2026.12.2**;
+the earlier 5/7 December runs used **2026.11.3**. The #567 run separately updated
+all six dashboards; #578 retained their configurations. **Beta remains on hold.**
+Earlier runs below retain their own scope and final-state records.
 
 | Installed source | Date | Scope and evidence window (CET) |
 | --- | --- | --- |
@@ -21,6 +22,51 @@ on hold.** Earlier runs below retain their own scope and final-state records.
 | `f208e79` | 5 December | #561: shared tariff selection, refresh/manual return, reload/restart and preservation; 19:56–20:18 |
 | `ff3e865` | 5 December | #563: fresh scoped recovery copies, installation/Core restart, direct manual editing, draft/cancel, save-only switching and restoration; 21:21–21:30 |
 | `e952c25` | 7 December | #567: recovery copies, installation, all six dashboards, reload/restart, demand estimate, Recorder and real hour closure; 07:26–08:01 |
+| `dbebbdf` | 19 December | #578: scoped recovery, manual-price transition, installation, Core stop/start, integration reload and preservation; 17:16–17:19 |
+
+## PR #578: manual-price transition live verification
+
+Installed merged [PR #578](https://github.com/guslund-jpg/electricity-pro/pull/578)
+from `dbebbdf`, removing the remaining saved API-price runtime. Scoped recovery
+copies covered Electricity Pro code, the selected entry/entity metadata and its
+own stores. No Recorder database was exported. All **78 installed files** matched
+the merged package: nine replaced files and three removed API-price modules.
+
+| Check | Observed result for #578 |
+| --- | --- |
+| Manual charges | Constant transfer **0.23 SEK/kWh**, tax **0.45 SEK/kWh** and fixed **205 SEK/month**, including VAT; the former 2460/year fee becomes 2460/12. Saved API-price metadata was removed and the ledger's configuration scope updated without clearing booked amounts. A changed current-month fixed-fee estimate was explicitly accepted |
+| Startup and reload | Core configuration checks passed before installation, after installation and at final check. Core stop/start and integration reload passed; all **48 previously available entities** recovered |
+| Settings dialogs | Real HA options-flow requests verified editable manual fields, correct summary amounts, a successful unchanged Save and Back/Cancel without saving. English/Swedish labels were checked; **no browser visual review** was performed |
+| Energy and hours | Energy totals advanced without reset; all **351 completed hour blocks**, source/epoch, closed-month archives, Recorder period baseline and retained store formats were preserved |
+| Entities and frontend | All **54 entity identities/user choices**, dashboard/YAML and frontend hashes were retained. HA filled three previously empty registry-unit fields during reload (kWh or SEK/kWh), with normal modified timestamps; other registry fields were unchanged |
+| Prices and health | **192 forecast intervals** remained available. Demand tariff/source settings and its separate estimate were retained. No unexpected Electricity Pro errors/warnings appeared beyond the usual custom-integration loader notice |
+
+Read-only Recorder fingerprints matched **59,748 long-term statistic rows**,
+**86,435 short-term rows**, **86,762 older state rows' economic values** and
+**35,264 attribute rows**, with matching historical metadata. Normal
+`last_reported_ts` updates are excluded from state-byte equality. This was a
+bounded history comparison, not a whole-database byte comparison or a physical
+disk-write/latency measurement. No history repair or repricing was performed.
+
+The internal adaptive price cache restarted for the new price configuration
+(315 earlier observations); the configured fixed-threshold Good Time mode was
+unchanged. This cache reset is separate from preserved Recorder history and hour
+blocks. The dormant import-evidence file remained untouched.
+
+Separate automated evidence for #578: **3,498 full-suite tests passed on each
+retained Core baseline** (2026.10.4 / 2026.9.0), **97.68% line coverage**,
+**93.26% branch coverage**, clean Ruff/format/mypy (71 modules), repository checks
+and all six PR CI checks. The copied live checkpoint also passed an offline
+restoration check with the manual-only candidate before deployment.
+
+This verifies the approved one-time test transition, not a general migration for
+released API installations. The current-month estimate may change; installation
+measurement gaps are not filled with invented hours. Complete billing-period and
+summer-boundary agreement remain open. Next: bounded manual-workflow user testing
+and separately approved beta-package verification. Keep
+[#165 open](https://github.com/guslund-jpg/electricity-pro/issues/165#issuecomment-7870469397)
+and **beta on hold**. This documentation follow-up makes no HA-test contact or
+changes; private recovery material remains Git-ignored.
 
 ## PR #567: demand estimate live verification
 
