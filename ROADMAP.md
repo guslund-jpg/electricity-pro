@@ -45,7 +45,7 @@ available experimentally; real hardware and settlement evidence remains open.
 [v1.9.0](docs/releases/1.9.0.md) adds opt-in hourly import, a separate demand-charge
 estimate, simpler Grid navigation/source confirmations and Enhanced chart support
 for ApexCharts v2/v3. Demand estimates remain outside cost totals; use only a
-matching tariff model. [Package verification and limits](docs/validation/v1.9.0.md)
+matching tariff model. [Package and live verification](docs/validation/v1.9.0.md)
 
 Minute publication reduces history for five energy/cost totals while preserving
 full-frequency accounting and live power/price/Good Time. Totals and their consumers can lag by
@@ -66,11 +66,12 @@ for the scope of a particular version.
 
 Make the current experience easier to understand, maintain and trust:
 
-- **Follow maintenance upgrades.** Keep settings, history and the everyday
-  experience dependable as homes upgrade. Published [v1.8.2](docs/releases/1.8.2.md)
-  passed live upgrade, reload and restart checks, preserving settings, compared
-  history and minute publication.
-  [Live verification](docs/validation/v1.8.2.md#published-v182-live-verification)
+- **Follow upgrades.** Keep settings, history and the everyday experience
+  dependable as homes upgrade. Published [v1.9.0](docs/releases/1.9.0.md) passed
+  live installation and restart checks, preserving settings, entity identities,
+  completed hours, compared history and dashboard files. Earlier lifecycle
+  evidence remains available in the versioned verification records.
+  [Live verification and limits](docs/validation/v1.9.0.md#published-v190-live-verification)
 - **Keep optional charts dependable.** Enhanced and Enhanced Clean in both
   languages passed live monthly stacking, legend and tooltip checks on ApexCharts
   Card 2.5.1 and after upgrading to 3.0.0. The v3 review also covered narrow views.
