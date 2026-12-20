@@ -22,13 +22,13 @@ After setup, open **Configure → Overview** to review the selected sources and
 settings. You can edit one section at a time. Then
 [add a dashboard](../../examples/dashboards/README.md#quick-installation).
 
-On unreleased `main`, **Configure → Grid** (**Elnät**) is a clickable menu.
+From v1.9.0, **Configure → Grid** (**Elnät**) is a clickable menu.
 Its summary shows the configured manual charges or missing setup. Choose
 **Edit grid charges** or **Measurements and demand charge**. Manual edits take
 effect only when successfully saved; cancelling leaves the saved amounts in use.
-API fetching and saved imported prices are parked before release.
+API fetching and saved imported prices are parked; grid charges are manual.
 
-On unreleased `main`, the first screen of each of the seven Configure sections
+From v1.9.0, the first screen of each of the seven Configure sections
 uses the close button to cancel, without a Continue/Back navigation field or menu
 row. Close ends the whole options flow; reopen Configure to choose another section.
 Deeper options steps and the setup wizard retain **Back** (**Tillbaka**).
@@ -71,7 +71,7 @@ translations; reopening only the Configure dialog may not refresh them.
 
 ## Optional hourly grid import
 
-On `main`, **Configure → Grid → Demand charge → 1. Measurements**
+From v1.9.0, **Configure → Grid → Demand charge → 1. Measurements**
 (**Elnät → Effektavgift → 1. Mätunderlag**) enables optional hour-block collection.
 It is off by default. Select a lifetime active
 grid-import counter in Wh/kWh and explicitly confirm its meaning on activation
@@ -93,7 +93,7 @@ starts a new measurement scope. Collection alone enables no demand display.
 
 ## Optional demand charge estimate
 
-On `main`, **Configure → Grid → Demand charge → 2. Tariff and estimate**
+From v1.9.0, **Configure → Grid → Demand charge → 2. Tariff and estimate**
 (**Elnät → Effektavgift → 2. Tariff och estimat**) offers a separate,
 off-by-default tariff preview. First save the measurement source in step 1;
 then confirm the current source, enter the monthly price in SEK/kW,
@@ -126,7 +126,7 @@ uses that clock for month boundaries; summer billing-month assignment still
 needs comparison with the operator's records. It does not implement the
 operator's optional time-of-use tariff or retrieve billing data from its API.
 
-On unreleased `main`, configured demand settings also expose a separate amount
+From v1.9.0, configured demand settings also expose a separate amount
 and status sensor. All six dashboard examples show them under **Energy and costs**,
 after the monthly summary, while the feature is enabled. Known zero remains
 numeric; missing input never becomes zero. More info shows the source, selected
@@ -486,10 +486,10 @@ and estimates remain optional and separate from cost totals. For an annual fixed
 fee, enter the monthly amount (annual fee divided by 12).
 
 API fetching, operator/tariff selection, saved imported prices and invoice
-reconciliation are parked before release. Their complete implementation is
+reconciliation were parked before v1.9.0. Their complete implementation is
 preserved on the [reference branch](https://github.com/guslund-jpg/electricity-pro/tree/codex/parked-eltariff-invoice-20261216).
 See the [scope decision](../development/feature-scope-after-v1.8.2.md).
-This unreleased development-data transition is not an upgrade requirement for
+The earlier development-data transition is not an upgrade requirement for
 users of published v1.8.2.
 
 ### Manual charges

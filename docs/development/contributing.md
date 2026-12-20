@@ -102,7 +102,7 @@ the existing Core test baselines and dependency constraints remain unchanged.
 
 ## Home Assistant support and release review
 
-Electricity Pro v1.7.x, v1.8.x and `main` require
+Electricity Pro v1.7.x, v1.8.x, v1.9.x and `main` require
 **Home Assistant 2026.9.0** and Python 3.14.
 Released v1.6.0 keeps its original 2025.9.0 minimum. Historical release notes
 and validation records describe those releases, not the current development floor.
@@ -137,6 +137,25 @@ Release checklist:
 Core 2026.9 provides Probatio, so validation imports it directly rather than
 using the older Voluptuous name or an action-schema compatibility adapter.
 See the [Home Assistant validation-engine announcement](https://contributors.home-assistant.io/blog/2026/09/30/probatio-validation-engine/).
+
+### v1.9.0 release review — 20 December 2026
+
+Retain **HA Core 2026.9.0**, Python 3.14 and the existing harness/Core pairs
+**0.13.363 / 2026.9.0** and **0.13.375 / 2026.10.4**. Optional report listeners,
+atomic hourly storage, demand publication and guided navigation use APIs covered
+by the exact minimum suite. No raised floor, new runtime dependency or published
+entry/statistics migration is required. Existing pricing/publication contracts
+and source IDs are retained; new features are opt-in.
+
+The upstream review finds [Core 2026.12.3](https://github.com/home-assistant/core/releases/tag/2026.12.3)
+(published 19 December) and [harness 0.13.375](https://github.com/MatthewFlamm/pytest-homeassistant-custom-component/releases/tag/0.13.375)
+(published 25 October). Keep both retained test environments; a full suite on
+current upstream Core is not claimed. Earlier live Core 2026.12.2 evidence is
+separate from versioned package tests. API-only compatibility paths are removed
+because they never shipped, independently of the Core floor; the existing saved
+entry/statistics recovery rules remain. The [package record](../validation/v1.9.0.md)
+contains exact-byte, new-install and published-v1.8.2 upgrade/reload/restart results.
+Release preparation/publication makes no HA-test changes.
 
 ### v1.8.2 candidate review — 3 December 2026
 

@@ -155,7 +155,10 @@ remain visible during an outage. Export power alone does not enable these groups
 Known-zero manual checks and the remaining nonzero/hardware gaps are retained in
 the [v1.8 verification record](../../docs/validation/v1.8.md).
 
-### Demand charge estimate (unreleased, experimental)
+<!-- markdownlint-disable-next-line MD033 -->
+<a id="demand-charge-estimate-unreleased-experimental"></a>
+
+### Demand charge estimate (optional)
 
 With demand settings enabled, all six examples show a separate provisional group
 after the monthly summary in **Energy and costs**. The amount and status use the
@@ -208,7 +211,7 @@ with built-in cards while you set up the optional packages.
 
 ### ApexCharts Card v2 and v3
 
-The unreleased Enhanced and Enhanced Clean examples were locally rendered with
+The v1.9.0 Enhanced and Enhanced Clean examples were locally rendered with
 ApexCharts Card **2.2.3** and **3.0.0**, in both languages and narrow browser views.
 Their monthly charts keep the classic layout and filtered legend, without the
 extra series states introduced by v3. Time charts use an explicit local date/time

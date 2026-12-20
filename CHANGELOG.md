@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-20
+
+Optional hourly import and a separate demand-charge estimate, simpler grid setup
+and source confirmations, and Enhanced chart compatibility with ApexCharts v3.
+See the [release and upgrade notes](docs/releases/1.9.0.md).
+
 ### Added
 
 - Optional hourly import collection from a confirmed lifetime-import sensor,

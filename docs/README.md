@@ -51,7 +51,10 @@ identifies released functionality. See the [roadmap](../ROADMAP.md) for directio
 
 ### Active verification
 
-- [Unreleased grid-tariff live verification](validation/grid-tariff-live.md):
+- [v1.9.0 release-package verification](validation/v1.9.0.md):
+  final source package, new installation and published-v1.8.2 upgrade/lifecycle checks.
+
+- [Grid-tariff development/live evidence](validation/grid-tariff-live.md):
   historical Göteborg selection/dialog checks and retained accounting/history.
   API setup and invoice reconciliation are now parked; see the scope decision above.
 - [Enhanced dashboard compatibility](validation/dashboard-compatibility.md):
@@ -83,7 +86,7 @@ every scenario or real hardware configuration was verified.
 ### Release notes
 
 Versioned scope and upgrade guidance:
-[v1.8.2](releases/1.8.2.md), [v1.8.1](releases/1.8.1.md), [v1.8.0](releases/1.8.0.md),
+[v1.9.0](releases/1.9.0.md), [v1.8.2](releases/1.8.2.md), [v1.8.1](releases/1.8.1.md), [v1.8.0](releases/1.8.0.md),
 [v1.7.2](releases/1.7.2.md),
 [v1.7.1](releases/1.7.1.md), [v1.7.0](releases/1.7.0.md),
 [v1.6.0](releases/1.6.0.md), [v1.5.2](releases/1.5.2.md),

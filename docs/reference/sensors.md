@@ -364,7 +364,10 @@ with history in Swedish/English Standard and Enhanced on Core 2026.11.2.
 Nonzero/signed and missing-data UI cases retain automated coverage only.
 See the [beta validation record](../validation/v1.8.md).
 
-## Demand charge estimate (unreleased, experimental)
+<!-- markdownlint-disable-next-line MD033 -->
+<a id="demand-charge-estimate-unreleased-experimental"></a>
+
+## Demand charge estimate (optional)
 
 Configured demand settings expose `demand_charge_estimate_this_month` (SEK,
 monetary, two display decimals) and `demand_charge_status` (enum). Neither has a
