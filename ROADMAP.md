@@ -42,6 +42,11 @@ cheapest-window planning and English/Swedish Standard, Enhanced and Enhanced Cle
 dashboards. Optional measured energy flows and fixed-price export estimates are
 available experimentally; real hardware and settlement evidence remains open.
 
+[v1.9.0](docs/releases/1.9.0.md) adds opt-in hourly import, a separate demand-charge
+estimate, simpler Grid navigation/source confirmations and Enhanced chart support
+for ApexCharts v2/v3. Demand estimates remain outside cost totals; use only a
+matching tariff model. [Package verification and limits](docs/validation/v1.9.0.md)
+
 Minute publication reduces history for five energy/cost totals while preserving
 full-frequency accounting and live power/price/Good Time. Totals and their consumers can lag by
 one minute. [Publication contract](docs/guides/recorder.md#total-sensor-publication)
@@ -77,13 +82,14 @@ Make the current experience easier to understand, maintain and trust:
   the remaining development-price reader is removed. The test installation's
   manual transition, reload and restart are live-verified, preserving energy
   totals, completed hours and compared Recorder history. Continue bounded manual
-  workflow testing before beta; a changed test-month estimate was accepted.
+  workflow feedback; the earlier test-only price transition accepted a changed
+  month estimate.
   [Feature scope and data preservation](docs/development/feature-scope-after-v1.8.2.md),
   [manual-transition verification and limits](docs/validation/grid-tariff-live.md#pr-578-manual-price-transition-live-verification),
   [tariff follow-up #165](https://github.com/guslund-jpg/electricity-pro/issues/165)
-- **Make optional demand estimates understandable.** Unreleased `main` has a
+- **Make optional demand estimates understandable.** v1.9.0 has a
   separate monthly view in all six dashboards, now live-verified. Continue bounded
-  usability checks while broader billing stays paused; beta remains on hold.
+  usability checks while broader billing stays paused.
   [Live evidence and limits](docs/validation/grid-tariff-live.md#pr-567-demand-estimate-live-verification)
 - **Evidence from real homes.** Gather consented beta results for actual production,
   export and battery measurements. Existing automated and known-zero checks retain
@@ -151,7 +157,7 @@ balance. [Storage and whole-home planning #244](https://github.com/guslund-jpg/e
   required to configure manual charges or use the existing demand estimate.
   [Feature scope and preserved work](docs/development/feature-scope-after-v1.8.2.md)
 - **Broader demand-charge billing:** keep expansion and invoice replacement
-  gated on clearer tariff rules and billing calendars. Unreleased `main` has
+  gated on clearer tariff rules and billing calendars. v1.9.0 has
   hourly collection and a provisional demand estimate, shown separately in all
   six dashboards; it adds no demand amount to current cost totals. Runtime quarter
   collection/persistence also stays paused; retain existing hourly collection and
