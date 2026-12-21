@@ -1,2 +1,4 @@
 # Isolated from requirements-dev.txt: this harness pins Home Assistant 2026.9.0.
 pytest-homeassistant-custom-component==0.13.363
+# Older HA test harnesses patch recover_adapter, removed in habluetooth 10.
+habluetooth<10
