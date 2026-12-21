@@ -1,10 +1,11 @@
 # Feature scope after v1.8.2
 
-**Decision: 16 December; development-price removal approved 19 December 2026.**
-Simplify the next release around manual setup. Beta remains on hold. The approved
-one-time test transition accepts a changed current-month cost estimate.
-The features below were developed after v1.8.2 and have not been released.
-Existing released functionality is unaffected.
+**Historical decision: 16 December; development-price removal approved 19 December 2026.**
+The table and transition plan below record the pre-release scope. Retained
+runtime features shipped in [v1.9.0](../releases/1.9.0.md) on 20 December;
+quarter-hour calculation remains inactive and API/invoice work remains parked.
+The earlier beta hold is historical. See the [roadmap](../../ROADMAP.md) for
+current plans and the [release verification](../validation/v1.9.0.md) for results.
 
 ## Retained and parked features
 
