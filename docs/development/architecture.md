@@ -113,6 +113,8 @@ Paths are relative to `custom_components/electricity_pro/`.
 | `__init__.py`, `const.py`, `services.yaml` | Config-entry lifecycle, platforms, constants and public actions |
 | `exceptions.py` | HA-independent ValueError subtype identifying known action failures with explicit translation keys |
 | `config_flow.py` | Standard/Tibber setup, options, validation, drafts and confirmations |
+| `flow_navigation.py` | In-memory Back navigation and draft restoration without saving or activating settings |
+| `source_confirmation.py` | Registry identity fingerprints for explicitly reviewed sources; no live reading cache |
 | `measurement_config.py` | Shared measurement forms, source review and energy-counter confirmation |
 | `market_config.py` | Native Nord Pool entry, bidding-area and currency review before supplier configuration |
 | `supplier_config.py` | Shared supplier declarations, VAT/markup assistance, fixed fees and optional daily cost source |
@@ -138,6 +140,8 @@ Paths are relative to `custom_components/electricity_pro/`.
 | `cost_display.py` | Decimal display rounding and signed reconciliation between displayed cost lines and their total |
 | `monthly_cost_archive.py` | Cost-month archive, twelve-month retention and chart rows with explicit coverage/gaps |
 | `variable_cost_statistics.py` | Ordered monthly component snapshots and acknowledgement state for Recorder publication |
+| `recorder_periods.py` | Calendar reset baselines without recounting an existing Recorder balance |
+| `total_publication.py` | Coherent energy/cost snapshots and lifecycle-transition decisions, separate from full-frequency accounting |
 | `timing_score.py`, `base_load.py`, `adaptive_price.py` | Bounded historical calculations and comparable-price summaries |
 | `good_time.py` | Pure fixed/adaptive Good Time decisions and explanations, including forecast refinement |
 | `settings.py` | Shared saved-settings overlay: options override setup data without normalization |
@@ -171,7 +175,7 @@ Paths are relative to `custom_components/electricity_pro/`.
 API acquisition and normalization are parked with the unreleased configuration
 dialogs on the [reference branch](https://github.com/guslund-jpg/electricity-pro/tree/codex/parked-eltariff-invoice-20261216).
 The remaining development-price readers and their transaction/confirmation paths
-are also removed before beta. `main` uses manual constant/high-low grid charges
+were also removed before v1.9.0. `main` uses manual constant/high-low grid charges
 and monthly fixed fees only. There is no API tariff format, imported-price expiry
 filter or setup-draft recovery on the runtime path. The historical import evidence
 store is dormant. The one test installation has an explicitly approved targeted
@@ -180,6 +184,9 @@ hour blocks, closed archives and Recorder history. See the
 [scope decision](feature-scope-after-v1.8.2.md).
 
 ### Hourly import foundation (#165)
+
+[ADR-0016](../adr/0016-hourly-import-and-demand-calendar.md) records the storage
+and tariff-calendar decisions; this section describes their implementation.
 
 `HourlyImportCalculator` accepts ordered lifetime active-import readings in
 Wh/kWh, scoped by source and meter epoch. It emits only closed UTC hours whose
