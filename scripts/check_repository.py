@@ -71,9 +71,12 @@ def main() -> int:
 
     errors = []
     for path in files:
-        if path.is_file() and ".git" not in path.parts:
-            if path.name in FORBIDDEN_NAMES:
-                errors.append(f"Forbidden file: {path}")
+        if (
+            path.is_file()
+            and ".git" not in path.parts
+            and path.name in FORBIDDEN_NAMES
+        ):
+            errors.append(f"Forbidden file: {path}")
 
     dashboards = [
         path
