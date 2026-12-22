@@ -7,3 +7,5 @@ coverage==7.16.2
 pytest-homeassistant-custom-component==0.13.375
 # Older HA test harnesses patch recover_adapter, removed in habluetooth 10.
 habluetooth<10
+# Render dashboard Markdown tables in regression tests.
+markdown-it-py==4.2.0

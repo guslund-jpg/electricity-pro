@@ -4,6 +4,7 @@ from decimal import Decimal
 from pathlib import Path
 
 from homeassistant.helpers.template import Template
+from markdown_it import MarkdownIt
 import pytest
 import yaml
 
@@ -127,3 +128,9 @@ async def test_cost_table_uses_total_estimate_not_external_supplier_total(hass, 
     assert sum(amounts[:3]) == amounts[3]
     assert sum(amounts[3:7]) == amounts[7]
     assert rows[-1][0].strip().startswith("**")
+
+    html = MarkdownIt("commonmark").enable("table").render(rendered)
+    assert html.count("<table>") == 1
+    assert "<tbody>" in html
+    assert html.count("<tr>") == len(rows) + 1
+    assert "9,19" in html if path.stem.endswith("-sv") else "9.19" in html
