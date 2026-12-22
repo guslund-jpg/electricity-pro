@@ -9,6 +9,7 @@ from .good_time import (
 
 DOMAIN = "electricity_pro"
 SERVICE_GET_MARKET_PRICE_FORECAST = "get_market_price_forecast"
+SERVICE_PLAN_FLEXIBLE_LOAD = "plan_flexible_load"
 ATTR_CONFIG_ENTRY_ID = "config_entry_id"
 
 CONF_SETUP_METHOD = "setup_method"

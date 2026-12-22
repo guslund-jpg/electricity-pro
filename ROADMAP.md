@@ -126,6 +126,9 @@ remains low-priority backlog.
 - **Advice for flexible loads.** Move beyond generic cheapest windows toward EV
   charging deadlines and energy targets, and heat-pump comfort/run-time constraints.
   Start with explainable recommendations; device control requires a separate design.
+  A first general step, planning one continuous period before a deadline, is on
+  `main` as an advice-only action.
+  [Guide](docs/guides/flexible-loads.md)
   [EV planning #242](https://github.com/guslund-jpg/electricity-pro/issues/242),
   [heat-pump planning #243](https://github.com/guslund-jpg/electricity-pro/issues/243)
 

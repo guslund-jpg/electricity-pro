@@ -147,7 +147,7 @@ Paths are relative to `custom_components/electricity_pro/`.
 | `settings.py` | Shared saved-settings overlay: options override setup data without normalization |
 | `device.py` | Fresh shared device metadata with stable entry-scoped identifiers |
 | `forecast.py`, `forecast_insights.py` | Interval contracts, validation, delivery-date cache and scheduling calculations |
-| `load_planning.py` | Pure cheapest-period planning before a deadline; no runtime use yet ([ADR-0017](../adr/0017-flexible-load-planning.md)) |
+| `load_planning.py` | Pure cheapest-period planning before a deadline and its action response ([ADR-0017](../adr/0017-flexible-load-planning.md)) |
 | `forecast_results.py` | Immutable selected forecast results and pure composition of windows, trend and adaptive-price inputs |
 | `nordpool.py`, `workday.py` | HA action adapters for market delivery dates and non-working dates |
 | `energy_flows.py` | Pure protected lifetime counters for independent partial directional totals |
@@ -860,14 +860,15 @@ remain unimplemented. See
 | Action (prefix `electricity_pro.`) | Scope |
 | --- | --- |
 | `get_market_price_forecast` | Read cached normalized market series for one loaded entry |
+| `plan_flexible_load` | Plan one load from cached prices for one loaded entry; changes nothing |
 | `reset_monthly_energy` | Confirmed reset of monthly import tracking, not Recorder repair |
 | `confirm_meter_reset` | Accept a verified import-meter replacement/reset |
 | `confirm_flow_meter_reset` | Rebaseline one confirmed optional channel/source |
 
-All four actions use the typed `_action_coordinator` lookup in `__init__.py`.
+All five actions use the typed `_action_coordinator` lookup in `__init__.py`.
 It requires the explicitly selected entry to belong to Electricity Pro and be
 loaded before reading its coordinator. The directional-reset action retains its
-combined lookup/load error; the other three distinguish missing/foreign entries
+combined lookup/load error; the other four distinguish missing/foreign entries
 from unloaded entries. Schemas, confirmation requirements and response payloads
 remain unchanged. Expected forecast/reset failures use the HA-independent
 `ActionValidationError`, a `ValueError` subtype retaining the existing English

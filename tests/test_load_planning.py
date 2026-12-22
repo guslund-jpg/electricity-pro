@@ -273,7 +273,7 @@ def test_agrees_with_an_exhaustive_search():
         ({"duration": timedelta(minutes=20)}, "duration"),
         ({"duration": timedelta(hours=24, minutes=15)}, "duration"),
         ({"deadline": NOW}, "deadline"),
-        ({"earliest_start": NOW + HOUR * 2}, "Earliest"),
+        ({"earliest_start": NOW + HOUR * 2}, "earliest start"),
     ],
 )
 def test_invalid_requests_are_rejected(change, message):

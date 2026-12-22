@@ -7,6 +7,14 @@ installations use the [Enhanced Clean guide](examples/dashboards/README.md).
 
 ## [Unreleased]
 
+### Added
+
+- Action `electricity_pro.plan_flexible_load`: enter how long something must run
+  and when it must be finished, and get the cheapest continuous period and the
+  latest safe start. It requires a configured Nord Pool forecast, gives advice only
+  and adds no entities or settings.
+  [Guide](docs/guides/flexible-loads.md)
+
 ### Changed
 
 - Maintain Enhanced Clean as the sole dashboard example in English and Swedish.

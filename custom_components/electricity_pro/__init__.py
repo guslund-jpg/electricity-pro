@@ -24,6 +24,7 @@ from .const import (
     DOMAIN,
     PLATFORMS,
     SERVICE_GET_MARKET_PRICE_FORECAST,
+    SERVICE_PLAN_FLEXIBLE_LOAD,
 )
 from .coordinator import ElectricityProCoordinator
 from .exceptions import ActionValidationError
@@ -36,6 +37,14 @@ type ElectricityProConfigEntry = ConfigEntry[ElectricityProCoordinator]
 
 _GET_MARKET_PRICE_FORECAST_SCHEMA = vol.Schema(
     {vol.Required(ATTR_CONFIG_ENTRY_ID): cv.string}
+)
+_PLAN_FLEXIBLE_LOAD_SCHEMA = vol.Schema(
+    {
+        vol.Required(ATTR_CONFIG_ENTRY_ID): cv.string,
+        vol.Required("duration"): cv.positive_time_period,
+        vol.Required("deadline"): cv.datetime,
+        vol.Optional("earliest_start"): cv.datetime,
+    }
 )
 
 
@@ -100,6 +109,29 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
         SERVICE_GET_MARKET_PRICE_FORECAST,
         async_get_market_price_forecast,
         schema=_GET_MARKET_PRICE_FORECAST_SCHEMA,
+        supports_response=SupportsResponse.ONLY,
+    )
+
+    async def async_plan_flexible_load(call: ServiceCall) -> ServiceResponse:
+        """Return the cheapest period before a deadline for one config entry."""
+        coordinator = _action_coordinator(hass, call.data[ATTR_CONFIG_ENTRY_ID])
+        try:
+            return cast(
+                ServiceResponse,
+                coordinator.flexible_load_plan_response(
+                    duration=call.data["duration"],
+                    deadline=call.data["deadline"],
+                    earliest_start=call.data.get("earliest_start"),
+                ),
+            )
+        except ValueError as err:
+            raise _action_validation_error(err) from err
+
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_PLAN_FLEXIBLE_LOAD,
+        async_plan_flexible_load,
+        schema=_PLAN_FLEXIBLE_LOAD_SCHEMA,
         supports_response=SupportsResponse.ONLY,
     )
 

@@ -13,6 +13,7 @@ then [configure your sources](guides/configuration.md) and
 | Check VAT and price scopes | [VAT and forecast pricing](guides/vat-pricing.md) |
 | Keep useful history with fewer unnecessary writes | [Recorder](guides/recorder.md) |
 | Check missing energy, a meter reset or an outage | [Meter protection](guides/meter-reading-protection.md), [energy/cost recovery](guides/monthly-energy-recovery.md) |
+| Find the cheapest time to run something before a deadline | [Flexible loads](guides/flexible-loads.md) |
 | Confirm that totals and period changes behave as expected | [Installation verification](guides/installation-verification.md) |
 | Add optional production, export or household sources | [Production/export](guides/production-export.md), [compatibility diagnostics](guides/flow-compatibility.md) |
 
