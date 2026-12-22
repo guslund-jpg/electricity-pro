@@ -1307,6 +1307,30 @@
       "good_time_to_use_electricity": { "name": "Bra tid att använda el" }
     }
   },
+  "services": {
+    "plan_flexible_load": {
+      "name": "Planera en flexibel förbrukning",
+      "description": "Hittar den billigaste sammanhängande perioden som hinner bli klar före en sluttid. Åtgärden ger bara råd och styr ingen enhet.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Electricity Pro-konfiguration",
+          "description": "Konfigurationen vars priser ska användas."
+        },
+        "duration": {
+          "name": "Körtid",
+          "description": "Hur länge förbrukningen ska pågå: 15 minuter till 24 timmar, i steg om 15 minuter."
+        },
+        "deadline": {
+          "name": "Klar senast",
+          "description": "När förbrukningen måste vara klar."
+        },
+        "earliest_start": {
+          "name": "Tidigaste start",
+          "description": "Starta inte före den här tiden. Lämna tomt för att tillåta start från och med nu."
+        }
+      }
+    }
+  },
   "exceptions": {
     "config_entry_not_found": {
       "message": "Konfigurationen för Electricity Pro hittades inte"
@@ -1343,6 +1367,21 @@
     },
     "flow_energy_reading_required": {
       "message": "Det krävs ett giltigt och aktuellt värde för ackumulerad energi under mätarens livstid"
+    },
+    "load_forecast_required": {
+      "message": "Planeringen kräver att en prisprognos är konfigurerad"
+    },
+    "load_vat_required": {
+      "message": "Planeringen kräver en momssats för prognospriserna"
+    },
+    "load_duration_invalid": {
+      "message": "Körtiden måste vara 15 minuter till 24 timmar, i steg om 15 minuter"
+    },
+    "load_deadline_passed": {
+      "message": "Sluttiden måste ligga framåt i tiden"
+    },
+    "load_earliest_start_invalid": {
+      "message": "Den tidigaste starten måste vara före sluttiden"
     }
   }
 }

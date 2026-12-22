@@ -50,6 +50,7 @@ from .calculations import (
     calculate_declared_effective_price,
     calculate_effective_price_breakdown,
     effective_price_metadata,
+    vat_inclusive_price,
 )
 from .household_cost import accrued_fixed_fees
 from .cost_ledger import CostLedger, VariableCostSummary
@@ -104,6 +105,7 @@ from .forecast_insights import (
     NextInexpensive1hWindowInsight,
 )
 from .forecast_results import ForecastResults, calculate_forecast_results
+from .load_planning import LoadPlanResponse, plan_flexible_load, serialize_load_plan
 from .nordpool import (
     NORDPOOL_TIME_ZONE,
     async_get_nordpool_forecast_intervals_for_date,
@@ -651,6 +653,53 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
     def market_price_forecast_response(self) -> MarketPriceForecastResponse:
         """Return the serialized bounded market-price forecast series."""
         return serialize_market_price_forecast(self._forecast_cache.intervals)
+
+    def flexible_load_plan_response(
+        self,
+        *,
+        duration: timedelta,
+        deadline: datetime,
+        earliest_start: datetime | None = None,
+    ) -> LoadPlanResponse:
+        """Plan a load from cached prices; naive times are HA local times."""
+        if not self._forecast_configured:
+            raise ActionValidationError(
+                "Planning requires a configured price forecast",
+                translation_key="load_forecast_required",
+            )
+        intervals = self._vat_resolved_forecast_intervals()
+        if any(
+            vat_inclusive_price(i.market_price, i.pricing_metadata) is None
+            for i in intervals
+        ):
+            # A settings problem; waiting for more prices would never resolve it.
+            raise ActionValidationError(
+                "Planning requires a VAT rate for the forecast prices",
+                translation_key="load_vat_required",
+            )
+        context = self._provider.read().context
+        plan = plan_flexible_load(
+            intervals,
+            now=dt_util.now(),
+            duration=duration,
+            deadline=self._as_local_time(deadline),
+            earliest_start=(
+                None if earliest_start is None else self._as_local_time(earliest_start)
+            ),
+            grid_fee_at=self._provider.grid_fee_at,
+            grid_fee_change_times=self._provider.grid_fee_change_times,
+            energy_tax_at=self._provider.energy_tax_at,
+            supplier_markup_per_kwh=context.supplier_markup_per_kwh,
+        )
+        return serialize_load_plan(plan, self._local_timezone)
+
+    def _as_local_time(self, value: datetime) -> datetime:
+        """Interpret a time without an offset in Home Assistant's time zone."""
+        return (
+            value
+            if value.tzinfo is not None
+            else value.replace(tzinfo=self._local_timezone)
+        )
 
     @property
     def cheapest_1h_window(self) -> ForecastWindowInsight | None:
@@ -1636,18 +1685,22 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
         """Refresh the rolling estimate and enforce seven-day retention."""
         self._base_load_summaries.recalculate(window_end)
 
-    def _recalculate_forecast_insights(self) -> None:
-        """Recalculate cached forecast insight results from current intervals."""
+    def _vat_resolved_forecast_intervals(self) -> list[ForecastInterval]:
+        """Return cached intervals with the configured forecast VAT rate."""
         rate = vat_rate_from_mapping(
             resolve_settings(self._entry.data, self._entry.options)
         )
-        intervals = [
+        return [
             replace(
                 interval,
                 pricing_metadata=replace(interval.pricing_metadata, vat_rate=rate),
             )
             for interval in self._forecast_cache.intervals
         ]
+
+    def _recalculate_forecast_insights(self) -> None:
+        """Recalculate cached forecast insight results from current intervals."""
+        intervals = self._vat_resolved_forecast_intervals()
         now = dt_util.now()
         inputs = self._provider.read()
         self._forecast_results = calculate_forecast_results(

@@ -82,3 +82,26 @@ get_market_price_forecast:
       selector:
         config_entry:
           integration: electricity_pro
+# Names and descriptions are translated in strings.json.
+plan_flexible_load:
+  fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: electricity_pro
+    duration:
+      required: true
+      example: "04:00:00"
+      selector:
+        duration:
+    deadline:
+      required: true
+      example: "2027-01-15 07:00:00"
+      selector:
+        datetime:
+    earliest_start:
+      required: false
+      example: "2027-01-14 22:00:00"
+      selector:
+        datetime:

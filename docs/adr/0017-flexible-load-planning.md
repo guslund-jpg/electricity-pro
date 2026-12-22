@@ -3,8 +3,8 @@
 ## Status
 
 **Accepted — 22 December 2026.** The maintainer approved the four decisions
-below. The pure calculation is implemented in `load_planning.py`. The public
-action is not implemented yet, so users see no change.
+below. The calculation in `load_planning.py` and the response-only action are
+implemented. Neither has been verified on a live system.
 
 ## Context
 
@@ -40,6 +40,9 @@ quarter-hours, a `deadline` and an optional `earliest_start`.
 | `waiting_for_prices` | Prices are missing, too short or not comparable | `latest_start` |
 | `not_enough_time` | The duration no longer fits | `latest_start` |
 
+- A request without a configured forecast or forecast VAT rate is an error, since
+  waiting would not resolve it. So is an invalid duration, deadline or start.
+- Times without an offset use Home Assistant's time zone, as do returned times.
 - `latest_start` needs no prices. An automation uses it when no plan arrives, so
   a price problem never costs the user the deadline.
 - `average_scheduling_price` and `latest_start_average_price` show what moving
@@ -76,4 +79,5 @@ quarter-hours, a `deadline` and an optional `earliest_start`.
 
 [Calculation tests](../../tests/test_load_planning.py) cover an exhaustive
 comparison, ties, negative prices, gaps, mixed scope, tariff changes, rounding
-and 23- and 25-hour days. No live system or device has been tested.
+and 23- and 25-hour days. [Action tests](../../tests/test_plan_flexible_load_action.py)
+cover the response, errors, time zones, translations and the guide's example. No live system or device has been tested.

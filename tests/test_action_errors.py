@@ -31,6 +31,11 @@ ERROR_KEYS = {
     "energy_reading_required_to_reset",
     "flow_source_mismatch",
     "flow_energy_reading_required",
+    "load_forecast_required",
+    "load_vat_required",
+    "load_duration_invalid",
+    "load_deadline_passed",
+    "load_earliest_start_invalid",
 }
 
 
@@ -43,6 +48,7 @@ async def test_retained_actions_register_without_parked_invoice_action(hass):
         "reset_monthly_energy",
         "confirm_meter_reset",
         "confirm_flow_meter_reset",
+        "plan_flexible_load",
     }
 
 

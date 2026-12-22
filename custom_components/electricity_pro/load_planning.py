@@ -1,16 +1,15 @@
-"""Pure planning of a flexible load before a deadline.
-
-No Home Assistant runtime uses this module yet. See ADR-0017.
-"""
+"""Pure planning of a flexible load before a deadline. See ADR-0017."""
 
 from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, tzinfo
 from decimal import Decimal
 from enum import StrEnum
+from typing import TypedDict
 
+from .exceptions import ActionValidationError
 from .forecast import ForecastInterval
 from .forecast_insights import GridFeeAt, scheduling_price_series
 from .pricing import PricingMetadata
@@ -44,6 +43,23 @@ class LoadPlan:
     currency: str | None = None
     area: str | None = None
     pricing_metadata: PricingMetadata | None = None
+
+
+class LoadPlanResponse(TypedDict):
+    """Stable public action response, with ISO timestamps and numeric prices."""
+
+    status: str
+    start: str | None
+    end: str | None
+    latest_start: str
+    average_scheduling_price: float | None
+    latest_start_average_price: float | None
+    prices_until: str | None
+    currency: str | None
+    area: str | None
+    price_components: list[str] | None
+    vat_treatment: str | None
+    price_completeness: str | None
 
 
 def plan_flexible_load(
@@ -129,6 +145,38 @@ def plan_flexible_load(
     )
 
 
+def serialize_load_plan(plan: LoadPlan, timezone: tzinfo) -> LoadPlanResponse:
+    """Serialize one plan with times in the given time zone."""
+
+    def local(value: datetime | None) -> str | None:
+        return None if value is None else value.astimezone(timezone).isoformat()
+
+    def number(value: Decimal | None) -> float | None:
+        return None if value is None else float(value)
+
+    metadata = plan.pricing_metadata
+    return {
+        "status": plan.status.value,
+        "start": local(plan.start),
+        "end": local(plan.end),
+        "latest_start": plan.latest_start.astimezone(timezone).isoformat(),
+        "average_scheduling_price": number(plan.average_scheduling_price),
+        "latest_start_average_price": number(plan.latest_start_average_price),
+        "prices_until": local(plan.prices_until),
+        "currency": plan.currency,
+        "area": plan.area,
+        "price_components": (
+            None
+            if metadata is None
+            else sorted(component.value for component in metadata.scope.included)
+        ),
+        "vat_treatment": None if metadata is None else metadata.scope.vat.value,
+        "price_completeness": (
+            None if metadata is None else metadata.completeness.value
+        ),
+    }
+
+
 def _validate_request(
     now: datetime,
     duration: timedelta,
@@ -143,11 +191,20 @@ def _validate_request(
         not PLANNING_STEP <= duration <= MAX_LOAD_DURATION
         or duration % PLANNING_STEP != timedelta(0)
     ):
-        raise ValueError("Load duration must be 15 minutes to 24 hours in quarters")
+        raise ActionValidationError(
+            "The duration must be 15 minutes to 24 hours, in steps of 15 minutes",
+            translation_key="load_duration_invalid",
+        )
     if deadline <= now:
-        raise ValueError("Load deadline must be in the future")
+        raise ActionValidationError(
+            "The deadline must be in the future",
+            translation_key="load_deadline_passed",
+        )
     if earliest_start is not None and earliest_start >= deadline:
-        raise ValueError("Earliest load start must be before the deadline")
+        raise ActionValidationError(
+            "The earliest start must be before the deadline",
+            translation_key="load_earliest_start_invalid",
+        )
 
 
 def _round_down(value: datetime) -> datetime:

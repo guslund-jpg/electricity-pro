@@ -1308,6 +1308,30 @@
       "demand_source_changed": "The hourly-import source changed while this form was open. Review it and confirm again."
     }
   },
+  "services": {
+    "plan_flexible_load": {
+      "name": "Plan a flexible load",
+      "description": "Finds the cheapest continuous period that finishes before a deadline. It only returns advice and does not control any device.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Electricity Pro configuration",
+          "description": "The configuration whose prices to use."
+        },
+        "duration": {
+          "name": "Duration",
+          "description": "How long the load must run: 15 minutes to 24 hours, in steps of 15 minutes."
+        },
+        "deadline": {
+          "name": "Deadline",
+          "description": "When the load must be finished."
+        },
+        "earliest_start": {
+          "name": "Earliest start",
+          "description": "Do not start before this time. Leave empty to allow a start from now."
+        }
+      }
+    }
+  },
   "exceptions": {
     "config_entry_not_found": {
       "message": "Electricity Pro config entry not found"
@@ -1344,6 +1368,21 @@
     },
     "flow_energy_reading_required": {
       "message": "A valid fresh lifetime energy reading is required"
+    },
+    "load_forecast_required": {
+      "message": "Planning requires a configured price forecast"
+    },
+    "load_vat_required": {
+      "message": "Planning requires a VAT rate for the forecast prices"
+    },
+    "load_duration_invalid": {
+      "message": "The duration must be 15 minutes to 24 hours, in steps of 15 minutes"
+    },
+    "load_deadline_passed": {
+      "message": "The deadline must be in the future"
+    },
+    "load_earliest_start_invalid": {
+      "message": "The earliest start must be before the deadline"
     }
   }
 }
