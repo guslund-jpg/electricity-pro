@@ -289,6 +289,32 @@ def test_negative_prices_are_ranked_normally() -> None:
     assert result.current_percentile == Decimal(0)
 
 
+@pytest.mark.parametrize(
+    ("historical_price", "current_price"),
+    [("1.00", "1.01"), ("-0.25", "-0.24")],
+    ids=["positive-price", "negative-price"],
+)
+def test_price_above_adaptive_threshold_does_not_use_fixed_fallback(
+    historical_price: str, current_price: str
+) -> None:
+    """Populated history can reject a price even below the fixed fallback."""
+    result = evaluate_adaptive_good_price(
+        current_price=Decimal(current_price),
+        current_scope=_SCOPE,
+        observations=_four_weeks(weekday_price=historical_price),
+        evaluation_time=_EVALUATION_TIME,
+        fixed_fallback=Decimal("2.00"),
+    )
+
+    assert result.is_good is False
+    assert result.method is AdaptiveEvaluationMethod.ADAPTIVE
+    assert result.reason is AdaptivePriceReason.ABOVE_ADAPTIVE_THRESHOLD
+    assert result.threshold == Decimal(historical_price)
+    assert result.current_percentile == Decimal(1)
+    assert result.cohort_type is AdaptiveCohortType.SAME_HOUR_AND_DAY_TYPE
+    assert result.sample_count == 20
+
+
 def test_recent_prices_can_move_threshold_without_discarding_four_weeks() -> None:
     """The half-life should let a recent regime outweigh older observations."""
     weekday_days = tuple(
@@ -386,6 +412,134 @@ def test_small_forecast_difference_does_not_suppress() -> None:
 
     assert result.status is ForecastComparisonStatus.NO_MATERIALLY_BETTER_PRICE
     assert result.suppress is False
+
+
+def _forecast_boundary_history() -> tuple[HistoricalPriceObservation, ...]:
+    """Four equally weighted price groups give a 0-to-1 reference range."""
+    return tuple(
+        _observation(day, price, hour=hour)
+        for hour, price in ((12, "0.60"), (14, "0.20"), (16, "0.00"), (18, "1.00"))
+        for day in range(1, 29)
+    )
+
+
+@pytest.mark.parametrize(
+    "decision", ["above-threshold", "fixed-fallback", "unavailable"]
+)
+def test_forecast_does_not_refine_an_ineligible_current_decision(decision: str) -> None:
+    """Forecast refinement is reserved for an affirmative adaptive result."""
+    observations = _forecast_boundary_history()
+    current_price = (
+        Decimal("0.70") if decision == "above-threshold" else Decimal("0.60")
+    )
+    current_result = evaluate_adaptive_good_price(
+        current_price=current_price,
+        current_scope=_SCOPE,
+        observations=observations if decision == "above-threshold" else (),
+        evaluation_time=_EVALUATION_TIME,
+        fixed_fallback=Decimal(1) if decision == "fixed-fallback" else None,
+    )
+    if decision == "above-threshold":
+        assert current_result.method is AdaptiveEvaluationMethod.ADAPTIVE
+        assert current_result.is_good is False
+    elif decision == "fixed-fallback":
+        assert current_result.method is AdaptiveEvaluationMethod.ADAPTIVE_FALLBACK
+        assert current_result.is_good is True
+    else:
+        assert current_result.method is None
+        assert current_result.is_good is None
+    future = AdaptiveForecastPrice(
+        start=_EVALUATION_TIME.replace(hour=14, minute=0),
+        end=_EVALUATION_TIME.replace(hour=15, minute=0),
+        effective_price=Decimal("0.20"),
+        scope=_SCOPE,
+    )
+
+    result = evaluate_adaptive_forecast(
+        current_result=current_result,
+        current_price=current_price,
+        current_scope=_SCOPE,
+        observations=observations,
+        forecast_prices=(future,),
+        evaluation_time=_EVALUATION_TIME,
+    )
+
+    assert result.status is ForecastComparisonStatus.NOT_APPLICABLE
+    assert result.suppress is False
+    assert result.interval is None
+    assert result.price_difference is None
+    assert result.reference_range is None
+
+
+@pytest.mark.parametrize(
+    ("offset", "scope", "expected_status"),
+    [
+        (
+            timedelta(microseconds=-1),
+            _SCOPE,
+            ForecastComparisonStatus.NO_MATERIALLY_BETTER_PRICE,
+        ),
+        (timedelta(0), _SCOPE, ForecastComparisonStatus.SUPPRESSED),
+        (
+            timedelta(hours=6, microseconds=-1),
+            _SCOPE,
+            ForecastComparisonStatus.SUPPRESSED,
+        ),
+        (
+            timedelta(hours=6),
+            _SCOPE,
+            ForecastComparisonStatus.NO_MATERIALLY_BETTER_PRICE,
+        ),
+        (
+            timedelta(hours=2),
+            replace(_SCOPE, currency="EUR", unit="EUR/kWh"),
+            ForecastComparisonStatus.NO_MATERIALLY_BETTER_PRICE,
+        ),
+    ],
+    ids=["past", "at-start", "before-end", "at-end", "other-currency"],
+)
+def test_forecast_suppression_requires_comparable_price_inside_time_window(
+    offset: timedelta,
+    scope: AdaptivePriceScope,
+    expected_status: ForecastComparisonStatus,
+) -> None:
+    """Only a comparable interval starting in [now, now + 6h) may suppress Good Time."""
+    observations = _forecast_boundary_history()
+    current_result = evaluate_adaptive_good_price(
+        current_price=Decimal("0.60"),
+        current_scope=_SCOPE,
+        observations=observations,
+        evaluation_time=_EVALUATION_TIME,
+    )
+    assert current_result.is_good is True
+    assert current_result.method is AdaptiveEvaluationMethod.ADAPTIVE
+    start = _EVALUATION_TIME + offset
+    future = AdaptiveForecastPrice(
+        start=start,
+        end=start + timedelta(minutes=15),
+        effective_price=Decimal("0.20"),
+        scope=scope,
+    )
+
+    result = evaluate_adaptive_forecast(
+        current_result=current_result,
+        current_price=Decimal("0.60"),
+        current_scope=_SCOPE,
+        observations=observations,
+        forecast_prices=(future,),
+        evaluation_time=_EVALUATION_TIME,
+    )
+
+    assert result.status is expected_status
+    assert result.reference_range == Decimal("1.00")
+    if expected_status is ForecastComparisonStatus.SUPPRESSED:
+        assert result.suppress is True
+        assert result.interval == future
+        assert result.price_difference == Decimal("0.40")
+    else:
+        assert result.suppress is False
+        assert result.interval is None
+        assert result.price_difference is None
 
 
 def test_flat_history_withholds_forecast_suppression() -> None:
@@ -759,6 +913,8 @@ def test_invalid_live_update_preserves_price_history_and_scope(fault):
     [
         "history-days-type",
         "missing-scope",
+        "scope-container",
+        "components-container",
         "currency-type",
         "duplicate-observation",
         "low-coverage",
@@ -778,6 +934,10 @@ def test_populated_history_rejects_corrupt_checkpoint_without_changing_valid_dat
         corrupt["history_days"] = "28"
     elif fault == "missing-scope":
         corrupt["scope"] = None
+    elif fault == "scope-container":
+        corrupt["scope"] = "not-a-scope-object"
+    elif fault == "components-container":
+        corrupt["scope"]["components"] = "market_energy"
     elif fault == "currency-type":
         corrupt["scope"]["currency"] = None
     elif fault == "duplicate-observation":
