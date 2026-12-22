@@ -11,6 +11,8 @@ import pytest
 import yaml
 from homeassistant.helpers.template import Template
 
+from tests.test_dashboard_examples import _walk
+
 from custom_components.electricity_pro.monthly_cost_archive import (
     MonthlyVariableCostArchive,
     monthly_cost_chart_rows,
@@ -72,8 +74,9 @@ def chart_cards(request, chart_variant):
     energy = next(view for view in dashboard["views"] if view["path"] == "energy")
     block = next(
         card
-        for card in energy["cards"]
-        if card["type"] == "conditional"
+        for card in _walk(energy)
+        if isinstance(card, dict)
+        and card.get("type") == "conditional"
         and card["conditions"][0].get("entity") == ENTITY
     )
     assert block["conditions"] == [
