@@ -74,6 +74,27 @@ class ForecastDirectionInsight:
     pricing_metadata: PricingMetadata
 
 
+@dataclass(frozen=True, slots=True)
+class SchedulingPriceSegment:
+    """One elapsed period with a constant scheduling price."""
+
+    start: datetime
+    end: datetime
+    price: Decimal
+
+
+@dataclass(frozen=True, slots=True)
+class SchedulingPriceSeries:
+    """Gap-free comparable segments, up to the first problem in the source."""
+
+    segments: tuple[SchedulingPriceSegment, ...]
+    currency: str
+    area: str
+    published_at: datetime | None
+    pricing_metadata: PricingMetadata
+    complete: bool
+
+
 def find_cheapest_continuous_window(
     intervals: list[ForecastInterval],
     *,
@@ -191,74 +212,23 @@ def find_price_direction(
     start = now.astimezone(UTC)
     middle = start + timedelta(hours=1)
     end = middle + timedelta(hours=1)
-    relevant = sorted(
-        (
-            i
-            for i in intervals
-            if i.end.astimezone(UTC) > start and i.start.astimezone(UTC) < end
-        ),
-        key=lambda i: i.start.astimezone(UTC),
+    series = scheduling_price_series(
+        intervals,
+        start=start,
+        end=end,
+        boundaries=(middle, *grid_fee_change_times),
+        grid_fee_per_kwh=grid_fee_per_kwh,
+        grid_fee_at=grid_fee_at,
+        energy_tax_per_kwh=energy_tax_per_kwh,
+        energy_tax_at=energy_tax_at,
+        supplier_markup_per_kwh=supplier_markup_per_kwh,
     )
-    if not relevant:
+    if series is None or not series.complete:
         return None
-    first = relevant[0]
-    cursor = start
     weighted = [Decimal(0), Decimal(0)]
-    metadata: PricingMetadata | None = None
-    boundaries = {middle, *(t.astimezone(UTC) for t in grid_fee_change_times)}
-    for interval in relevant:
-        left = max(start, interval.start.astimezone(UTC))
-        right = min(end, interval.end.astimezone(UTC))
-        if (
-            left != cursor
-            or right <= left
-            or interval.currency != first.currency
-            or interval.area != first.area
-            or interval.pricing_metadata != first.pricing_metadata
-            or vat_inclusive_price(interval.market_price, interval.pricing_metadata)
-            is None
-        ):
-            return None
-        points = [left, *sorted(t for t in boundaries if left < t < right), right]
-        for segment_start, segment_end in pairwise(points):
-            # Evaluate once so the price and its declared component scope agree.
-            fee = (
-                grid_fee_at(segment_start)
-                if grid_fee_at is not None
-                else grid_fee_per_kwh
-            )
-            tax = energy_tax_at(segment_start) if energy_tax_at else energy_tax_per_kwh
-            if any(
-                value is not None and not value.is_finite()
-                for value in (fee, tax, supplier_markup_per_kwh)
-            ):
-                return None
-            segment_metadata = _scheduling_price_metadata(
-                interval,
-                fee is not None,
-                tax is not None,
-                supplier_markup_per_kwh is not None,
-            )
-            if metadata is not None and segment_metadata != metadata:
-                return None
-            metadata = segment_metadata
-            price = _scheduling_price(
-                interval.market_price,
-                pricing_metadata=interval.pricing_metadata,
-                at=segment_start,
-                grid_fee_per_kwh=fee,
-                grid_fee_at=None,
-                energy_tax_per_kwh=energy_tax_per_kwh,
-                energy_tax_at=energy_tax_at,
-                supplier_markup_per_kwh=supplier_markup_per_kwh,
-            )
-            if not price.is_finite():
-                return None
-            seconds = Decimal(str((segment_end - segment_start).total_seconds()))
-            weighted[0 if segment_start < middle else 1] += price * seconds
-        cursor = right
-    if cursor != end or metadata is None:
-        return None
+    for segment in series.segments:
+        seconds = Decimal(str((segment.end - segment.start).total_seconds()))
+        weighted[0 if segment.start < middle else 1] += segment.price * seconds
     current, following = (value / Decimal(3600) for value in weighted)
     delta = following - current
     tolerance = max(abs(current), abs(following)) * PRICE_TREND_RELATIVE_TOLERANCE
@@ -275,6 +245,106 @@ def find_price_direction(
         next_scheduling_price=following,
         delta=delta,
         stable_tolerance=tolerance,
+        currency=series.currency,
+        area=series.area,
+        published_at=series.published_at,
+        pricing_metadata=series.pricing_metadata,
+    )
+
+
+def scheduling_price_series(
+    intervals: list[ForecastInterval],
+    *,
+    start: datetime,
+    end: datetime,
+    boundaries: tuple[datetime, ...] = (),
+    grid_fee_per_kwh: Decimal | None = None,
+    grid_fee_at: GridFeeAt | None = None,
+    energy_tax_per_kwh: Decimal | None = None,
+    energy_tax_at: GridFeeAt | None = None,
+    supplier_markup_per_kwh: Decimal | None = None,
+) -> SchedulingPriceSeries | None:
+    """Price [start, end) in UTC, stopping at the first gap or scope change.
+
+    Segments also split at the given boundaries, which must include any tariff
+    change inside a source interval. Return None when nothing can be priced.
+    """
+    start, end = start.astimezone(UTC), end.astimezone(UTC)
+    relevant = sorted(
+        (
+            i
+            for i in intervals
+            if i.end.astimezone(UTC) > start and i.start.astimezone(UTC) < end
+        ),
+        key=lambda i: i.start.astimezone(UTC),
+    )
+    if not relevant:
+        return None
+    first = relevant[0]
+    split_at = sorted({t.astimezone(UTC) for t in boundaries})
+    segments: list[SchedulingPriceSegment] = []
+    metadata: PricingMetadata | None = None
+
+    def price_interval(interval: ForecastInterval, cursor: datetime) -> bool:
+        """Append one interval; return False at the first incompatible part."""
+        nonlocal metadata
+        left = max(start, interval.start.astimezone(UTC))
+        right = min(end, interval.end.astimezone(UTC))
+        if (
+            left != cursor
+            or right <= left
+            or interval.currency != first.currency
+            or interval.area != first.area
+            or interval.pricing_metadata != first.pricing_metadata
+            or vat_inclusive_price(interval.market_price, interval.pricing_metadata)
+            is None
+        ):
+            return False
+        points = [left, *(t for t in split_at if left < t < right), right]
+        for segment_start, segment_end in pairwise(points):
+            # Evaluate once so the price and its declared component scope agree.
+            fee = (
+                grid_fee_at(segment_start)
+                if grid_fee_at is not None
+                else grid_fee_per_kwh
+            )
+            tax = energy_tax_at(segment_start) if energy_tax_at else energy_tax_per_kwh
+            if any(
+                value is not None and not value.is_finite()
+                for value in (fee, tax, supplier_markup_per_kwh)
+            ):
+                return False
+            segment_metadata = _scheduling_price_metadata(
+                interval,
+                fee is not None,
+                tax is not None,
+                supplier_markup_per_kwh is not None,
+            )
+            if metadata is not None and segment_metadata != metadata:
+                return False
+            price = _scheduling_price(
+                interval.market_price,
+                pricing_metadata=interval.pricing_metadata,
+                at=segment_start,
+                grid_fee_per_kwh=fee,
+                grid_fee_at=None,
+                energy_tax_per_kwh=tax,
+                supplier_markup_per_kwh=supplier_markup_per_kwh,
+            )
+            if not price.is_finite():
+                return False
+            metadata = segment_metadata
+            segments.append(SchedulingPriceSegment(segment_start, segment_end, price))
+        return True
+
+    compatible = all(
+        price_interval(interval, segments[-1].end if segments else start)
+        for interval in relevant
+    )
+    if metadata is None:
+        return None
+    return SchedulingPriceSeries(
+        segments=tuple(segments),
         currency=first.currency,
         area=first.area,
         published_at=(
@@ -283,6 +353,7 @@ def find_price_direction(
             else None
         ),
         pricing_metadata=metadata,
+        complete=compatible and segments[-1].end == end,
     )
 
 

@@ -147,6 +147,7 @@ Paths are relative to `custom_components/electricity_pro/`.
 | `settings.py` | Shared saved-settings overlay: options override setup data without normalization |
 | `device.py` | Fresh shared device metadata with stable entry-scoped identifiers |
 | `forecast.py`, `forecast_insights.py` | Interval contracts, validation, delivery-date cache and scheduling calculations |
+| `load_planning.py` | Pure cheapest-period planning before a deadline; no runtime use yet ([ADR-0017](../adr/0017-flexible-load-planning.md)) |
 | `forecast_results.py` | Immutable selected forecast results and pure composition of windows, trend and adaptive-price inputs |
 | `nordpool.py`, `workday.py` | HA action adapters for market delivery dates and non-working dates |
 | `energy_flows.py` | Pure protected lifetime counters for independent partial directional totals |
