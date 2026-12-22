@@ -118,7 +118,7 @@ I Markdown-tabellerna anger ⏎ en radbrytning i originaltexten.
 | Område | Befintlig skillnad |
 | --- | --- |
 | Spotpris | Svenska paneler och dashboards använder Spotpris, medan vissa engelska paneler och sensorer fortfarande heter Market price/Market energy. |
-| Konsumptionspoäng | Standard-dashboardens kort heter Konsumptionspoäng. Sensorns svenska namn är Konsumptionspoäng för gårdagen. |
+| Konsumptionspoäng | Det dåvarande dashboardkortet heter Konsumptionspoäng. Sensorns svenska namn är Konsumptionspoäng för gårdagen. |
 | Kostnader och snittpris | Dashboardernas kompakta namn Total kostnad (ca) och Effektivt snittpris skiljer sig avsiktligt från sensorernas längre namn. |
 
 ## Innehåll

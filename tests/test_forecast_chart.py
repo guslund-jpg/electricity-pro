@@ -30,8 +30,6 @@ def _walk(value):
 
 @pytest.fixture(
     params=[
-        "electricity-pro-enhanced.yaml",
-        "electricity-pro-enhanced-sv.yaml",
         "electricity-pro-enhanced-clean.yaml",
         "electricity-pro-enhanced-clean-sv.yaml",
     ]

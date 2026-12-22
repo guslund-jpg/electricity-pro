@@ -2,7 +2,16 @@
 
 <!-- Legacy anchors retain links to release headings before normalization. -->
 
+Historical entries describe the layouts distributed with each release. Current
+installations use the [Enhanced Clean guide](examples/dashboards/README.md).
+
 ## [Unreleased]
+
+### Changed
+
+- Maintain Enhanced Clean as the sole dashboard example in English and Swedish.
+  Install Mushroom and ApexCharts Card for both languages. Previously copied
+  dashboards remain in place; integration upgrades do not replace their YAML.
 
 ## [1.9.0] - 2026-12-20
 
@@ -16,7 +25,7 @@ See the [release and upgrade notes](docs/releases/1.9.0.md).
   independent of the meter reader. Completed hours survive restart; measurement
   gaps stay visible. (#165)
 - Optional monthly demand-charge estimate using three daily hour peaks, with
-  tariff/VAT settings and a separate view in all six dashboards. The estimate
+  tariff/VAT settings and a separate view in all six then-distributed dashboards. The estimate
   does not add to existing cost totals or cost charts. The first model uses fixed
   UTC+1 billing days; comparison with a complete operator billing period and
   summer boundaries remain open. (#165)
@@ -57,7 +66,7 @@ See the [release and upgrade notes](docs/releases/1.8.2.md).
   the existing checkpoint format. Forecast refresh state stays in the
   coordinator, completing the bounded ownership reviews in #476/#477. (#541)
 
-Settings, entity identities, saved formats and all six dashboard YAMLs are
+Settings, entity identities, saved formats and all six then-distributed dashboard YAMLs are
 unchanged. Minute publication and live power/price/Good Time behaviour are
 retained. The runtime matches live-verified `fdde1cc` except for its version.
 See the [release-package verification record](docs/validation/v1.8.2.md), which
@@ -100,8 +109,8 @@ manifest version changes. See the [release and upgrade notes](docs/releases/1.8.
 
 - Itemized monthly variable/fixed costs, separate known VAT, reconciled rounding
   rows, a durable monthly archive and stacked Enhanced monthly charts.
-- Four-view Swedish/English Standard and Enhanced dashboards, plus optional
-  Enhanced Clean. Standard uses built-in HA cards, including a local-time
+- Four-view Swedish/English dashboard layouts available at the time, plus optional
+  Enhanced Clean. The native-card layout used built-in HA cards, including a local-time
   forecast table and six-/24-hour power history. Existing dashboards need
   separately copied YAML; integration updates do not replace them.
 - Experimental fixed-price export compensation with validated price periods,
@@ -257,24 +266,24 @@ need the selected YAML copied separately; integration calculations are unchanged
   comparison during the v1.8.0 beta. Retain Enhanced's gauges, charts, source
   entities and visibility, with compact day/month value grids and estimate/
   partial labels in place of explanatory text cards. Mushroom and ApexCharts
-  Card are required; Standard and Enhanced remain available. Copy the selected
+  Card are required; the earlier layouts remained available. Copy the selected
   YAML separately from the integration upgrade.
 
 ### Changed
 
 - Add a six-hour power-history graph alongside the 24-hour graph in Swedish and
-  English Standard, using native Home Assistant cards without frontend dependencies.
-- Add a collapsible spot-price forecast table to Swedish and English Standard
+  English native-card examples, using native Home Assistant cards without frontend dependencies.
+- Add a collapsible spot-price forecast table to Swedish and English native-card examples
   using the native Markdown card. Show published current/upcoming periods,
   currency, VAT status and local times, preserving zero,
   negative prices and gaps without adding helpers or frontend dependencies.
 - Make Overview a quick view of live power, Effective Price, current cost rate,
-  usage advice and cheapest 1/2/3-hour windows in Swedish and English Standard
+  usage advice and cheapest 1/2/3-hour windows in Swedish and English native-card examples
   and Enhanced. Keep those windows in Prices as well and collect daily/monthly
   energy, import costs and separate export compensation in Energy and costs.
-  Standard retains native cards without frontend dependencies. Existing
+  The native-card layout retained native cards without frontend dependencies. Existing
   dashboards need updated YAML; integration settings and calculations are unchanged.
-- Organize Swedish and English Standard and Enhanced dashboards into Overview,
+- Organize Swedish and English dashboard layouts available at the time into Overview,
   Prices, Energy and costs, and Electrical Details. Group daily energy/export
   with today's readings, monthly energy/export with cost history, and power
   channels with electrical diagnostics. Existing dashboards need updated YAML;
@@ -284,7 +293,7 @@ need the selected YAML copied separately; integration calculations are unchanged
 
 - Hide the monthly peak-hour heading when neither optional value is available
   in all four dashboard examples, while retaining a known zero.
-- Clarify monthly spot cost rows in Swedish and English Standard and Enhanced:
+- Clarify monthly spot cost rows in the then-available Swedish and English layouts:
   distinguish VAT-exclusive amounts from gross amounts with VAT not itemized,
   and explain that mixed rows cover different consumption intervals. Existing
   dashboards need updated YAML; calculations and totals are unchanged.
@@ -327,10 +336,10 @@ from `b74f02c`; **v1.7.2** remains the latest stable release. See the
   observation histories and forecast caching. Preserve settings, entity
   identities, Decimal calculations and existing history contracts. (#288)
 - Show separate daily and monthly export compensation estimates in the English
-  and Swedish Standard and Enhanced dashboards. Keep signed and known-zero
+  and Swedish dashboard layouts available at the time. Keep signed and known-zero
   amounts, partial coverage and missing-data status distinct from import costs.
   Existing dashboards need the updated YAML. (#241)
-- Organize the English and Swedish Standard and Enhanced dashboard examples
+- Organize the English and Swedish dashboard examples available at the time
   into Overview, Prices and Trends, and Electrical Details. (#420)
 - Hide monthly variable cost legend entries in both Enhanced examples when
   the component has no recorded amount in any displayed month. Recorded zero
@@ -369,7 +378,7 @@ Requires Home Assistant Core 2026.9.0 or newer. See the
 
 ### Added
 
-- Add Swedish Standard and Enhanced dashboard examples with translated tabs,
+- Add Swedish dashboard examples available at the time with translated tabs,
   labels, advice, coverage notes and missing-cost components. Use compact
   cost/average-price and forecast tile names, with day/month supplied by the
   section heading where applicable.
@@ -792,12 +801,12 @@ verification. See the [upgrade notes and validation limits](docs/releases/1.6.0.
   registry entries are disabled by the integration and can be restored under
   the same identity when a comparable forecast source becomes available.
 - Remove the duplicate standalone supplier-price and market-price tiles from
-  the Standard dashboard's Live view; both prices remain in the 24-hour price
+  the native-card dashboard's Live view; both prices remain in the 24-hour price
   comparison graph.
 - Make the example-dashboard choice and manual copy process clearer after a
-  HACS installation, with the dependency-free Standard dashboard recommended
+  HACS installation, with the dependency-free native-card dashboard recommended
   by default and direct links to both dashboard YAML files.
-- Complete the Standard dashboard's native-card coverage with current market
+- Complete the earlier dashboard's native-card coverage with current market
   price context, Average Power Today, Peak Power Time Today, and the
   Consumption Timing Score Yesterday, and combine daily and monthly results in
   one Statistics view. Replace the translated Good Time on/off state with
@@ -1038,7 +1047,7 @@ verification. See the [upgrade notes and validation limits](docs/releases/1.6.0.
 
 - Added an optional enhanced dashboard using Mushroom and ApexCharts Card for
   compact status cards and recorded power and price visualizations.
-- Refreshed the standard built-in-card dashboard for v0.9 daily and monthly
+- Refreshed the earlier built-in-card layout for v0.9 daily and monthly
   statistics, Effective Price, and Good Time insight, with customization
   guidance and an illustrative preview.
 - Consolidated release planning into the canonical root roadmap and aligned

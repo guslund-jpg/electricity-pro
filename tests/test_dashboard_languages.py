@@ -11,8 +11,8 @@ import yaml
 
 ROOT = Path(__file__).parents[1]
 DASHBOARDS = ROOT / "examples" / "dashboards"
-WITH_NOTES = ("electricity-pro", "electricity-pro-enhanced")
-PAIRS = (*WITH_NOTES, "electricity-pro-enhanced-clean")
+PAIRS = ("electricity-pro-enhanced-clean",)
+WITH_NOTES = PAIRS
 PRESENTATION = {
     "title",
     "heading",
@@ -151,7 +151,7 @@ async def test_swedish_missing_cost_components_render_without_english_keys(
     [("on", "Bra tillfälle att använda el"), ("off", "Vänta på ett bättre pris")],
 )
 @pytest.mark.parametrize("price", ["0", "-0.25", "1.234"])
-@pytest.mark.parametrize("variant", ["enhanced", "enhanced-clean"])
+@pytest.mark.parametrize("variant", ["enhanced-clean"])
 async def test_swedish_enhanced_advice_keeps_state_logic_precision_and_currency(
     hass, state, phrase, price, variant
 ):
@@ -187,7 +187,9 @@ def test_swedish_price_labels_match_reviewed_entity_translations():
     entities = json.loads(
         (ROOT / "custom_components/electricity_pro/translations/sv.json").read_text()
     )["entity"]["sensor"]
-    data = yaml.safe_load((DASHBOARDS / "electricity-pro-enhanced-sv.yaml").read_text())
+    data = yaml.safe_load(
+        (DASHBOARDS / "electricity-pro-enhanced-clean-sv.yaml").read_text()
+    )
     price_chart = next(
         item
         for item in walk(data)

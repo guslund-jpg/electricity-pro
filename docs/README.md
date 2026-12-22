@@ -21,8 +21,8 @@ export compensation remain experimental; see each guide's coverage limits.
 
 ## Examples
 
-- [Dashboards](../examples/dashboards/README.md): Standard, Enhanced and Enhanced
-  Clean in English and Swedish.
+- [Dashboards](../examples/dashboards/README.md): Enhanced Clean in English and Swedish;
+  requires Mushroom and ApexCharts Card.
 - [Automations](../examples/automations/README.md): start with a notification or
   a separately installed dry run.
 
@@ -57,7 +57,7 @@ identifies released functionality. See the [roadmap](../ROADMAP.md) for directio
 - [Grid-tariff development/live evidence](validation/grid-tariff-live.md):
   historical Göteborg selection/dialog checks and retained accounting/history.
   API setup and invoice reconciliation are now parked; see the scope decision above.
-- [Enhanced dashboard compatibility](validation/dashboard-compatibility.md):
+- [Enhanced Clean dashboard compatibility](validation/dashboard-compatibility.md):
   both languages live-verified on ApexCharts Card 2.5.1 and after upgrading to
   3.0.0, with normal/narrow-view results and remaining limits.
 - [English/Swedish wording and guided-flow review](validation/translation-review-sv.md)

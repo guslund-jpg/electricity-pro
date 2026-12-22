@@ -164,12 +164,12 @@ must state that the lines can have different component and VAT scopes.
 The acceptance review (`09730c6`) identified missing gap markers and a fixed
 50-hour window. The subsequent presentation follow-up uses explicit null breaks
 at missing intervals and the end of the series, retaining each known price up
-to its end-exclusive boundary. Both languages of Enhanced and Enhanced Clean
+to its end-exclusive boundary. Both languages of Enhanced Clean
 now use a fixed **60-hour** window from the HA local day, scoped to Sweden and
 Finland under the current retrieval policy. Dynamic fitting of longer source
 horizons remains future work. Automated/presentation checks do not establish
-new live HA verification. Standard retains its native, collapsible table with
-HA-local times.
+new live HA verification. Enhanced Clean is the maintained dashboard in both
+languages; forecasts retain HA-local times.
 
 ### Refresh and time behavior
 

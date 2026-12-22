@@ -352,15 +352,15 @@ sensor introduction form the visible start balance; Recorder counts subsequent
 changes. See [export sensor design](../adr/0015-fixed-export-compensation.md#daily-and-monthly-sensors)
 and [Recorder guidance](../guides/recorder.md#export-compensation-history).
 
-The [Standard and Enhanced dashboard examples](../../examples/dashboards/README.md#export-compensation-estimates-experimental)
-show these estimates separately from import costs, with partial observed/priced
-energy coverage. Known zero and negative amounts remain signed sensor readings;
-missing amounts are not replaced with zero. Existing booked amounts are labelled
-when the source cannot be confirmed or fixed pricing is disabled. A daily
+The [Enhanced Clean dashboard examples](../../examples/dashboards/README.md#export-compensation-estimates-experimental)
+show these estimates separately from import costs. More info contains partial
+observed/priced energy coverage. Known zero and negative amounts remain signed
+sensor readings; missing amounts are not replaced with zero. More info explains
+when a booked amount remains after source loss or disabling fixed pricing. A daily
 publication gap after midnight shows missing data rather than yesterday's amount.
 Install the updated dashboard YAML to see the cards. On 21 November 2026 the
 maintainer verified known-zero day/month amounts, coverage text and More info
-with history in Swedish/English Standard and Enhanced on Core 2026.11.2.
+with history in the then-available Swedish/English layouts on Core 2026.11.2.
 Nonzero/signed and missing-data UI cases retain automated coverage only.
 See the [beta validation record](../validation/v1.8.md).
 
