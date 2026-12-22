@@ -66,3 +66,8 @@ htmlcov/
 
 # Local reference files
 docs/chatgtp-history.md
+
+# Local verification artifacts
+/output/
+/artifacts/
+/.artifacts/
