@@ -14,6 +14,9 @@ installations use the [Enhanced Clean guide](examples/dashboards/README.md).
   latest safe start. It requires a configured Nord Pool forecast, gives advice only
   and adds no entities or settings.
   [Guide](docs/guides/flexible-loads.md)
+- Optional example package that remembers one flexible-load plan and notifies you
+  when it is time to start. It controls no device and is installed separately.
+  [Example](examples/automations/flexible-load.md)
 
 ### Changed
 

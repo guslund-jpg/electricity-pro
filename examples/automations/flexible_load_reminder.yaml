@@ -1,0 +1,248 @@
+# Optional Home Assistant package. Read flexible-load.md before installing.
+# Notifications only: nothing here controls a device.
+# Nothing is planned until you run EP Load request.
+
+# Storage for one request, kept across restarts. Do not edit these by hand.
+input_select:
+  ep_load_status:
+    name: EP Load status
+    icon: mdi:timer-outline
+    options:
+      - idle
+      - waiting_for_prices
+      - planned
+
+input_text:
+  ep_load_start:
+    name: EP Load start
+    icon: mdi:clock-start
+  ep_load_deadline:
+    name: EP Load deadline
+    icon: mdi:clock-end
+  ep_load_earliest:
+    name: EP Load earliest start
+    icon: mdi:clock-outline
+
+input_number:
+  ep_load_minutes:
+    name: EP Load duration
+    icon: mdi:timer-sand
+    min: 0
+    max: 1440
+    step: 15
+    mode: box
+    unit_of_measurement: min
+
+script:
+  ep_load_request:
+    alias: EP Load request
+    description: Plan one load and get a reminder when to start it. A new plan replaces the old one.
+    mode: queued
+    fields:
+      duration:
+        name: Duration
+        description: How long it runs, 15 minutes to 24 hours in steps of 15 minutes.
+        required: true
+        selector:
+          duration:
+      deadline:
+        name: Deadline
+        description: When it must be finished.
+        required: true
+        selector:
+          datetime:
+      earliest_start:
+        name: Earliest start
+        description: Optional. The plan does not start before this.
+        selector:
+          datetime:
+    sequence:
+      - variables:
+          minutes: >-
+            {% set d = duration if duration is mapping else {} %}
+            {{ (d.get('days', 0) | float * 1440 + d.get('hours', 0) | float * 60
+                + d.get('minutes', 0) | float + d.get('seconds', 0) | float / 60)
+               if duration is mapping
+               else as_timedelta(duration | string).total_seconds() / 60 }}
+          earliest: "{{ earliest_start | default('', true) | string }}"
+          # Set only when the automation below asks again for the same request.
+          again: "{{ asking_again | default(false) | bool }}"
+      # An invalid request stops here with an error. An earlier plan is kept.
+      - action: electricity_pro.plan_flexible_load
+        data: >-
+          {{ dict({'config_entry_id':
+                     config_entry_id(integration_entities('electricity_pro') | first),
+                   'duration': {'minutes': minutes},
+                   'deadline': deadline | string},
+                  **({'earliest_start': earliest} if earliest else {})) }}
+        response_variable: plan
+      - if: "{{ again and (plan.status != 'planned' or not is_state('input_select.ep_load_status', 'waiting_for_prices')) }}"
+        then:
+          - stop: No new prices, or the request was cancelled
+      - if: "{{ plan.status == 'not_enough_time' }}"
+        then:
+          - action: script.ep_load_notify
+            data:
+              title: Electricity Pro — not enough time
+              message: >-
+                {{ minutes | round(0) }} minutes no longer fit before the deadline.
+                No new reminder was set. An earlier one is unchanged.
+          - stop: Not enough time
+      # Idle while the values change, so that a half-saved plan is never used.
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.ep_load_status
+        data:
+          option: idle
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.ep_load_minutes
+        data:
+          value: "{{ minutes }}"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.ep_load_earliest
+        data:
+          value: "{{ earliest }}"
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.ep_load_deadline
+        data:
+          value: "{{ (as_datetime(plan.latest_start) + timedelta(minutes=minutes)) | as_local }}"
+      # Without prices, the latest safe start is used until a plan replaces it.
+      - action: input_text.set_value
+        target:
+          entity_id: input_text.ep_load_start
+        data:
+          value: "{{ as_datetime(plan.start or plan.latest_start) | as_local }}"
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.ep_load_status
+        data:
+          option: "{{ plan.status }}"
+      # If it starts within a minute, the start reminder is enough.
+      - if: "{{ as_datetime(plan.start or plan.latest_start) - now() > timedelta(minutes=1) }}"
+        then:
+          - action: script.ep_load_notify
+            data:
+              title: >-
+                Electricity Pro — {{ 'start planned' if plan.status == 'planned' else 'waiting for prices' }}
+              message: >-
+                {% if plan.status == 'planned' %}
+                Start {{ as_timestamp(plan.start) | timestamp_custom('%Y-%m-%d %H:%M') }}.
+                Average {{ plan.average_scheduling_price | round(2) }} {{ plan.currency }}/kWh,
+                compared with {{ plan.latest_start_average_price | round(2) }} for the latest start.
+                {% else %}
+                Prices do not reach the deadline yet. You get a plan when they arrive,
+                or a reminder at the latest start,
+                {{ as_timestamp(plan.latest_start) | timestamp_custom('%Y-%m-%d %H:%M') }}.
+                {% endif %}
+
+  ep_load_cancel:
+    alias: EP Load cancel
+    description: Cancel the reminder. Does not stop anything that is already running.
+    sequence:
+      - action: input_select.select_option
+        target:
+          entity_id: input_select.ep_load_status
+        data:
+          option: idle
+      - action: script.ep_load_notify
+        data:
+          title: Electricity Pro — reminder cancelled
+          message: No reminder is active.
+
+  # Every message goes through here. Add your phone in this one place.
+  ep_load_notify:
+    alias: EP Load notify
+    mode: queued
+    fields:
+      title:
+        required: true
+        selector:
+          text:
+      message:
+        required: true
+        selector:
+          text:
+            multiline: true
+    sequence:
+      - action: persistent_notification.create
+        data:
+          notification_id: ep_load
+          title: "{{ title }}"
+          message: "{{ message }}"
+
+automation:
+  - id: ep_load_reminder
+    alias: EP Load reminder
+    description: Remind at the stored start, and ask again while prices are missing.
+    mode: queued
+    triggers:
+      - trigger: template
+        value_template: >-
+          {{ states('input_select.ep_load_status') in ['waiting_for_prices', 'planned']
+             and now().timestamp() >= as_timestamp(states('input_text.ep_load_start'), 0) }}
+      # Every 15 minutes while a request is active. Also catches a start that was
+      # missed because of a restart or reload.
+      - trigger: template
+        value_template: >-
+          {{ states('input_select.ep_load_status') in ['waiting_for_prices', 'planned']
+             and now().minute % 15 == 5 }}
+      - trigger: homeassistant
+        event: start
+    actions:
+      # Read everything now: an earlier queued run may have finished the request.
+      - variables:
+          status: "{{ states('input_select.ep_load_status') }}"
+          start: "{{ as_timestamp(states('input_text.ep_load_start'), 0) }}"
+          deadline: "{{ as_timestamp(states('input_text.ep_load_deadline'), 0) }}"
+          minutes: "{{ states('input_number.ep_load_minutes') | float(0) }}"
+          current: "{{ now().timestamp() }}"
+      - choose:
+          - conditions: "{{ status not in ['waiting_for_prices', 'planned'] }}"
+            sequence: []
+          - conditions: "{{ current >= deadline }}"
+            sequence:
+              - action: script.ep_load_notify
+                data:
+                  title: Electricity Pro — start missed
+                  message: >-
+                    The deadline {{ deadline | timestamp_custom('%Y-%m-%d %H:%M') }} has passed
+                    and no reminder could be sent. Make a new request if you still need it.
+              - action: input_select.select_option
+                target:
+                  entity_id: input_select.ep_load_status
+                data:
+                  option: idle
+          - conditions: "{{ current >= start }}"
+            sequence:
+              - action: script.ep_load_notify
+                data:
+                  title: Electricity Pro — start now
+                  message: >-
+                    Start now. It should be finished around
+                    {{ (current + minutes * 60) | timestamp_custom('%Y-%m-%d %H:%M') }}.
+                    {% if status == 'waiting_for_prices' %}
+                    Prices never reached the deadline, so this is the latest start.
+                    {% endif %}
+                    {% if current - start > 300 %}
+                    This reminder is late. The planned start was
+                    {{ start | timestamp_custom('%Y-%m-%d %H:%M') }}.
+                    {% endif %}
+                    Nothing was started for you.
+              - action: input_select.select_option
+                target:
+                  entity_id: input_select.ep_load_status
+                data:
+                  option: idle
+          - conditions: "{{ status == 'waiting_for_prices' }}"
+            sequence:
+              # If this fails, the reminder at the latest start remains.
+              - action: script.ep_load_request
+                data:
+                  duration:
+                    minutes: "{{ minutes }}"
+                  deadline: "{{ states('input_text.ep_load_deadline') }}"
+                  earliest_start: "{{ states('input_text.ep_load_earliest') }}"
+                  asking_again: true
