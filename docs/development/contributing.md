@@ -854,6 +854,13 @@ flow or runtime. Those behaviours belong to pytest and development-instance test
 The repository policy check rejects provider-specific entity references in the
 maintained `examples/dashboards/`; dashboard templates also have dedicated tests.
 
+`python scripts/check_repository.py` excludes only Git-ignored `test-results/`
+verification output; tracked files there are still checked. Forbidden filenames
+outside that area are rejected even if ignored. Without a verified Git exclusion,
+the check scans all local files. Use `--include-verification` to inspect the local
+verification area too. Both modes are read-only: they do not remove artifacts,
+and a pass does not establish that local files contain no sensitive data.
+
 ## Development instance
 
 Deploy only to a separate development Home Assistant instance. Before every restart:

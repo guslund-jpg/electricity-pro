@@ -1,16 +1,10 @@
 #!/usr/bin/env python3
-"""Check maintained repository files, excluding ignored local artifacts.
-
-By default this checks tracked files plus new, non-ignored files, so local
-verification artifacts covered by ``.gitignore`` do not fail the normal
-repository-policy check. Tracked files are checked even when an ignore rule
-also matches them. Pass ``--include-ignored`` to explicitly inspect every
-local file, including ignored artifacts.
-"""
+"""Check repository policy; optionally inspect ignored local verification files."""
 
 import argparse
-import subprocess
+import os
 from pathlib import Path
+import subprocess
 
 FORBIDDEN_NAMES = {
     "secrets.yaml",
@@ -20,75 +14,82 @@ FORBIDDEN_NAMES = {
     "core.config_entries",
 }
 PROVIDER_TOKENS = ("sensor.nordpool_", "sensor.tibber_", "sensor.tibber_pulse_")
+VERIFICATION_AREA = "test-results"
 
 
-def local_files(root: Path) -> list[Path]:
-    """Return every local file below *root*, including ignored artifacts."""
-    return sorted(path for path in root.rglob("*") if path.is_file())
-
-
-def repository_files(root: Path) -> list[Path] | None:
-    """Return tracked and new non-ignored files, or ``None`` outside Git."""
+def tracked_verification_files() -> set[Path] | None:
+    """Allow an exclusion only when Git confirms it; retain tracked files."""
     try:
-        result = subprocess.run(
+        tracked = subprocess.run(
+            ["git", "ls-files", "--cached", "-z"], capture_output=True, check=False
+        )
+        ignored = subprocess.run(
             [
                 "git",
-                "-C",
-                str(root),
-                "ls-files",
-                "--cached",
-                "--others",
-                "--exclude-standard",
-                "-z",
+                "check-ignore",
+                "--quiet",
+                "--no-index",
+                "--",
+                VERIFICATION_AREA + "/",
             ],
             capture_output=True,
-            text=True,
             check=False,
         )
     except OSError:
         return None
-    if result.returncode != 0:
+    if tracked.returncode != 0 or ignored.returncode != 0:
         return None
-    return sorted({Path(name) for name in result.stdout.split("\0") if name})
+    return {
+        Path(os.fsdecode(name))
+        for name in tracked.stdout.split(b"\0")
+        if name and Path(os.fsdecode(name)).parts[0] == VERIFICATION_AREA
+    }
+
+
+def local_files(exclude_verification: bool) -> set[Path]:
+    """Walk local files without traversing Git metadata or excluded artifacts."""
+    files = set()
+    for directory, directories, names in os.walk("."):
+        directories[:] = [name for name in directories if name != ".git"]
+        if exclude_verification and Path(directory) == Path("."):
+            directories[:] = [name for name in directories if name != VERIFICATION_AREA]
+        files.update(Path(directory) / name for name in names if name != ".git")
+    return files
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
-        "--include-ignored",
+        "--include-verification",
         action="store_true",
-        help="also inspect ignored local verification artifacts",
+        help="also inspect Git-ignored test-results/ (read-only; no cleanup)",
     )
     args = parser.parse_args()
-
-    root = Path(".")
-    if args.include_ignored:
-        files = local_files(root)
+    tracked = None if args.include_verification else tracked_verification_files()
+    files = local_files(exclude_verification=tracked is not None)
+    if tracked is not None:
+        files.update(tracked)
+        print(
+            "Excluded Git-ignored test-results/; tracked files remain checked. "
+            "Use --include-verification to inspect this area too."
+        )
     else:
-        files = repository_files(root)
-        if files is None:
-            files = local_files(root)
+        print("Checking all local files, including verification artifacts.")
+    print(
+        "A policy pass does not establish that local files contain no sensitive data."
+    )
 
     errors = []
-    for path in files:
-        if path.is_file() and ".git" not in path.parts:
-            if path.name in FORBIDDEN_NAMES:
-                errors.append(f"Forbidden file: {path}")
+    for path in sorted(files):
+        if path.is_file() and path.name in FORBIDDEN_NAMES:
+            errors.append(f"Forbidden file: {path}")
 
-    dashboards = [
-        path
-        for path in files
-        if path.parts[:2] == ("examples", "dashboards")
-        and path.suffix == ".yaml"
-        and path.is_file()
-    ]
-    for path in dashboards:
+    directory = Path("examples/dashboards")
+    for path in sorted(directory.rglob("*.yaml")) if directory.exists() else []:
         text = path.read_text(encoding="utf-8")
         for token in PROVIDER_TOKENS:
             if token in text:
-                errors.append(
-                    f"Provider entity outside source layer: {path}: {token}"
-                )
+                errors.append(f"Provider entity outside source layer: {path}: {token}")
 
     if errors:
         print("\n".join(errors))
