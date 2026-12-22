@@ -84,6 +84,12 @@ sequence:
 
 Replace the sensor if you have renamed it. It only identifies your configuration.
 
+## Get a reminder when it is time
+
+The [flexible load reminder](../../examples/automations/flexible-load.md) is a
+ready-made package. It remembers the plan, asks again while prices are missing and
+notifies you at the start. It does not control any device.
+
 ## Before you automate a device
 
 - **Ask once, then keep the start time.** Electricity Pro does not remember the

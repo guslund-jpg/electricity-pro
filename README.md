@@ -178,7 +178,8 @@ not automatically control appliances or batteries.
 
 ## Automation examples
 
-Start with a [cheapest-window reminder](examples/automations/README.md) or explore
+Start with a [cheapest-window reminder](examples/automations/README.md), plan a
+[load before a deadline](examples/automations/flexible-load.md) or explore
 [Good Time and notification examples](examples/automations/followups.md). These
 are separately installed examples. Appliance-action examples begin as
 notification-only dry runs and need deliberate device-specific configuration.
