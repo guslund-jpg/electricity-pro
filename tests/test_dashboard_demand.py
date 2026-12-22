@@ -41,7 +41,7 @@ def dashboard(request):
     return path, data, view, group
 
 
-def test_existing_totals_charts_and_other_cards_remain_exactly_unchanged(dashboard):
+def test_other_views_and_standard_cards_remain_identical(dashboard):
     path, data, view, group = dashboard
     if "enhanced" in path.stem:
         data["views"] = [v for v in data["views"] if v["path"] != "energy"]
