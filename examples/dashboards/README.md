@@ -147,7 +147,7 @@ calendar coverage or supplier-bill agreement. A saved amount can remain visible
 during a source gap or with fixed export pricing off; inspect its status in More info.
 
 Standard and Enhanced show coverage/missing-data notes. Clean uses the compact
-**Export value (est.)** label in English and hides unavailable amount cards,
+**Export compensation (est.)** label in English and hides unavailable amount cards,
 without substituting zero or a previous amount. The export group itself can
 remain visible during an outage. Export power alone does not enable these groups.
 [Estimate details](../../docs/reference/sensors.md#export-compensation-estimates)
@@ -165,8 +165,8 @@ after the monthly summary in **Energy and costs**. The amount and status use the
 existing three-day hourly peak estimate, with an explicit **Not included in total
 cost** note. Missing amounts are hidden while their status stays visible; known
 zero remains visible. More info exposes peaks, price, coverage and the UTC+1 model.
-The entire group hides when disabled. Clean keeps only the compact value/status
-and separation note; Standard needs no extra cards.
+The entire group hides when disabled. Both Enhanced variants include a compact
+coverage note; Standard needs no extra cards.
 [Setup and limits](../../docs/guides/configuration.md#optional-demand-charge-estimate)
 
 ## Card requirements
@@ -245,14 +245,20 @@ its absence, while later browser evidence is recorded in
 
 ## Enhanced Clean dashboard
 
-Clean keeps Enhanced's four views, gauges, forecast, monthly chart and power
-charts. It uses compact day/month value grids and removes explanatory text cards,
-section subtitles, the long monthly breakdown and the table beneath its chart.
+Both Enhanced variants organize **Energy and costs** into daily/monthly value
+cards, a monthly cost table and variable-cost history. Native
+[Sections](https://www.home-assistant.io/dashboards/sections/) use up to two columns
+and stack on smaller screens. Demand charges and optional energy flows have
+separate sections; export compensation is not deducted from import totals.
+The cost table reuses the total estimate's existing component, VAT and rounding
+amounts, independently of any external supplier-cost card.
 
-Estimate/partial labels and More info remain. Choose Standard or Enhanced when
-you want missing-fee, VAT, coverage and export-status explanations beside the
-values. Amounts and sources retain their meanings and use the same stored
-history. Clean creates no helper entities or extra Recorder history.
+Clean keeps Enhanced's four views, gauges and charts, including the cost table
+and short cost/coverage notes. It omits extended flow explanations and the history
+table beneath the monthly chart. Estimate/partial labels and More info remain.
+Choose Standard or Enhanced for explanations of the optional flows beside their
+values. Sources and stored history retain their meanings. Clean creates no
+helper entities or extra Recorder history.
 
 ## Customization
 

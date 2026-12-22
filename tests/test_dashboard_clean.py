@@ -70,7 +70,7 @@ def leaves(config, states=None):
             yield card, guards
 
     for view in config["views"]:
-        for card in view["cards"]:
+        for card in view.get("cards", view.get("sections", [])):
             for item, guards in cards(card):
                 yield view["path"], item, guards
 
@@ -101,7 +101,7 @@ def operational_cards(config):
 def test_clean_retains_all_enhanced_values_chart_code_and_visibility(examples):
     _, original, clean = examples
     assert operational_cards(clean) == operational_cards(original)
-    assert sum(operational_cards(clean).values()) == 54
+    assert sum(operational_cards(clean).values()) == 55
     assert (
         sum(card["type"] == "custom:apexcharts-card" for _, card, _ in leaves(clean))
         == 5
@@ -114,7 +114,7 @@ def test_clean_retains_all_enhanced_values_chart_code_and_visibility(examples):
     ]
 
 
-def test_clean_has_compact_groups_and_only_a_short_demand_separation_note(examples):
+def test_clean_groups_values_table_and_separate_optional_sections(examples):
     suffix, _, clean = examples
 
     def walk(value):
@@ -128,22 +128,15 @@ def test_clean_has_compact_groups_and_only_a_short_demand_separation_note(exampl
 
     assert clean["title"] == "Electricity Pro Enhanced Clean"
     assert all("subtitle" not in card for card in walk(clean))
-    notes = [card for card in walk(clean) if card.get("type") == "markdown"]
-    assert notes == [
-        {
-            "type": "markdown",
-            "content": (
-                "Ingår inte i total kostnad."
-                if suffix
-                else "Not included in total cost."
-            ),
-        }
-    ]
     energy = next(view for view in clean["views"] if view["path"] == "energy")
-    groups = [card for card in energy["cards"] if card["type"] == "grid"]
-    assert [len(card["cards"]) for card in groups] == [8, 7]
-    assert all(card["columns"] == 2 and not card["square"] for card in groups)
-    for index, group in enumerate(groups):
+    assert energy["type"] == "sections"
+    assert energy["max_columns"] == 2
+    assert energy["dense_section_placement"] is False
+    stacks = [section["cards"][0] for section in energy["sections"]]
+    for index, stack in enumerate(stacks[:2]):
+        group = stack["cards"][1]
+        assert group["type"] == "grid" and group["columns"] == 2
+        assert not group["square"] and len(group["cards"]) == 4
         period = "today" if index == 0 else "this_month"
         entities = {
             card.get("entity")
@@ -151,11 +144,26 @@ def test_clean_has_compact_groups_and_only_a_short_demand_separation_note(exampl
         }
         assert {
             PREFIX + name + "_" + period
+            for name in ("energy", "total_cost_estimate", "cost")
+        } <= entities
+        assert not entities & (FLOW_ENTITIES | COMPENSATION)
+    assert stacks[2]["cards"][1]["type"] == "markdown"
+    assert "variable_cost_breakdown" in stacks[2]["cards"][1]["content"]
+    assert energy["sections"][4]["column_span"] == 2
+    assert all("visibility" in section for section in energy["sections"][3:])
+    for index, period in ((5, "today"), (6, "this_month")):
+        entities = {
+            card.get("entity")
+            for _, card, _ in leaves(
+                {"views": [{"path": "energy", "cards": stacks[index]["cards"]}]}
+            )
+        }
+        assert {
+            PREFIX + name + "_" + period
             for name in (
-                "energy",
-                "total_cost_estimate",
-                "cost",
+                "production",
                 "grid_export",
+                "household_energy",
                 "export_compensation",
             )
         } <= entities
@@ -165,9 +173,11 @@ def test_clean_has_compact_groups_and_only_a_short_demand_separation_note(exampl
             assert ("(delvis)" if suffix else "(partial)") in card["name"]
             assert card["vertical"] is True
             assert card["tap_action"] == {"action": "more-info"}
-        if entity in COMPENSATION or entity in {
-            PREFIX + "total_cost_estimate_" + p for p in ("today", "this_month")
-        }:
+        if entity in COMPENSATION or (
+            card["type"] == "custom:mushroom-entity-card"
+            and entity
+            in {PREFIX + "total_cost_estimate_" + p for p in ("today", "this_month")}
+        ):
             assert ("(ca)" if suffix else "(est.)") in card["name"]
 
 

@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+from tests.test_dashboard_examples import _walk
+
 import pytest
 import yaml
 from homeassistant.helpers.template import Template
@@ -74,8 +76,9 @@ def groups(request, language_suffix):
             view = next(v for v in dashboard["views"] if v["path"] == view_path)
             found = [
                 card
-                for card in view["cards"]
-                if card.get("type") == "conditional"
+                for card in _walk(view)
+                if isinstance(card, dict)
+                and card.get("type") == "conditional"
                 and card.get("card", {}).get("type") == "vertical-stack"
                 and entity_id(channel, period) in str(card["conditions"])
             ]

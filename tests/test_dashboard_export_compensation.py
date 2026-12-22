@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+from tests.test_dashboard_examples import _walk
+
 from homeassistant.helpers.template import Template
 import pytest
 import yaml
@@ -32,11 +34,13 @@ def export_cards(dashboard, request):
     path, data = dashboard
     view, period = request.param
     entity = f"{PREFIX}export_compensation_{period}"
-    cards = next(v["cards"] for v in data["views"] if v["path"] == view)
+    cards = list(_walk(next(v for v in data["views"] if v["path"] == view)))
     group = next(
         c
         for c in cards
-        if c["type"] == "conditional" and entity in str(c["conditions"])
+        if isinstance(c, dict)
+        and c.get("type") == "conditional"
+        and entity in str(c["conditions"])
     )
     amount, note = amount_and_note(group, entity)
     return path, entity, group, amount, note
@@ -207,12 +211,15 @@ async def test_day_rollover_does_not_reuse_month_or_previous_day(hass, dashboard
     monthly = PREFIX + "export_compensation_this_month"
     hass.states.async_set(daily, "5.12", attrs())
     hass.states.async_set(monthly, "25.12", attrs())
-    cards = next(view["cards"] for view in data["views"] if view["path"] == "energy")
+    cards = list(
+        _walk(next(view for view in data["views"] if view["path"] == "energy"))
+    )
     groups = {
         period: next(
             c
             for c in cards
-            if c["type"] == "conditional"
+            if isinstance(c, dict)
+            and c.get("type") == "conditional"
             and f"export_compensation_{period}" in str(c["conditions"])
         )
         for period in ("today", "this_month")

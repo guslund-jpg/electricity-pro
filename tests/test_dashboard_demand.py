@@ -9,18 +9,19 @@ import pytest
 import yaml
 
 from tests.test_dashboard_export_compensation import visible
+from tests.test_dashboard_examples import _walk
 
 ROOT = Path(__file__).parents[1] / "examples/dashboards"
 STATUS = "sensor.electricity_pro_demand_charge_status"
 AMOUNT = "sensor.electricity_pro_demand_charge_estimate_this_month"
 BASELINES = {
-    # Reviewed non-demand cards, including v2/v3 chart presentation.
+    # Enhanced: unchanged non-energy views. Standard: all non-demand cards.
     # Standard retains the original d96e9ed baseline.
-    "electricity-pro-enhanced.yaml": "571f5dca7d79784b64f66b327246e447ac94f06422517d4ed69369735a39fa66",
-    "electricity-pro-enhanced-clean-sv.yaml": "bc5f6a70062e5f1525ef688b7e537f6ad287e113ede8bd410d0d1a4d9bed6d79",
+    "electricity-pro-enhanced.yaml": "62b8dc53a402b0c32909c652686a188674bec896f54559b658cd016c120f69a5",
+    "electricity-pro-enhanced-clean-sv.yaml": "56131f943da8dea2ab559b1fb0d5d40f33ccf58233957603dfe84eba870ba2b1",
     "electricity-pro.yaml": "2d8ee46114dbe67cf93a82fdfde7f9ac2518628a0659ee05500966d10f62c119",
-    "electricity-pro-enhanced-clean.yaml": "1104962652514587dbe9a613179ba584c6be639bc3f11aee2ffe60d5bd1e3c4c",
-    "electricity-pro-enhanced-sv.yaml": "23e2b2715b79ea23565fe60f0d7b7d29fafae0ae0c89c617eb4ce705a00a635f",
+    "electricity-pro-enhanced-clean.yaml": "49b8de9bcb39079a06681ad46f4cd435f04b0343d095119a8f28567b99188834",
+    "electricity-pro-enhanced-sv.yaml": "4d2620b42949669ba456bc40ee1a51027b4b5effde8122ae57845fb83fdf1946",
     "electricity-pro-sv.yaml": "ec1095b82be22f1f112ebb7737a4e5c50da4ceda9ca7fdaa462a093088e79cb6",
 }
 
@@ -32,15 +33,20 @@ def dashboard(request):
     view = next(v for v in data["views"] if v["path"] == "energy")
     group = next(
         c
-        for c in view["cards"]
-        if c.get("type") == "conditional" and STATUS in str(c.get("conditions"))
+        for c in _walk(view)
+        if isinstance(c, dict)
+        and c.get("type") == "conditional"
+        and STATUS in str(c.get("conditions"))
     )
     return path, data, view, group
 
 
-def test_existing_totals_charts_and_other_cards_remain_exactly_unchanged(dashboard):
+def test_other_views_and_standard_cards_remain_identical(dashboard):
     path, data, view, group = dashboard
-    view["cards"].remove(group)
+    if "enhanced" in path.stem:
+        data["views"] = [v for v in data["views"] if v["path"] != "energy"]
+    else:
+        view["cards"].remove(group)
     digest = hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
     assert digest == BASELINES[path.name]
 
@@ -70,6 +76,10 @@ async def test_whole_group_follows_feature_status_not_amount_availability(
         status not in (None, "unknown", "unavailable", "disabled")
     )
     assert all(STATUS not in str(v) for v in data["views"] if v["path"] != "energy")
+    if "enhanced" in path.stem:
+        assert view["sections"][4]["cards"][0]["cards"] == [group]
+        assert view["sections"][4]["visibility"] == group["conditions"]
+        return
     month = next(
         i
         for i, c in enumerate(view["cards"])
@@ -102,7 +112,9 @@ async def test_missing_is_hidden_zero_is_numeric_and_separation_note_always_visi
         if path.stem.endswith("-sv")
         else "Not included in total cost."
     ) in rendered
-    assert ("4 / 97" in rendered) == ("clean" not in path.stem)
+    assert ("4 / 97" in rendered) == (
+        "enhanced" in path.stem or "clean" not in path.stem
+    )
     assert (
         AMOUNT not in cards[-1]["content"]
     )  # Notes never replace missing money with zero.
