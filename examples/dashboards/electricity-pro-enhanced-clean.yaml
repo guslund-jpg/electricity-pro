@@ -5,437 +5,655 @@ views:
   - title: Overview
     path: overview
     icon: mdi:home-lightning-bolt
-    cards:
-      - type: custom:mushroom-title-card
-        title: Electricity Pro
+    type: sections
+    max_columns: 2
+    header:
+      layout: responsive
+      card:
+        type: markdown
+        text_only: true
+        content: |-
+          # <font size="7">{% if has_value('sensor.electricity_pro_effective_price') %}{{ '%.2f' | format(states('sensor.electricity_pro_effective_price') | float(0)) }} {{ state_attr('sensor.electricity_pro_effective_price', 'unit_of_measurement') or '' }}{% else %}–{% endif %}</font>
+          {% if has_value('binary_sensor.electricity_pro_good_time_to_use_electricity') %}**{{ 'Good time to use electricity' if is_state('binary_sensor.electricity_pro_good_time_to_use_electricity', 'on') else 'Wait for a better price' }}** · {% endif %}Effective price{% if has_value('sensor.electricity_pro_price_direction') %} · {{ {'rising': 'Rising', 'falling': 'Falling', 'stable': 'Stable'}.get(states('sensor.electricity_pro_price_direction'), '') }} next 2 h{% endif %}
+    sections:
       - type: grid
-        columns: 2
-        square: false
+        column_span: 2
         cards:
-          - type: gauge
-            entity: sensor.electricity_pro_current_power
-            name: Current power
-            min: 0
-            max: 10000
-            needle: true
-            severity:
-              green: 0
-              yellow: 4000
-              red: 7000
-          - type: conditional
-            conditions:
+          - type: grid
+            columns: 3
+            square: false
+            cards:
+              - type: gauge
+                entity: sensor.electricity_pro_current_power
+                name: Current power
+                min: 0
+                max: 10000
+                needle: true
+                severity:
+                  green: 0
+                  yellow: 4000
+                  red: 7000
+              - type: conditional
+                conditions:
+                  - condition: state
+                    entity: sensor.electricity_pro_effective_price
+                    state_not: unavailable
+                  - condition: state
+                    entity: sensor.electricity_pro_effective_price
+                    state_not: unknown
+                card:
+                  type: gauge
+                  entity: sensor.electricity_pro_effective_price
+                  name: Effective price
+                  min: 0
+                  max: 3
+                  needle: true
+                  severity:
+                    green: 0
+                    yellow: 1
+                    red: 1.5
+              - type: conditional
+                conditions:
+                  - condition: state
+                    entity: sensor.electricity_pro_current_cost_rate
+                    state_not: unavailable
+                  - condition: state
+                    entity: sensor.electricity_pro_current_cost_rate
+                    state_not: unknown
+                card:
+                  type: gauge
+                  entity: sensor.electricity_pro_current_cost_rate
+                  name: Cost now
+                  min: 0
+                  max: 20
+                  needle: true
+                  severity:
+                    green: 0
+                    yellow: 5
+                    red: 10
+            grid_options:
+              columns: full
+          - type: custom:mushroom-template-card
+            entity: sensor.electricity_pro_total_cost_estimate_today
+            primary: '{{ ''%.2f'' | format(states(''sensor.electricity_pro_total_cost_estimate_today'') | float(0)) }} {{ state_attr(''sensor.electricity_pro_total_cost_estimate_today'', ''unit_of_measurement'') or '''' }}'
+            secondary: Today (est.){% if has_value('sensor.electricity_pro_energy_today') %} · {{ '%.1f' | format(states('sensor.electricity_pro_energy_today') | float(0)) }} {{ state_attr('sensor.electricity_pro_energy_today', 'unit_of_measurement') or '' }}{% endif %}
+            icon: mdi:cash-multiple
+            color: blue
+            vertical: true
+            multiline_secondary: true
+            tap_action:
+              action: more-info
+            grid_options:
+              columns: 6
+              rows: 2
+            visibility:
               - condition: state
-                entity: sensor.electricity_pro_effective_price
+                entity: sensor.electricity_pro_total_cost_estimate_today
                 state_not: unavailable
               - condition: state
-                entity: sensor.electricity_pro_effective_price
+                entity: sensor.electricity_pro_total_cost_estimate_today
                 state_not: unknown
-            card:
-              type: gauge
-              entity: sensor.electricity_pro_effective_price
-              name: Effective price
-              min: 0
-              max: 3
-              needle: true
-              severity:
-                green: 0
-                yellow: 1
-                red: 1.5
-          - type: conditional
-            conditions:
+          - type: custom:mushroom-entity-card
+            entity: sensor.electricity_pro_consumption_weighted_average_price_today
+            name: Your average price today
+            icon: mdi:chart-line
+            icon_color: purple
+            layout: vertical
+            primary_info: state
+            secondary_info: name
+            tap_action:
+              action: more-info
+            grid_options:
+              columns: 6
+              rows: 2
+            visibility:
               - condition: state
-                entity: sensor.electricity_pro_current_cost_rate
+                entity: sensor.electricity_pro_consumption_weighted_average_price_today
                 state_not: unavailable
               - condition: state
-                entity: sensor.electricity_pro_current_cost_rate
+                entity: sensor.electricity_pro_consumption_weighted_average_price_today
                 state_not: unknown
-            card:
-              type: gauge
-              entity: sensor.electricity_pro_current_cost_rate
-              name: Current cost rate
-              min: 0
-              max: 20
-              needle: true
-              severity:
-                green: 0
-                yellow: 5
-                red: 10
-      - type: conditional
-        conditions:
+          - type: custom:mushroom-template-card
+            entity: sensor.electricity_pro_cheapest_1h_window_start
+            primary: '{% set start = as_datetime(states(''sensor.electricity_pro_cheapest_1h_window_start''), none) %}{% set end = as_datetime(state_attr(''sensor.electricity_pro_cheapest_1h_window_start'', ''window_end''), none) %}{% if start and end %}{{ as_local(start).strftime(''%H:%M'') }}–{{ as_local(end).strftime(''%H:%M'') }}{% else %}–{% endif %}'
+            secondary: Cheapest 1 h{% set start = as_datetime(states('sensor.electricity_pro_cheapest_1h_window_start'), none) %}{% if start %}{% set days = (as_local(start).date() - now().date()).days %}{{ '' if days == 0 else ' tomorrow' if days == 1 else as_local(start).strftime(' %-d %b') }}{% endif %}{% if has_value('sensor.electricity_pro_cheapest_1h_window_average_effective_price') %} · {{ '%.2f' | format(states('sensor.electricity_pro_cheapest_1h_window_average_effective_price') | float(0)) }} {{ state_attr('sensor.electricity_pro_cheapest_1h_window_average_effective_price', 'unit_of_measurement') or '' }}{% endif %}
+            icon: mdi:clock-check-outline
+            color: green
+            vertical: true
+            multiline_secondary: true
+            tap_action:
+              action: more-info
+            grid_options:
+              columns: 6
+              rows: 2
+            visibility:
+              - condition: state
+                entity: sensor.electricity_pro_cheapest_1h_window_start
+                state_not: unavailable
+              - condition: state
+                entity: sensor.electricity_pro_cheapest_1h_window_start
+                state_not: unknown
+          - type: custom:mushroom-template-card
+            entity: sensor.electricity_pro_cheapest_3h_window_start
+            primary: '{% set start = as_datetime(states(''sensor.electricity_pro_cheapest_3h_window_start''), none) %}{% set end = as_datetime(state_attr(''sensor.electricity_pro_cheapest_3h_window_start'', ''window_end''), none) %}{% if start and end %}{{ as_local(start).strftime(''%H:%M'') }}–{{ as_local(end).strftime(''%H:%M'') }}{% else %}–{% endif %}'
+            secondary: Cheapest 3 h{% set start = as_datetime(states('sensor.electricity_pro_cheapest_3h_window_start'), none) %}{% if start %}{% set days = (as_local(start).date() - now().date()).days %}{{ '' if days == 0 else ' tomorrow' if days == 1 else as_local(start).strftime(' %-d %b') }}{% endif %}{% if has_value('sensor.electricity_pro_cheapest_3h_window_average_effective_price') %} · {{ '%.2f' | format(states('sensor.electricity_pro_cheapest_3h_window_average_effective_price') | float(0)) }} {{ state_attr('sensor.electricity_pro_cheapest_3h_window_average_effective_price', 'unit_of_measurement') or '' }}{% endif %}
+            icon: mdi:clock-check-outline
+            color: purple
+            vertical: true
+            multiline_secondary: true
+            tap_action:
+              action: more-info
+            grid_options:
+              columns: 6
+              rows: 2
+            visibility:
+              - condition: state
+                entity: sensor.electricity_pro_cheapest_3h_window_start
+                state_not: unavailable
+              - condition: state
+                entity: sensor.electricity_pro_cheapest_3h_window_start
+                state_not: unknown
+      - type: grid
+        cards:
+          - type: heading
+            heading: Spot price today and tomorrow
+            icon: mdi:chart-areaspline
+            badges:
+              - type: entity
+                entity: sensor.electricity_pro_current_market_price
+                show_icon: false
+                show_state: true
+          - type: custom:apexcharts-card
+            graph_span: 60h
+            span:
+              start: day
+            update_delay: 3s
+            now:
+              show: true
+              label: Now
+              color: '#ef5350'
+            header:
+              show: false
+            yaxis:
+              - min: ~0
+                decimals: 2
+                apex_config:
+                  forceNiceScale: true
+            apex_config:
+              chart:
+                height: 220
+                animations:
+                  enabled: false
+                redrawOnParentResize: true
+                redrawOnWindowResize: true
+              grid:
+                borderColor: rgba(128,128,128,0.2)
+                strokeDashArray: 4
+              legend:
+                show: false
+                position: top
+                horizontalAlign: left
+              fill:
+                type: gradient
+                gradient:
+                  shadeIntensity: 0
+                  opacityFrom: 0.45
+                  opacityTo: 0.02
+                  stops:
+                    - 0
+                    - 100
+              dataLabels:
+                enabled: false
+              xaxis:
+                axisBorder:
+                  show: false
+                axisTicks:
+                  show: false
+                tooltip:
+                  enabled: false
+              tooltip:
+                x:
+                  format: dd MMM yyyy HH:mm
+            series:
+              - entity: sensor.electricity_pro_current_market_price
+                name: Spot price
+                type: area
+                curve: stepline
+                color: '#42a5f5'
+                stroke_width: 2
+                float_precision: 2
+                extend_to: false
+                data_generator: |
+                  const intervals = entity.attributes.forecast || [];
+                  const points = [];
+                  intervals.forEach((interval, index) => {
+                    const start = new Date(interval.start).getTime();
+                    const end = new Date(interval.end).getTime();
+                    const price = Number(interval.price);
+                    points.push([start, price]);
+                    const next = intervals[index + 1];
+                    if (!next || new Date(next.start).getTime() > end) {
+                      // Close the segment before the end-exclusive boundary.
+                      if (end - 1 > start) points.push([end - 1, price]);
+                      points.push([end, null]);
+                    }
+                  });
+                  return points;
+            grid_options:
+              columns: full
+        visibility:
           - condition: state
-            entity: binary_sensor.electricity_pro_good_time_to_use_electricity
+            entity: sensor.electricity_pro_current_market_price
             state_not: unavailable
           - condition: state
-            entity: binary_sensor.electricity_pro_good_time_to_use_electricity
+            entity: sensor.electricity_pro_current_market_price
             state_not: unknown
-        card:
-          type: custom:mushroom-template-card
-          entity: binary_sensor.electricity_pro_good_time_to_use_electricity
-          primary: |-
-            {{ 'Good time to use electricity'
-               if is_state('binary_sensor.electricity_pro_good_time_to_use_electricity', 'on')
-               else 'Wait for a better price' }}
-          secondary: |-
-            {% set price = states('sensor.electricity_pro_effective_price') %} Effective price: {{ '%.2f' | format(price | float)
-               if price not in ['unknown', 'unavailable'] else price }}
-            {{ state_attr('sensor.electricity_pro_effective_price',
-                          'unit_of_measurement') or '' }}
-          icon: |-
-            {{ 'mdi:check-circle-outline'
-               if is_state('binary_sensor.electricity_pro_good_time_to_use_electricity', 'on')
-               else 'mdi:clock-outline' }}
-          icon_color: |-
-            {{ 'green'
-               if is_state('binary_sensor.electricity_pro_good_time_to_use_electricity', 'on')
-               else 'orange' }}
-          tap_action:
-            action: more-info
-      - type: custom:mushroom-title-card
-        title: Cheapest windows
       - type: grid
-        columns: 2
-        square: false
         cards:
-          - type: conditional
-            conditions:
-              - condition: state
-                entity: sensor.electricity_pro_cheapest_1h_window_start
-                state_not: unavailable
-              - condition: state
-                entity: sensor.electricity_pro_cheapest_1h_window_start
-                state_not: unknown
-            card:
-              type: custom:mushroom-entity-card
-              entity: sensor.electricity_pro_cheapest_1h_window_start
-              name: Cheapest 1h window
-              icon: mdi:clock-fast
-              icon_color: green
-              layout: vertical
-          - type: conditional
-            conditions:
-              - condition: state
-                entity: sensor.electricity_pro_cheapest_1h_window_average_effective_price
-                state_not: unavailable
-              - condition: state
-                entity: sensor.electricity_pro_cheapest_1h_window_average_effective_price
-                state_not: unknown
-            card:
-              type: custom:mushroom-entity-card
-              entity: sensor.electricity_pro_cheapest_1h_window_average_effective_price
-              name: Cheapest 1h average price
-              icon: mdi:cash-clock
-              icon_color: green
-              layout: vertical
-          - type: conditional
-            conditions:
-              - condition: state
-                entity: sensor.electricity_pro_cheapest_2h_window_start
-                state_not: unavailable
-              - condition: state
-                entity: sensor.electricity_pro_cheapest_2h_window_start
-                state_not: unknown
-            card:
-              type: custom:mushroom-entity-card
-              entity: sensor.electricity_pro_cheapest_2h_window_start
-              name: Cheapest 2h window
-              icon: mdi:clock-fast
-              icon_color: blue
-              layout: vertical
-          - type: conditional
-            conditions:
-              - condition: state
-                entity: sensor.electricity_pro_cheapest_2h_window_average_effective_price
-                state_not: unavailable
-              - condition: state
-                entity: sensor.electricity_pro_cheapest_2h_window_average_effective_price
-                state_not: unknown
-            card:
-              type: custom:mushroom-entity-card
-              entity: sensor.electricity_pro_cheapest_2h_window_average_effective_price
-              name: Cheapest 2h average price
-              icon: mdi:cash-clock
-              icon_color: blue
-              layout: vertical
-          - type: conditional
-            conditions:
-              - condition: state
-                entity: sensor.electricity_pro_cheapest_3h_window_start
-                state_not: unavailable
-              - condition: state
-                entity: sensor.electricity_pro_cheapest_3h_window_start
-                state_not: unknown
-            card:
-              type: custom:mushroom-entity-card
-              entity: sensor.electricity_pro_cheapest_3h_window_start
-              name: Cheapest 3h window
-              icon: mdi:clock-fast
-              icon_color: purple
-              layout: vertical
-          - type: conditional
-            conditions:
-              - condition: state
-                entity: sensor.electricity_pro_cheapest_3h_window_average_effective_price
-                state_not: unavailable
-              - condition: state
-                entity: sensor.electricity_pro_cheapest_3h_window_average_effective_price
-                state_not: unknown
-            card:
-              type: custom:mushroom-entity-card
-              entity: sensor.electricity_pro_cheapest_3h_window_average_effective_price
-              name: Cheapest 3h average price
-              icon: mdi:cash-clock
-              icon_color: purple
-              layout: vertical
+          - type: heading
+            heading: Power, 24 hours
+            icon: mdi:flash
+            badges:
+              - type: entity
+                entity: sensor.electricity_pro_current_power
+                show_icon: false
+                show_state: true
+          - type: custom:apexcharts-card
+            graph_span: 24h
+            header:
+              show: false
+            yaxis:
+              - min: 0
+                decimals: 0
+                apex_config:
+                  forceNiceScale: true
+                  tickAmount: 4
+            apex_config:
+              chart:
+                height: 220
+                animations:
+                  enabled: false
+              grid:
+                borderColor: rgba(128,128,128,0.2)
+                strokeDashArray: 4
+              legend:
+                show: false
+                position: top
+                horizontalAlign: left
+              fill:
+                type: gradient
+                gradient:
+                  shadeIntensity: 0
+                  opacityFrom: 0.45
+                  opacityTo: 0.02
+                  stops:
+                    - 0
+                    - 100
+              dataLabels:
+                enabled: false
+              xaxis:
+                axisBorder:
+                  show: false
+                axisTicks:
+                  show: false
+                tooltip:
+                  enabled: false
+              tooltip:
+                x:
+                  format: dd MMM yyyy HH:mm
+            series:
+              - entity: sensor.electricity_pro_current_power
+                name: Current power
+                type: area
+                color: '#ffb300'
+                stroke_width: 2
+                float_precision: 0
+                group_by:
+                  duration: 15min
+                  func: avg
+            grid_options:
+              columns: full
+        visibility:
+          - condition: state
+            entity: sensor.electricity_pro_current_power
+            state_not: unavailable
+          - condition: state
+            entity: sensor.electricity_pro_current_power
+            state_not: unknown
+
   - title: Prices
     path: prices
     icon: mdi:chart-areaspline
-    cards:
-      - type: custom:mushroom-title-card
-        title: Upcoming price windows
-      - type: conditional
-        conditions:
-          - condition: state
-            entity: sensor.electricity_pro_current_market_price
-            state_not: unavailable
-          - condition: state
-            entity: sensor.electricity_pro_current_market_price
-            state_not: unknown
-        card:
-          type: custom:apexcharts-card
-          graph_span: 60h
-          span:
-            start: day
-          update_delay: 3s
-          now:
-            show: true
-            label: Now
-            color: '#ef5350'
-          header:
-            show: true
-            title: Spot price forecast
-            show_states: true
-            colorize_states: true
-          yaxis:
-            - min: ~0
-              decimals: 2
-          apex_config:
-            chart:
-              animations:
-                enabled: false
-              redrawOnParentResize: true
-              redrawOnWindowResize: true
-            tooltip:
-              x:
-                format: "dd MMM yyyy HH:mm"
-          series:
-            - entity: sensor.electricity_pro_current_market_price
-              name: Spot price
-              type: line
-              curve: stepline
-              color: '#42a5f5'
-              stroke_width: 2
-              float_precision: 2
-              extend_to: false
-              show:
-                in_header: before_now
-              data_generator: |
-                const intervals = entity.attributes.forecast || [];
-                const points = [];
-                intervals.forEach((interval, index) => {
-                  const start = new Date(interval.start).getTime();
-                  const end = new Date(interval.end).getTime();
-                  const price = Number(interval.price);
-                  points.push([start, price]);
-                  const next = intervals[index + 1];
-                  if (!next || new Date(next.start).getTime() > end) {
-                    // Close the segment before the end-exclusive boundary.
-                    if (end - 1 > start) points.push([end - 1, price]);
-                    points.push([end, null]);
-                  }
-                });
-                return points;
+    type: sections
+    max_columns: 2
+    sections:
       - type: grid
-        columns: 2
-        square: false
+        column_span: 2
         cards:
-          - type: conditional
-            conditions:
+          - type: heading
+            heading: Cheapest windows
+            icon: mdi:clock-check-outline
+          - type: custom:mushroom-template-card
+            entity: sensor.electricity_pro_cheapest_1h_window_start
+            primary: '{% set start = as_datetime(states(''sensor.electricity_pro_cheapest_1h_window_start''), none) %}{% set end = as_datetime(state_attr(''sensor.electricity_pro_cheapest_1h_window_start'', ''window_end''), none) %}{% if start and end %}{{ as_local(start).strftime(''%H:%M'') }}–{{ as_local(end).strftime(''%H:%M'') }}{% else %}–{% endif %}'
+            secondary: '{% set start = as_datetime(states(''sensor.electricity_pro_cheapest_1h_window_start''), none) %}{% if start %}{% set days = (as_local(start).date() - now().date()).days %}{{ ''Today'' if days == 0 else ''Tomorrow'' if days == 1 else as_local(start).strftime(''%-d %b'') }}{% endif %}, 1 h{% if has_value(''sensor.electricity_pro_cheapest_1h_window_average_effective_price'') %} · {{ ''%.2f'' | format(states(''sensor.electricity_pro_cheapest_1h_window_average_effective_price'') | float(0)) }} {{ state_attr(''sensor.electricity_pro_cheapest_1h_window_average_effective_price'', ''unit_of_measurement'') or '''' }}{% endif %}'
+            icon: mdi:clock-check-outline
+            color: green
+            vertical: true
+            multiline_secondary: true
+            tap_action:
+              action: more-info
+            grid_options:
+              columns: 6
+              rows: 2
+            visibility:
               - condition: state
                 entity: sensor.electricity_pro_cheapest_1h_window_start
                 state_not: unavailable
               - condition: state
                 entity: sensor.electricity_pro_cheapest_1h_window_start
                 state_not: unknown
-            card:
-              type: custom:mushroom-entity-card
-              entity: sensor.electricity_pro_cheapest_1h_window_start
-              name: Cheapest 1h window
-              icon: mdi:clock-fast
-              icon_color: green
-              layout: vertical
-          - type: conditional
-            conditions:
-              - condition: state
-                entity: sensor.electricity_pro_cheapest_1h_window_average_effective_price
-                state_not: unavailable
-              - condition: state
-                entity: sensor.electricity_pro_cheapest_1h_window_average_effective_price
-                state_not: unknown
-            card:
-              type: custom:mushroom-entity-card
-              entity: sensor.electricity_pro_cheapest_1h_window_average_effective_price
-              name: Cheapest 1h average price
-              icon: mdi:cash-clock
-              icon_color: green
-              layout: vertical
-          - type: conditional
-            conditions:
+          - type: custom:mushroom-template-card
+            entity: sensor.electricity_pro_cheapest_2h_window_start
+            primary: '{% set start = as_datetime(states(''sensor.electricity_pro_cheapest_2h_window_start''), none) %}{% set end = as_datetime(state_attr(''sensor.electricity_pro_cheapest_2h_window_start'', ''window_end''), none) %}{% if start and end %}{{ as_local(start).strftime(''%H:%M'') }}–{{ as_local(end).strftime(''%H:%M'') }}{% else %}–{% endif %}'
+            secondary: '{% set start = as_datetime(states(''sensor.electricity_pro_cheapest_2h_window_start''), none) %}{% if start %}{% set days = (as_local(start).date() - now().date()).days %}{{ ''Today'' if days == 0 else ''Tomorrow'' if days == 1 else as_local(start).strftime(''%-d %b'') }}{% endif %}, 2 h{% if has_value(''sensor.electricity_pro_cheapest_2h_window_average_effective_price'') %} · {{ ''%.2f'' | format(states(''sensor.electricity_pro_cheapest_2h_window_average_effective_price'') | float(0)) }} {{ state_attr(''sensor.electricity_pro_cheapest_2h_window_average_effective_price'', ''unit_of_measurement'') or '''' }}{% endif %}'
+            icon: mdi:clock-check-outline
+            color: blue
+            vertical: true
+            multiline_secondary: true
+            tap_action:
+              action: more-info
+            grid_options:
+              columns: 6
+              rows: 2
+            visibility:
               - condition: state
                 entity: sensor.electricity_pro_cheapest_2h_window_start
                 state_not: unavailable
               - condition: state
                 entity: sensor.electricity_pro_cheapest_2h_window_start
                 state_not: unknown
-            card:
-              type: custom:mushroom-entity-card
-              entity: sensor.electricity_pro_cheapest_2h_window_start
-              name: Cheapest 2h window
-              icon: mdi:clock-fast
-              icon_color: blue
-              layout: vertical
-          - type: conditional
-            conditions:
-              - condition: state
-                entity: sensor.electricity_pro_cheapest_2h_window_average_effective_price
-                state_not: unavailable
-              - condition: state
-                entity: sensor.electricity_pro_cheapest_2h_window_average_effective_price
-                state_not: unknown
-            card:
-              type: custom:mushroom-entity-card
-              entity: sensor.electricity_pro_cheapest_2h_window_average_effective_price
-              name: Cheapest 2h average price
-              icon: mdi:cash-clock
-              icon_color: blue
-              layout: vertical
-          - type: conditional
-            conditions:
+          - type: custom:mushroom-template-card
+            entity: sensor.electricity_pro_cheapest_3h_window_start
+            primary: '{% set start = as_datetime(states(''sensor.electricity_pro_cheapest_3h_window_start''), none) %}{% set end = as_datetime(state_attr(''sensor.electricity_pro_cheapest_3h_window_start'', ''window_end''), none) %}{% if start and end %}{{ as_local(start).strftime(''%H:%M'') }}–{{ as_local(end).strftime(''%H:%M'') }}{% else %}–{% endif %}'
+            secondary: '{% set start = as_datetime(states(''sensor.electricity_pro_cheapest_3h_window_start''), none) %}{% if start %}{% set days = (as_local(start).date() - now().date()).days %}{{ ''Today'' if days == 0 else ''Tomorrow'' if days == 1 else as_local(start).strftime(''%-d %b'') }}{% endif %}, 3 h{% if has_value(''sensor.electricity_pro_cheapest_3h_window_average_effective_price'') %} · {{ ''%.2f'' | format(states(''sensor.electricity_pro_cheapest_3h_window_average_effective_price'') | float(0)) }} {{ state_attr(''sensor.electricity_pro_cheapest_3h_window_average_effective_price'', ''unit_of_measurement'') or '''' }}{% endif %}'
+            icon: mdi:clock-check-outline
+            color: purple
+            vertical: true
+            multiline_secondary: true
+            tap_action:
+              action: more-info
+            grid_options:
+              columns: 6
+              rows: 2
+            visibility:
               - condition: state
                 entity: sensor.electricity_pro_cheapest_3h_window_start
                 state_not: unavailable
               - condition: state
                 entity: sensor.electricity_pro_cheapest_3h_window_start
                 state_not: unknown
-            card:
-              type: custom:mushroom-entity-card
-              entity: sensor.electricity_pro_cheapest_3h_window_start
-              name: Cheapest 3h window
-              icon: mdi:clock-fast
-              icon_color: purple
-              layout: vertical
-          - type: conditional
-            conditions:
-              - condition: state
-                entity: sensor.electricity_pro_cheapest_3h_window_average_effective_price
-                state_not: unavailable
-              - condition: state
-                entity: sensor.electricity_pro_cheapest_3h_window_average_effective_price
-                state_not: unknown
-            card:
-              type: custom:mushroom-entity-card
-              entity: sensor.electricity_pro_cheapest_3h_window_average_effective_price
-              name: Cheapest 3h average price
-              icon: mdi:cash-clock
-              icon_color: purple
-              layout: vertical
-          - type: conditional
-            conditions:
-              - condition: state
-                entity: sensor.electricity_pro_next_inexpensive_1h_window_start
-                state_not: unavailable
-              - condition: state
-                entity: sensor.electricity_pro_next_inexpensive_1h_window_start
-                state_not: unknown
-            card:
-              type: custom:mushroom-entity-card
-              entity: sensor.electricity_pro_next_inexpensive_1h_window_start
-              name: Next inexpensive hour
-              icon: mdi:clock-check-outline
-              icon_color: green
-              layout: vertical
-          - type: conditional
-            conditions:
+          - type: custom:mushroom-template-card
+            entity: sensor.electricity_pro_price_direction
+            primary: '{{ {''rising'': ''Rising'', ''falling'': ''Falling'', ''stable'': ''Stable''}.get(states(''sensor.electricity_pro_price_direction''), ''–'') }}'
+            secondary: Price trend 2 h
+            icon: '{{ {''rising'': ''mdi:trending-up'', ''falling'': ''mdi:trending-down''}.get(states(''sensor.electricity_pro_price_direction''), ''mdi:trending-neutral'') }}'
+            color: '{{ {''rising'': ''red'', ''falling'': ''green''}.get(states(''sensor.electricity_pro_price_direction''), ''amber'') }}'
+            vertical: true
+            multiline_secondary: true
+            tap_action:
+              action: more-info
+            grid_options:
+              columns: 6
+              rows: 2
+            visibility:
               - condition: state
                 entity: sensor.electricity_pro_price_direction
                 state_not: unavailable
               - condition: state
                 entity: sensor.electricity_pro_price_direction
                 state_not: unknown
-            card:
-              type: custom:mushroom-entity-card
-              entity: sensor.electricity_pro_price_direction
-              name: Price trend — next 2 hours
-              icon: mdi:trending-up
-              icon_color: amber
-              layout: vertical
-      - type: conditional
-        conditions:
+          - type: custom:mushroom-template-card
+            entity: sensor.electricity_pro_next_inexpensive_1h_window_start
+            primary: '{% set start = as_datetime(states(''sensor.electricity_pro_next_inexpensive_1h_window_start''), none) %}{{ as_local(start).strftime(''%H:%M'') if start else ''–'' }}'
+            secondary: Next inexpensive hour{% set start = as_datetime(states('sensor.electricity_pro_next_inexpensive_1h_window_start'), none) %}{% if start %}{% set days = (as_local(start).date() - now().date()).days %}{{ '' if days == 0 else ' tomorrow' if days == 1 else as_local(start).strftime(' %-d %b') }}{% endif %}
+            icon: mdi:clock-fast
+            color: green
+            vertical: true
+            multiline_secondary: true
+            tap_action:
+              action: more-info
+            grid_options:
+              columns: 6
+              rows: 2
+            visibility:
+              - condition: state
+                entity: sensor.electricity_pro_next_inexpensive_1h_window_start
+                state_not: unavailable
+              - condition: state
+                entity: sensor.electricity_pro_next_inexpensive_1h_window_start
+                state_not: unknown
+        visibility:
+          - condition: or
+            conditions:
+              - condition: and
+                conditions:
+                  - condition: state
+                    entity: sensor.electricity_pro_cheapest_1h_window_start
+                    state_not: unavailable
+                  - condition: state
+                    entity: sensor.electricity_pro_cheapest_1h_window_start
+                    state_not: unknown
+              - condition: and
+                conditions:
+                  - condition: state
+                    entity: sensor.electricity_pro_cheapest_2h_window_start
+                    state_not: unavailable
+                  - condition: state
+                    entity: sensor.electricity_pro_cheapest_2h_window_start
+                    state_not: unknown
+              - condition: and
+                conditions:
+                  - condition: state
+                    entity: sensor.electricity_pro_cheapest_3h_window_start
+                    state_not: unavailable
+                  - condition: state
+                    entity: sensor.electricity_pro_cheapest_3h_window_start
+                    state_not: unknown
+              - condition: and
+                conditions:
+                  - condition: state
+                    entity: sensor.electricity_pro_price_direction
+                    state_not: unavailable
+                  - condition: state
+                    entity: sensor.electricity_pro_price_direction
+                    state_not: unknown
+              - condition: and
+                conditions:
+                  - condition: state
+                    entity: sensor.electricity_pro_next_inexpensive_1h_window_start
+                    state_not: unavailable
+                  - condition: state
+                    entity: sensor.electricity_pro_next_inexpensive_1h_window_start
+                    state_not: unknown
+      - type: grid
+        cards:
+          - type: heading
+            heading: Price history, 24 hours
+            icon: mdi:history
+            badges:
+              - type: entity
+                entity: sensor.electricity_pro_effective_price
+                show_icon: false
+                show_state: true
+          - type: custom:apexcharts-card
+            graph_span: 24h
+            header:
+              show: false
+            yaxis:
+              - min: ~0
+                decimals: 2
+                apex_config:
+                  forceNiceScale: true
+            apex_config:
+              chart:
+                height: 420
+                animations:
+                  enabled: false
+              grid:
+                borderColor: rgba(128,128,128,0.2)
+                strokeDashArray: 4
+              legend:
+                show: true
+                position: top
+                horizontalAlign: left
+              fill:
+                type: solid
+              dataLabels:
+                enabled: false
+              xaxis:
+                axisBorder:
+                  show: false
+                axisTicks:
+                  show: false
+                tooltip:
+                  enabled: false
+              tooltip:
+                x:
+                  format: dd MMM yyyy HH:mm
+            series:
+              - entity: sensor.electricity_pro_current_market_price
+                name: Current spot price
+                type: line
+                curve: stepline
+                color: '#90a4ae'
+                stroke_width: 1
+                float_precision: 2
+                show:
+                  legend_value: false
+              - entity: sensor.electricity_pro_current_supplier_price
+                name: Current supplier price
+                type: line
+                curve: stepline
+                color: '#42a5f5'
+                stroke_width: 2
+                float_precision: 2
+                show:
+                  legend_value: false
+              - entity: sensor.electricity_pro_effective_price
+                name: Effective price
+                type: line
+                curve: stepline
+                color: '#66bb6a'
+                stroke_width: 3
+                float_precision: 2
+                show:
+                  legend_value: false
+            grid_options:
+              columns: full
+        visibility:
           - condition: state
             entity: sensor.electricity_pro_effective_price
             state_not: unavailable
           - condition: state
             entity: sensor.electricity_pro_effective_price
             state_not: unknown
-        card:
-          type: custom:apexcharts-card
-          graph_span: 24h
-          header:
-            show: true
-            title: Spot, supplier, and effective price
-            show_states: true
-            colorize_states: true
-          yaxis:
-            - min: ~0
-              decimals: 2
-          apex_config:
-            tooltip:
-              x:
-                format: "dd MMM yyyy HH:mm"
-          series:
-            - entity: sensor.electricity_pro_current_market_price
-              name: Current spot price
-              type: line
-              curve: stepline
-              color: '#b0bec5'
-              stroke_width: 2
-              float_precision: 2
-              show:
-                in_header: false
-              group_by:
-                duration: 15min
-                func: avg
-            - entity: sensor.electricity_pro_current_supplier_price
-              name: Current supplier price
-              type: line
-              color: '#42a5f5'
-              stroke_width: 2
-              float_precision: 2
-              show:
-                in_header: true
-              group_by:
-                duration: 15min
-                func: avg
-            - entity: sensor.electricity_pro_effective_price
-              name: Effective price
-              type: line
-              color: '#66bb6a'
-              stroke_width: 3
-              float_precision: 2
-              show:
-                in_header: true
-              group_by:
-                duration: 15min
-                func: avg
+      - type: grid
+        cards:
+          - type: heading
+            heading: Spot price today and tomorrow
+            icon: mdi:chart-areaspline
+            badges:
+              - type: entity
+                entity: sensor.electricity_pro_current_market_price
+                show_icon: false
+                show_state: true
+          - type: custom:apexcharts-card
+            graph_span: 60h
+            span:
+              start: day
+            update_delay: 3s
+            now:
+              show: true
+              label: Now
+              color: '#ef5350'
+            header:
+              show: false
+            yaxis:
+              - min: ~0
+                decimals: 2
+                apex_config:
+                  forceNiceScale: true
+            apex_config:
+              chart:
+                height: 420
+                animations:
+                  enabled: false
+                redrawOnParentResize: true
+                redrawOnWindowResize: true
+              grid:
+                borderColor: rgba(128,128,128,0.2)
+                strokeDashArray: 4
+              legend:
+                show: false
+                position: top
+                horizontalAlign: left
+              fill:
+                type: gradient
+                gradient:
+                  shadeIntensity: 0
+                  opacityFrom: 0.45
+                  opacityTo: 0.02
+                  stops:
+                    - 0
+                    - 100
+              dataLabels:
+                enabled: false
+              xaxis:
+                axisBorder:
+                  show: false
+                axisTicks:
+                  show: false
+                tooltip:
+                  enabled: false
+              tooltip:
+                x:
+                  format: dd MMM yyyy HH:mm
+            series:
+              - entity: sensor.electricity_pro_current_market_price
+                name: Spot price
+                type: area
+                curve: stepline
+                color: '#42a5f5'
+                stroke_width: 2
+                float_precision: 2
+                extend_to: false
+                data_generator: |
+                  const intervals = entity.attributes.forecast || [];
+                  const points = [];
+                  intervals.forEach((interval, index) => {
+                    const start = new Date(interval.start).getTime();
+                    const end = new Date(interval.end).getTime();
+                    const price = Number(interval.price);
+                    points.push([start, price]);
+                    const next = intervals[index + 1];
+                    if (!next || new Date(next.start).getTime() > end) {
+                      // Close the segment before the end-exclusive boundary.
+                      if (end - 1 > start) points.push([end - 1, price]);
+                      points.push([end, null]);
+                    }
+                  });
+                  return points;
+            grid_options:
+              columns: full
+        visibility:
+          - condition: state
+            entity: sensor.electricity_pro_current_market_price
+            state_not: unavailable
+          - condition: state
+            entity: sensor.electricity_pro_current_market_price
+            state_not: unknown
+
   - title: Energy and costs
     path: energy
     icon: mdi:chart-bar
@@ -447,8 +665,9 @@ views:
         cards:
           - type: vertical-stack
             cards:
-              - type: custom:mushroom-title-card
-                title: Today
+              - type: heading
+                heading: Today
+                icon: mdi:calendar-today
               - type: grid
                 columns: 2
                 square: false
@@ -532,8 +751,9 @@ views:
         cards:
           - type: vertical-stack
             cards:
-              - type: custom:mushroom-title-card
-                title: This month
+              - type: heading
+                heading: This month
+                icon: mdi:calendar-month
               - type: grid
                 columns: 2
                 square: false
@@ -618,8 +838,9 @@ views:
         cards:
           - type: vertical-stack
             cards:
-              - type: custom:mushroom-title-card
-                title: Monthly cost
+              - type: heading
+                heading: Monthly cost
+                icon: mdi:receipt-text-outline
               - type: markdown
                 content: |-
                   {% set total = 'sensor.electricity_pro_total_cost_estimate_this_month' %} {% set supplier = 'sensor.electricity_pro_cost_this_month' %} {% set variable = state_attr(total, 'variable_cost') %} {% set fixed = state_attr(total, 'accrued_fixed_fees') %} {% set breakdown = state_attr(total, 'variable_cost_breakdown') %} {% set display = breakdown.vat_display if breakdown is mapping and breakdown.vat_display is mapping else breakdown.display if breakdown is mapping else none %} {% set estimate = state_attr(total, 'monthly_cost_display') %} {% set fixed_breakdown = state_attr(total, 'accrued_fixed_fee_breakdown') %} {% set currency = state_attr(total, 'unit_of_measurement') %} {% set missing = state_attr(total, 'missing_components') or [] %} {% if has_value(total) and is_number(variable) and is_number(fixed) and currency -%}
@@ -680,6 +901,9 @@ views:
         cards:
           - type: vertical-stack
             cards:
+              - type: heading
+                heading: Variable cost by month
+                icon: mdi:chart-bar
               - type: conditional
                 conditions:
                   - condition: state
@@ -698,17 +922,18 @@ views:
                         end: month
                       stacked: true
                       header:
-                        show: true
-                        title: Variable cost by month
-                        show_states: false
-                        colorize_states: false
+                        show: false
                       all_series_config:
                         type: column
                         float_precision: 2
                         show:
                           legend_value: false
                       apex_config:
+                        grid:
+                          borderColor: rgba(128,128,128,0.2)
+                          strokeDashArray: 4
                         chart:
+                          height: 270
                           events:
                             mounted: |
                               EVAL:function(chart) {
@@ -740,6 +965,8 @@ views:
                               }
                         legend:
                           showForNullSeries: false
+                          position: top
+                          horizontalAlign: left
                         xaxis:
                           tooltip:
                             enabled: false
@@ -877,8 +1104,9 @@ views:
                 card:
                   type: vertical-stack
                   cards:
-                    - type: custom:mushroom-title-card
-                      title: Demand charge – provisional
+                    - type: heading
+                      heading: Demand charge – provisional
+                      icon: mdi:transmission-tower
                     - type: conditional
                       conditions:
                         - condition: state
@@ -927,8 +1155,9 @@ views:
         cards:
           - type: vertical-stack
             cards:
-              - type: custom:mushroom-title-card
-                title: Energy flows today
+              - type: heading
+                heading: Energy flows today
+                icon: mdi:swap-horizontal
               - type: conditional
                 conditions:
                   - condition: state
@@ -1044,8 +1273,9 @@ views:
         cards:
           - type: vertical-stack
             cards:
-              - type: custom:mushroom-title-card
-                title: Energy flows this month
+              - type: heading
+                heading: Energy flows this month
+                icon: mdi:swap-horizontal
               - type: conditional
                 conditions:
                   - condition: state
@@ -1161,167 +1391,257 @@ views:
   - title: Electrical Details
     path: details
     icon: mdi:transmission-tower
-    cards:
-      - type: custom:mushroom-title-card
-        title: Phase measurements
+    type: sections
+    max_columns: 2
+    sections:
       - type: grid
-        columns: 3
-        square: false
         cards:
-          - type: conditional
-            conditions:
+          - type: heading
+            heading: Phases
+            icon: mdi:sine-wave
+          - type: gauge
+            entity: sensor.electricity_pro_current_l1
+            name: L1
+            min: 0
+            max: 20
+            needle: true
+            severity:
+              green: 0
+              yellow: 14
+              red: 18
+            grid_options:
+              columns: 4
+              rows: auto
+            visibility:
               - condition: state
                 entity: sensor.electricity_pro_current_l1
                 state_not: unavailable
               - condition: state
                 entity: sensor.electricity_pro_current_l1
                 state_not: unknown
-            card:
-              type: gauge
-              entity: sensor.electricity_pro_current_l1
-              name: Current L1
-              min: 0
-              max: 20
-              needle: true
-              severity:
-                green: 0
-                yellow: 14
-                red: 18
-          - type: conditional
-            conditions:
+          - type: gauge
+            entity: sensor.electricity_pro_current_l2
+            name: L2
+            min: 0
+            max: 20
+            needle: true
+            severity:
+              green: 0
+              yellow: 14
+              red: 18
+            grid_options:
+              columns: 4
+              rows: auto
+            visibility:
               - condition: state
                 entity: sensor.electricity_pro_current_l2
                 state_not: unavailable
               - condition: state
                 entity: sensor.electricity_pro_current_l2
                 state_not: unknown
-            card:
-              type: gauge
-              entity: sensor.electricity_pro_current_l2
-              name: Current L2
-              min: 0
-              max: 20
-              needle: true
-              severity:
-                green: 0
-                yellow: 14
-                red: 18
-          - type: conditional
-            conditions:
+          - type: gauge
+            entity: sensor.electricity_pro_current_l3
+            name: L3
+            min: 0
+            max: 20
+            needle: true
+            severity:
+              green: 0
+              yellow: 14
+              red: 18
+            grid_options:
+              columns: 4
+              rows: auto
+            visibility:
               - condition: state
                 entity: sensor.electricity_pro_current_l3
                 state_not: unavailable
               - condition: state
                 entity: sensor.electricity_pro_current_l3
                 state_not: unknown
-            card:
-              type: gauge
-              entity: sensor.electricity_pro_current_l3
-              name: Current L3
-              min: 0
-              max: 20
-              needle: true
-              severity:
-                green: 0
-                yellow: 14
-                red: 18
-          - type: conditional
-            conditions:
-              - condition: state
-                entity: sensor.electricity_pro_voltage_l1
-                state_not: unavailable
-              - condition: state
-                entity: sensor.electricity_pro_voltage_l1
-                state_not: unknown
-            card:
-              type: custom:mushroom-entity-card
-              entity: sensor.electricity_pro_voltage_l1
-              name: Voltage L1
-              layout: vertical
-          - type: conditional
-            conditions:
-              - condition: state
-                entity: sensor.electricity_pro_voltage_l2
-                state_not: unavailable
-              - condition: state
-                entity: sensor.electricity_pro_voltage_l2
-                state_not: unknown
-            card:
-              type: custom:mushroom-entity-card
-              entity: sensor.electricity_pro_voltage_l2
-              name: Voltage L2
-              layout: vertical
-          - type: conditional
-            conditions:
-              - condition: state
-                entity: sensor.electricity_pro_voltage_l3
-                state_not: unavailable
-              - condition: state
-                entity: sensor.electricity_pro_voltage_l3
-                state_not: unknown
-            card:
-              type: custom:mushroom-entity-card
-              entity: sensor.electricity_pro_voltage_l3
-              name: Voltage L3
-              layout: vertical
-      - type: custom:mushroom-title-card
-        title: Average and peak power
-      - type: grid
-        columns: 2
-        square: false
-        cards:
-          - type: conditional
-            conditions:
-              - condition: state
-                entity: sensor.electricity_pro_average_power_today
-                state_not: unavailable
-              - condition: state
-                entity: sensor.electricity_pro_average_power_today
-                state_not: unknown
-            card:
-              type: custom:mushroom-entity-card
-              entity: sensor.electricity_pro_average_power_today
-              name: Average power today
-              icon: mdi:chart-areaspline
-              icon_color: blue
-              layout: vertical
-          - type: conditional
-            conditions:
-              - condition: state
-                entity: sensor.electricity_pro_peak_power_today
-                state_not: unavailable
-              - condition: state
-                entity: sensor.electricity_pro_peak_power_today
-                state_not: unknown
-            card:
-              type: custom:mushroom-entity-card
-              entity: sensor.electricity_pro_peak_power_today
-              name: Peak power today
-              icon: mdi:flash-outline
-              icon_color: amber
-              layout: vertical
-          - type: conditional
-            conditions:
-              - condition: state
-                entity: sensor.electricity_pro_peak_power_time_today
-                state_not: unavailable
-              - condition: state
-                entity: sensor.electricity_pro_peak_power_time_today
-                state_not: unknown
-            card:
-              type: custom:mushroom-entity-card
-              entity: sensor.electricity_pro_peak_power_time_today
-              name: Peak power time today
-              icon: mdi:clock-outline
-              icon_color: amber
-              layout: vertical
-      - type: conditional
-        conditions:
+          - type: markdown
+            text_only: true
+            content: 'Voltage: L1 {% if has_value(''sensor.electricity_pro_voltage_l1'') %}{{ states(''sensor.electricity_pro_voltage_l1'') | float(0) | round(0) | int }} {{ state_attr(''sensor.electricity_pro_voltage_l1'', ''unit_of_measurement'') or '''' }}{% else %}–{% endif %} · L2 {% if has_value(''sensor.electricity_pro_voltage_l2'') %}{{ states(''sensor.electricity_pro_voltage_l2'') | float(0) | round(0) | int }} {{ state_attr(''sensor.electricity_pro_voltage_l2'', ''unit_of_measurement'') or '''' }}{% else %}–{% endif %} · L3 {% if has_value(''sensor.electricity_pro_voltage_l3'') %}{{ states(''sensor.electricity_pro_voltage_l3'') | float(0) | round(0) | int }} {{ state_attr(''sensor.electricity_pro_voltage_l3'', ''unit_of_measurement'') or '''' }}{% else %}–{% endif %}'
+            grid_options:
+              columns: 12
+              rows: auto
+            visibility:
+              - condition: or
+                conditions:
+                  - condition: and
+                    conditions:
+                      - condition: state
+                        entity: sensor.electricity_pro_voltage_l1
+                        state_not: unavailable
+                      - condition: state
+                        entity: sensor.electricity_pro_voltage_l1
+                        state_not: unknown
+                  - condition: and
+                    conditions:
+                      - condition: state
+                        entity: sensor.electricity_pro_voltage_l2
+                        state_not: unavailable
+                      - condition: state
+                        entity: sensor.electricity_pro_voltage_l2
+                        state_not: unknown
+                  - condition: and
+                    conditions:
+                      - condition: state
+                        entity: sensor.electricity_pro_voltage_l3
+                        state_not: unavailable
+                      - condition: state
+                        entity: sensor.electricity_pro_voltage_l3
+                        state_not: unknown
+        visibility:
           - condition: or
             conditions:
               - condition: and
                 conditions:
                   - condition: state
+                    entity: sensor.electricity_pro_current_l1
+                    state_not: unavailable
+                  - condition: state
+                    entity: sensor.electricity_pro_current_l1
+                    state_not: unknown
+              - condition: and
+                conditions:
+                  - condition: state
+                    entity: sensor.electricity_pro_current_l2
+                    state_not: unavailable
+                  - condition: state
+                    entity: sensor.electricity_pro_current_l2
+                    state_not: unknown
+              - condition: and
+                conditions:
+                  - condition: state
+                    entity: sensor.electricity_pro_current_l3
+                    state_not: unavailable
+                  - condition: state
+                    entity: sensor.electricity_pro_current_l3
+                    state_not: unknown
+              - condition: and
+                conditions:
+                  - condition: state
+                    entity: sensor.electricity_pro_voltage_l1
+                    state_not: unavailable
+                  - condition: state
+                    entity: sensor.electricity_pro_voltage_l1
+                    state_not: unknown
+              - condition: and
+                conditions:
+                  - condition: state
+                    entity: sensor.electricity_pro_voltage_l2
+                    state_not: unavailable
+                  - condition: state
+                    entity: sensor.electricity_pro_voltage_l2
+                    state_not: unknown
+              - condition: and
+                conditions:
+                  - condition: state
+                    entity: sensor.electricity_pro_voltage_l3
+                    state_not: unavailable
+                  - condition: state
+                    entity: sensor.electricity_pro_voltage_l3
+                    state_not: unknown
+      - type: grid
+        cards:
+          - type: heading
+            heading: Average and peaks
+            icon: mdi:chart-bell-curve
+          - type: custom:mushroom-entity-card
+            entity: sensor.electricity_pro_average_power_today
+            name: Average today
+            icon: mdi:chart-areaspline
+            icon_color: blue
+            layout: vertical
+            primary_info: state
+            secondary_info: name
+            tap_action:
+              action: more-info
+            grid_options:
+              columns: 4
+              rows: 2
+            visibility:
+              - condition: state
+                entity: sensor.electricity_pro_average_power_today
+                state_not: unavailable
+              - condition: state
+                entity: sensor.electricity_pro_average_power_today
+                state_not: unknown
+          - type: custom:mushroom-template-card
+            entity: sensor.electricity_pro_peak_power_today
+            primary: '{{ ''%.0f'' | format(states(''sensor.electricity_pro_peak_power_today'') | float(0)) }} {{ state_attr(''sensor.electricity_pro_peak_power_today'', ''unit_of_measurement'') or '''' }}'
+            secondary: Peak today {% set time = as_datetime(states('sensor.electricity_pro_peak_power_time_today'), none) %}{{ as_local(time).strftime('%H:%M') if time else '–' }}
+            icon: mdi:flash-outline
+            color: amber
+            vertical: true
+            multiline_secondary: true
+            tap_action:
+              action: more-info
+            grid_options:
+              columns: 4
+              rows: 2
+            visibility:
+              - condition: state
+                entity: sensor.electricity_pro_peak_power_today
+                state_not: unavailable
+              - condition: state
+                entity: sensor.electricity_pro_peak_power_today
+                state_not: unknown
+          - type: custom:mushroom-template-card
+            entity: sensor.electricity_pro_monthly_peak_hour_consumption
+            primary: '{% if has_value(''sensor.electricity_pro_monthly_peak_hour_consumption'') %}{{ ''%.2f'' | format(states(''sensor.electricity_pro_monthly_peak_hour_consumption'') | float(0)) }} {{ state_attr(''sensor.electricity_pro_monthly_peak_hour_consumption'', ''unit_of_measurement'') or '''' }}{% else %}–{% endif %}'
+            secondary: Peak hour {% set time = as_datetime(states('sensor.electricity_pro_monthly_peak_hour_time'), none) %}{{ as_local(time).strftime('%-d %b %H:%M') if time else '–' }}
+            icon: mdi:calendar-star
+            color: orange
+            vertical: true
+            multiline_secondary: true
+            tap_action:
+              action: more-info
+            grid_options:
+              columns: 4
+              rows: 2
+            visibility:
+              - condition: or
+                conditions:
+                  - condition: and
+                    conditions:
+                      - condition: state
+                        entity: sensor.electricity_pro_monthly_peak_hour_consumption
+                        state_not: unavailable
+                      - condition: state
+                        entity: sensor.electricity_pro_monthly_peak_hour_consumption
+                        state_not: unknown
+                  - condition: and
+                    conditions:
+                      - condition: state
+                        entity: sensor.electricity_pro_monthly_peak_hour_time
+                        state_not: unavailable
+                      - condition: state
+                        entity: sensor.electricity_pro_monthly_peak_hour_time
+                        state_not: unknown
+        visibility:
+          - condition: or
+            conditions:
+              - condition: and
+                conditions:
+                  - condition: state
+                    entity: sensor.electricity_pro_average_power_today
+                    state_not: unavailable
+                  - condition: state
+                    entity: sensor.electricity_pro_average_power_today
+                    state_not: unknown
+              - condition: and
+                conditions:
+                  - condition: state
+                    entity: sensor.electricity_pro_peak_power_today
+                    state_not: unavailable
+                  - condition: state
+                    entity: sensor.electricity_pro_peak_power_today
+                    state_not: unknown
+              - condition: and
+                conditions:
+                  - condition: state
                     entity: sensor.electricity_pro_monthly_peak_hour_consumption
                     state_not: unavailable
                   - condition: state
@@ -1335,164 +1655,233 @@ views:
                   - condition: state
                     entity: sensor.electricity_pro_monthly_peak_hour_time
                     state_not: unknown
-        card:
-          type: custom:mushroom-title-card
-          title: Monthly peak hour
       - type: grid
-        columns: 2
-        square: false
+        column_span: 2
         cards:
           - type: conditional
             conditions:
               - condition: state
-                entity: sensor.electricity_pro_monthly_peak_hour_consumption
-                state_not: unavailable
-              - condition: state
-                entity: sensor.electricity_pro_monthly_peak_hour_consumption
+                entity: sensor.electricity_pro_production_power
                 state_not: unknown
             card:
-              type: custom:mushroom-entity-card
-              entity: sensor.electricity_pro_monthly_peak_hour_consumption
-              name: Monthly peak-hour consumption
-              icon: mdi:chart-bell-curve
-              icon_color: amber
-              layout: vertical
+              type: vertical-stack
+              cards:
+                - type: conditional
+                  conditions:
+                    - condition: state
+                      entity: sensor.electricity_pro_production_power
+                      state_not: unknown
+                  card:
+                    type: tile
+                    entity: sensor.electricity_pro_production_power
+                    name: Production power
+                    icon: mdi:solar-power
+                    color: amber
+                    tap_action:
+                      action: more-info
+            grid_options:
+              columns: 12
           - type: conditional
             conditions:
               - condition: state
-                entity: sensor.electricity_pro_monthly_peak_hour_time
-                state_not: unavailable
-              - condition: state
-                entity: sensor.electricity_pro_monthly_peak_hour_time
+                entity: sensor.electricity_pro_grid_export_power
                 state_not: unknown
             card:
-              type: custom:mushroom-entity-card
-              entity: sensor.electricity_pro_monthly_peak_hour_time
-              name: Monthly peak-hour time
-              icon: mdi:clock-outline
-              icon_color: amber
-              layout: vertical
-      - type: conditional
-        conditions:
-          - condition: state
-            entity: sensor.electricity_pro_production_power
-            state_not: unknown
-        card:
-          type: vertical-stack
-          cards:
-            - type: conditional
-              conditions:
-                - condition: state
-                  entity: sensor.electricity_pro_production_power
-                  state_not: unknown
-              card:
-                type: tile
-                entity: sensor.electricity_pro_production_power
-                name: Production power
-                icon: mdi:solar-power
-                color: amber
-                tap_action:
-                  action: more-info
-      - type: conditional
-        conditions:
-          - condition: state
-            entity: sensor.electricity_pro_grid_export_power
-            state_not: unknown
-        card:
-          type: vertical-stack
-          cards:
-            - type: conditional
-              conditions:
-                - condition: state
-                  entity: sensor.electricity_pro_grid_export_power
-                  state_not: unknown
-              card:
-                type: tile
-                entity: sensor.electricity_pro_grid_export_power
-                name: Grid export power
-                icon: mdi:transmission-tower-export
-                color: blue
-                tap_action:
-                  action: more-info
-      - type: conditional
-        conditions:
-          - condition: state
-            entity: sensor.electricity_pro_household_demand_power
-            state_not: unknown
-        card:
-          type: vertical-stack
-          cards:
-            - type: conditional
-              conditions:
-                - condition: state
-                  entity: sensor.electricity_pro_household_demand_power
-                  state_not: unknown
-              card:
-                type: tile
+              type: vertical-stack
+              cards:
+                - type: conditional
+                  conditions:
+                    - condition: state
+                      entity: sensor.electricity_pro_grid_export_power
+                      state_not: unknown
+                  card:
+                    type: tile
+                    entity: sensor.electricity_pro_grid_export_power
+                    name: Grid export power
+                    icon: mdi:transmission-tower-export
+                    color: blue
+                    tap_action:
+                      action: more-info
+            grid_options:
+              columns: 12
+          - type: conditional
+            conditions:
+              - condition: state
                 entity: sensor.electricity_pro_household_demand_power
-                name: Household demand power
-                icon: mdi:home-lightning-bolt
-                color: green
-                tap_action:
-                  action: more-info
-      - type: custom:mushroom-title-card
-        title: Power
-      - type: custom:apexcharts-card
-        graph_span: 24h
-        header:
-          show: true
-          title: Power — 24 h, 5-minute averages
-          show_states: true
-          colorize_states: true
-        yaxis:
-          - min: 0
-            decimals: 0
-        apex_config:
-          tooltip:
-            x:
-              format: "dd MMM yyyy HH:mm"
-        series:
-          - entity: sensor.electricity_pro_current_power
-            name: Current power
-            type: line
-            color: '#ffb300'
-            stroke_width: 1
-            float_precision: 0
-            show:
-              in_header: raw
-            group_by:
-              duration: 5min
-              func: avg
-      - type: conditional
-        conditions:
+                state_not: unknown
+            card:
+              type: vertical-stack
+              cards:
+                - type: conditional
+                  conditions:
+                    - condition: state
+                      entity: sensor.electricity_pro_household_demand_power
+                      state_not: unknown
+                  card:
+                    type: tile
+                    entity: sensor.electricity_pro_household_demand_power
+                    name: Household power demand
+                    icon: mdi:home-lightning-bolt
+                    color: green
+                    tap_action:
+                      action: more-info
+            grid_options:
+              columns: 12
+        visibility:
+          - condition: or
+            conditions:
+              - condition: state
+                entity: sensor.electricity_pro_production_power
+                state_not: unknown
+              - condition: state
+                entity: sensor.electricity_pro_grid_export_power
+                state_not: unknown
+              - condition: state
+                entity: sensor.electricity_pro_household_demand_power
+                state_not: unknown
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Power, 24 hours (5-min average)
+            icon: mdi:flash
+            badges:
+              - type: entity
+                entity: sensor.electricity_pro_current_power
+                show_icon: false
+                show_state: true
+          - type: custom:apexcharts-card
+            graph_span: 24h
+            header:
+              show: false
+            yaxis:
+              - min: 0
+                decimals: 0
+                apex_config:
+                  forceNiceScale: true
+                  tickAmount: 4
+            apex_config:
+              chart:
+                height: 240
+                animations:
+                  enabled: false
+              grid:
+                borderColor: rgba(128,128,128,0.2)
+                strokeDashArray: 4
+              legend:
+                show: false
+                position: top
+                horizontalAlign: left
+              fill:
+                type: gradient
+                gradient:
+                  shadeIntensity: 0
+                  opacityFrom: 0.45
+                  opacityTo: 0.02
+                  stops:
+                    - 0
+                    - 100
+              dataLabels:
+                enabled: false
+              xaxis:
+                axisBorder:
+                  show: false
+                axisTicks:
+                  show: false
+                tooltip:
+                  enabled: false
+              tooltip:
+                x:
+                  format: dd MMM yyyy HH:mm
+            series:
+              - entity: sensor.electricity_pro_current_power
+                name: Current power
+                type: area
+                color: '#ffb300'
+                stroke_width: 2
+                float_precision: 0
+                group_by:
+                  duration: 5min
+                  func: avg
+            grid_options:
+              columns: full
+        visibility:
           - condition: state
             entity: sensor.electricity_pro_current_power
             state_not: unavailable
           - condition: state
             entity: sensor.electricity_pro_current_power
             state_not: unknown
-        card:
-          type: custom:apexcharts-card
-          graph_span: 6h
-          header:
-            show: true
-            title: Power detail — last 6 hours
-            show_states: true
-            colorize_states: true
-          yaxis:
-            - min: 0
-              decimals: 0
-          apex_config:
-            tooltip:
-              x:
-                format: "dd MMM yyyy HH:mm:ss"
-          series:
-            - entity: sensor.electricity_pro_current_power
-              name: Current power
-              type: line
-              curve: straight
-              color: '#ffb300'
-              stroke_width: 1
-              float_precision: 0
-              show:
-                in_header: raw
+      - type: grid
+        column_span: 2
+        cards:
+          - type: heading
+            heading: Power, 6 hours (1-min average)
+            icon: mdi:magnify
+            badges:
+              - type: entity
+                entity: sensor.electricity_pro_current_power
+                show_icon: false
+                show_state: true
+          - type: custom:apexcharts-card
+            graph_span: 6h
+            header:
+              show: false
+            yaxis:
+              - min: 0
+                decimals: 0
+                apex_config:
+                  forceNiceScale: true
+                  tickAmount: 4
+            apex_config:
+              chart:
+                height: 200
+                animations:
+                  enabled: false
+              grid:
+                borderColor: rgba(128,128,128,0.2)
+                strokeDashArray: 4
+              legend:
+                show: false
+                position: top
+                horizontalAlign: left
+              fill:
+                type: gradient
+                gradient:
+                  shadeIntensity: 0
+                  opacityFrom: 0.45
+                  opacityTo: 0.02
+                  stops:
+                    - 0
+                    - 100
+              dataLabels:
+                enabled: false
+              xaxis:
+                axisBorder:
+                  show: false
+                axisTicks:
+                  show: false
+                tooltip:
+                  enabled: false
+              tooltip:
+                x:
+                  format: dd MMM yyyy HH:mm
+            series:
+              - entity: sensor.electricity_pro_current_power
+                name: Current power
+                type: area
+                color: '#ffb300'
+                stroke_width: 2
+                float_precision: 0
+                group_by:
+                  duration: 1min
+                  func: avg
+            grid_options:
+              columns: full
+        visibility:
+          - condition: state
+            entity: sensor.electricity_pro_current_power
+            state_not: unavailable
+          - condition: state
+            entity: sensor.electricity_pro_current_power
+            state_not: unknown

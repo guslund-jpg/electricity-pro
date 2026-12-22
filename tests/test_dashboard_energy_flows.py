@@ -101,26 +101,24 @@ def groups(language_suffix):
         (None, "2026-11-28T08:00:00+01:00", True),
     ],
 )
-def test_monthly_peak_heading_requires_a_visible_value(
-    path, consumption, time, expected
-):
-    """Hide an empty section while retaining known zero and either source."""
+def test_monthly_peak_card_requires_a_visible_value(path, consumption, time, expected):
+    """Hide an empty card while retaining known zero and either source."""
     details = next(
         v for v in yaml.safe_load(path.read_text())["views"] if v["path"] == "details"
     )
-    heading = next(
-        c
-        for c in details["cards"]
-        if c.get("type") == "conditional"
-        and (c["card"].get("heading") or c["card"].get("title"))
-        in ("Monthly peak hour", "Månadens topptimme")
+    section, card = next(
+        (section, card)
+        for section in details["sections"]
+        for card in section["cards"]
+        if card.get("entity") == "sensor.electricity_pro_monthly_peak_hour_consumption"
     )
     states = {
         f"sensor.electricity_pro_monthly_peak_hour_{suffix}": state
         for suffix, state in (("consumption", consumption), ("time", time))
         if state is not None
     }
-    assert matches(heading["conditions"], states) == expected
+    assert matches(card["visibility"], states) == expected
+    assert matches(section["visibility"], states) == expected
 
 
 @pytest.mark.parametrize("state", [None, "unknown", "0", "1.5", "unavailable"])

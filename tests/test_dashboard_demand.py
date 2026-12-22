@@ -15,8 +15,8 @@ ROOT = Path(__file__).parents[1] / "examples/dashboards"
 STATUS = "sensor.electricity_pro_demand_charge_status"
 AMOUNT = "sensor.electricity_pro_demand_charge_estimate_this_month"
 BASELINES = {
-    "electricity-pro-enhanced-clean-sv.yaml": "56131f943da8dea2ab559b1fb0d5d40f33ccf58233957603dfe84eba870ba2b1",
-    "electricity-pro-enhanced-clean.yaml": "49b8de9bcb39079a06681ad46f4cd435f04b0343d095119a8f28567b99188834",
+    "electricity-pro-enhanced-clean-sv.yaml": "ec40f88902dba666ee2e1c41ce1c05f759bea93f9c9fec530878778fdf528071",
+    "electricity-pro-enhanced-clean.yaml": "57adbea15605141e8c49766d5d75acd4fd74c9c329c4064a8cbacf5c4cb84873",
 }
 
 

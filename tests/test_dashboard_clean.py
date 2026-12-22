@@ -43,6 +43,10 @@ def leaves(config, states=None):
         return states.get(condition["entity"], "unknown") != condition["state_not"]
 
     def cards(card, guards=()):
+        if visibility := card.get("visibility"):
+            if states is not None and not all(map(matches, visibility)):
+                return
+            guards = (*guards, visibility)
         if card["type"] == "conditional":
             conditions = card["conditions"]
             if states is None or all(matches(condition) for condition in conditions):
@@ -50,7 +54,7 @@ def leaves(config, states=None):
         elif "cards" in card:
             for child in card["cards"]:
                 yield from cards(child, guards)
-        elif card["type"] not in {"markdown", "custom:mushroom-title-card"}:
+        elif card["type"] not in {"heading", "markdown"}:
             yield card, guards
 
     for view in config["views"]:
@@ -61,10 +65,10 @@ def leaves(config, states=None):
 
 def test_clean_retains_values_charts_and_four_views(examples):
     _, clean = examples
-    assert len(list(leaves(clean))) == 55
+    assert len(list(leaves(clean))) == 46
     assert (
         sum(card["type"] == "custom:apexcharts-card" for _, card, _ in leaves(clean))
-        == 5
+        == 7
     )
     assert [view["path"] for view in clean["views"]] == [
         "overview",

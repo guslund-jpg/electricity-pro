@@ -30,15 +30,22 @@ def _walk(value):
 
 @pytest.fixture(
     params=[
-        "electricity-pro-enhanced-clean.yaml",
-        "electricity-pro-enhanced-clean-sv.yaml",
-    ]
+        (name, view)
+        for name in (
+            "electricity-pro-enhanced-clean.yaml",
+            "electricity-pro-enhanced-clean-sv.yaml",
+        )
+        for view in ("overview", "prices")
+    ],
+    ids="-".join,
 )
 def forecast_chart(request):
-    dashboard = yaml.safe_load((ROOT / request.param).read_text())
+    name, path = request.param
+    views = yaml.safe_load((ROOT / name).read_text())["views"]
+    view = next(view for view in views if view["path"] == path)
     charts = [
         card
-        for card in _walk(dashboard)
+        for card in _walk(view)
         if card.get("type") == "custom:apexcharts-card"
         and any(
             series.get("entity") == "sensor.electricity_pro_current_market_price"
@@ -91,7 +98,6 @@ def test_forecast_chart_keeps_source_updates_and_end_exclusive_display(forecast_
     series = forecast_chart["series"][0]
     assert series["extend_to"] is False
     assert series["curve"] == "stepline"
-    assert series["show"]["in_header"] == "before_now"
 
 
 @pytest.mark.parametrize(
