@@ -1,22 +1,19 @@
-# Python
-.venv/
-__pycache__/
-*.py[cod]
-.pytest_cache/
-.mypy_cache/
 .coverage
 htmlcov/
 test-results/
 
+
 # Validation tools
 .yamllint-cache
 .ruff_cache/
+
 
 # Environment and secrets
 .env
 .env.*
 !.env.example
 secrets.yaml
+
 
 # Home Assistant runtime files
 .homeassistant/
@@ -28,23 +25,28 @@ home-assistant.log*
 deps/
 tts/
 
+
 # Editors
 .vscode/
 .idea/
 *.swp
 *.swo
 
+
 # macOS
 .DS_Store
+
 
 # Temporary files
 *.tmp
 *.bak
 *~
 
+
 # macOS metadata
 .DS_Store
 **/.DS_Store
+
 
 # Python
 __pycache__/
@@ -53,9 +55,11 @@ __pycache__/
 .coverage
 htmlcov/
 
+
 # macOS metadata
 .DS_Store
 **/.DS_Store
+
 
 # Python
 __pycache__/
@@ -63,6 +67,12 @@ __pycache__/
 .pytest_cache/
 .coverage
 htmlcov/
+
 
 # Local reference files
 docs/chatgtp-history.md
+
+# Local verification artifacts
+/output/
+/artifacts/
+/.artifacts/
