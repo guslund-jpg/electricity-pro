@@ -71,11 +71,7 @@ def main() -> int:
 
     errors = []
     for path in files:
-        if (
-            path.is_file()
-            and ".git" not in path.parts
-            and path.name in FORBIDDEN_NAMES
-        ):
+        if path.is_file() and ".git" not in path.parts and path.name in FORBIDDEN_NAMES:
             errors.append(f"Forbidden file: {path}")
 
     dashboards = [
@@ -89,9 +85,7 @@ def main() -> int:
         text = path.read_text(encoding="utf-8")
         for token in PROVIDER_TOKENS:
             if token in text:
-                errors.append(
-                    f"Provider entity outside source layer: {path}: {token}"
-                )
+                errors.append(f"Provider entity outside source layer: {path}: {token}")
 
     if errors:
         print("\n".join(errors))
