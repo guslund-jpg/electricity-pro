@@ -607,6 +607,8 @@ views:
                       icon: mdi:chart-bar
                       icon_color: purple
                       layout: vertical
+                      vertical: true
+                      color: purple
                       tap_action:
                         action: more-info
             grid_options:
