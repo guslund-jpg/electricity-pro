@@ -52,6 +52,45 @@ before/after receipts remain private and Git-ignored. No unexpected JavaScript
 errors or error cards were seen. The known `EVAL:` deprecation warning remains:
 these callbacks still work and are retained for v2/v3 compatibility.
 
+## Energy and cost layout live verification
+
+**22 December 2026, 13:26–13:38 Europe/Stockholm (CET).**
+[PR #594](https://github.com/guslund-jpg/electricity-pro/pull/594) (`478b955`)
+reorganized Energy and costs; [PR #595](https://github.com/guslund-jpg/electricity-pro/pull/595)
+(`aa5b6d1`) corrected Jinja control-line whitespace so monthly cost rows render
+as one complete Markdown table. These dashboard changes are unreleased after
+v1.9.0. The test instance retained **Core 2026.12.2**, integration **1.9.0**,
+**ApexCharts Card 3.2.0** and **Mushroom 5.5.0**.
+
+Protected recovery configurations preceded the dashboard-only update. Logged-in
+Brave review covered Swedish/English Enhanced and Enhanced Clean on desktop and
+in an emulated **390 × 844 CSS-pixel** mobile viewport: **eight layout checks**.
+
+| Check | Live result |
+| --- | --- |
+| Day/month value cards | Two-by-two grids within each period; sections stack vertically on mobile, with values visible |
+| Monthly cost table | All rows render together in all four variants after #595; displayed lines reconcile to the rounded total, retaining fixed fees and rounding adjustments |
+| History | Monthly chart and populated legend render; Enhanced retains its history table and Clean omits it |
+| Demand and export | Separate demand estimate/status/coverage and daily/monthly export blocks remain outside import cost totals |
+| Preservation | Only the four intended dashboard storage files changed. The other three views, chart configurations, both Standard dashboards, resources, integration code, settings, entity identities, completed hourly blocks, closed-month archive and bounded Recorder fingerprints matched the before-read |
+
+The initial live render exposed blank lines between table rows; #595's HTML-table
+regression check reproduced the failure in all four templates and passed after
+the correction. The 93 dashboard checks and both complete local test suites
+passed (3,568 tests per HA environment); #595 merged after six green CI checks.
+
+Physical phones were not tested. Long Mushroom card labels may use ellipsis on a
+narrow screen; numeric values and table amounts remained visible. Native entity
+translations and number/date formats follow the HA profile, which was Swedish
+also when reviewing the English templates. The existing `EVAL:` deprecation
+warning remained; no chart rendering errors were observed. Export review used
+existing zero readings and adds no real-hardware or settlement evidence.
+
+No integration reload, Core restart, settings change, history repair or frontend
+upgrade was performed. The semi-test environment was not accessed. Recovery files and
+before/after receipts remain private and Git-ignored; this documentation update
+makes no further contact with either HA environment.
+
 ## Separate local evidence and remaining limits
 
 Before merge, #572 rendered the actual edited YAML against the real **2.2.3** and

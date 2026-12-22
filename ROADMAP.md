@@ -75,6 +75,10 @@ Make the current experience easier to understand, maintain and trust:
 - **Keep optional charts dependable.** Enhanced and Enhanced Clean in both
   languages passed live monthly stacking, legend and tooltip checks on ApexCharts
   Card 2.5.1 and after upgrading to 3.0.0. The v3 review also covered narrow views.
+  The updated Energy and costs layout is live-verified in all four variants on
+  retained Card 3.2.0: day/month value cards, a readable cost table and separate
+  demand/export sections work on desktop and in emulated mobile view.
+  [Layout verification](docs/validation/dashboard-compatibility.md#energy-and-cost-layout-live-verification)
   Retain v2/v3 compatibility and repeat bounded frontend checks as dependencies
   change; physical touch-device and synthetic edge-case limits remain explicit.
   [Dashboard verification and limits](docs/validation/dashboard-compatibility.md)
