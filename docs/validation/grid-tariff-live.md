@@ -12,7 +12,7 @@ See the [feature scope decision](../development/feature-scope-after-v1.8.2.md).
 These are merged development changes after published v1.8.2, not a new release.
 The manifest still says **1.8.2**. The #578 run used **HA Core 2026.12.2**;
 the earlier 5/7 December runs used **2026.11.3**. The #567 run separately updated
-all six dashboards; #578 retained their configurations. **Beta remains on hold.**
+all six then-distributed dashboards; #578 retained their configurations. **Beta remains on hold.**
 Earlier runs below retain their own scope and final-state records.
 
 | Installed source | Date | Scope and evidence window (CET) |
@@ -21,7 +21,7 @@ Earlier runs below retain their own scope and final-state records.
 | `b65bd12` | 5 December | #555: fresh scoped recovery copy, installation/Core restart and English/Swedish dialog review without saving prices or settings; 08:32–08:39 |
 | `f208e79` | 5 December | #561: shared tariff selection, refresh/manual return, reload/restart and preservation; 19:56–20:18 |
 | `ff3e865` | 5 December | #563: fresh scoped recovery copies, installation/Core restart, direct manual editing, draft/cancel, save-only switching and restoration; 21:21–21:30 |
-| `e952c25` | 7 December | #567: recovery copies, installation, all six dashboards, reload/restart, demand estimate, Recorder and real hour closure; 07:26–08:01 |
+| `e952c25` | 7 December | #567: recovery copies, installation, all six then-distributed dashboards, reload/restart, demand estimate, Recorder and real hour closure; 07:26–08:01 |
 | `dbebbdf` | 19 December | #578: scoped recovery, manual-price transition, installation, Core stop/start, integration reload and preservation; 17:16–17:19 |
 
 ## PR #578: manual-price transition live verification
@@ -82,15 +82,15 @@ pinned candidate. No existing backups were deleted.
 | Check | Observed result for #567 |
 | --- | --- |
 | Upgrade/reload/restart | Upgrade, integration reload and a further Core restart passed. All 52 existing entity identities/user choices, runtime units/classes and 46 previously available entities were preserved/recovered; two demand-display sensors were added |
-| Six dashboards | Actual Brave review of Swedish/English Standard, Enhanced and Enhanced Clean showed 159.80 SEK, the localized provisional/measurement-gap status and an explicit exclusion from total cost. Standard/Enhanced showed coverage; Clean stayed compact. More info/history and detailed source, tariff, coverage and peaks worked in both languages; profile language restored to Swedish |
+| Six dashboards | Actual Brave review of all three then-available layouts in Swedish and English showed 159.80 SEK, the localized provisional/measurement-gap status and an explicit exclusion from total cost. The layouts with explanatory notes showed coverage; Clean stayed compact. More info/history and detailed source, tariff, coverage and peaks worked in both languages; profile language restored to Swedish |
 | Saved dialog/calculation | The unchanged P1IB source and 49 SEK/kW including VAT from 2026-12 gave a three-day peak mean of approximately 3.261301 kW and 159.80 SEK, matching independent arithmetic and the read-only settings dialog. Day/month totals still equalled variable cost plus accrued fixed fees, excluding demand |
 | Real hour closure | At 08:00, one 07:00–08:00 block of approximately 1.937965 kWh was saved: 71 → 72 blocks, coverage 71/151 → 72/152. Original source/epoch and all older blocks retained. The selected peaks did not change, so 159.80 SEK correctly remained unchanged |
 | Recorder | In 17.42 stable minutes, the two demand sensors added zero history rows despite ongoing reports and routine checkpoints. Each checked energy/cost total added 17 rows, retaining approximately minute publication. Each demand sensor added two expected attribute updates at the hour boundary: calendar count, then acknowledged saved hour. Neither generated statistical metadata/long-term sums |
 | Preservation/health | Settings, saved API evidence/price periods, storage formats, accounting and closed-November archive preserved; all 96 forecast intervals unchanged. `ha core check` passed; no new unexpected Electricity Pro warnings/errors beyond usual loader notices. Maintainer confirmed normal values and good responsiveness |
 
 The five existing dashboard configurations kept their earlier cards and
-customizations; only the new group was added. The missing English Standard
-dashboard was created separately. All six configurations survived Core restart.
+customizations; only the new group was added. The missing English native-card dashboard
+was created separately. All six configurations survived Core restart.
 
 Checked historical economic values and statistics matched: **51,182 long-term
 statistic rows**, **83,983 short-term rows**, **86,726 state rows' economic values**

@@ -38,8 +38,9 @@ are not promised release numbers or delivery dates.
 
 The [latest release](https://github.com/guslund-jpg/electricity-pro/releases/latest)
 provides live power and price context, daily/monthly costs, Good Time advice,
-cheapest-window planning and English/Swedish Standard, Enhanced and Enhanced Clean
-dashboards. Optional measured energy flows and fixed-price export estimates are
+cheapest-window planning and dashboard entities. **Enhanced Clean** is the
+maintained dashboard in English and Swedish, requiring **Mushroom and ApexCharts
+Card**. Optional measured energy flows and fixed-price export estimates are
 available experimentally; real hardware and settlement evidence remains open.
 
 [v1.9.0](docs/releases/1.9.0.md) adds opt-in hourly import, a separate demand-charge
@@ -72,10 +73,10 @@ Make the current experience easier to understand, maintain and trust:
   completed hours, compared history and dashboard files. Earlier lifecycle
   evidence remains available in the versioned verification records.
   [Live verification and limits](docs/validation/v1.9.0.md#published-v190-live-verification)
-- **Keep optional charts dependable.** Enhanced and Enhanced Clean in both
+- **Keep dashboard charts dependable.** Enhanced Clean in both
   languages passed live monthly stacking, legend and tooltip checks on ApexCharts
   Card 2.5.1 and after upgrading to 3.0.0. The v3 review also covered narrow views.
-  The updated Energy and costs layout is live-verified in all four variants on
+  The updated Energy and costs layout is live-verified in both languages on
   retained Card 3.2.0: day/month value cards, a readable cost table and separate
   demand/export sections work on desktop and in emulated mobile view.
   [Layout verification](docs/validation/dashboard-compatibility.md#energy-and-cost-layout-live-verification)
@@ -93,7 +94,7 @@ Make the current experience easier to understand, maintain and trust:
   [manual-transition verification and limits](docs/validation/grid-tariff-live.md#pr-578-manual-price-transition-live-verification),
   [tariff follow-up #165](https://github.com/guslund-jpg/electricity-pro/issues/165)
 - **Make optional demand estimates understandable.** v1.9.0 has a
-  separate monthly view in all six dashboards, now live-verified. Continue bounded
+  separate monthly view in both dashboard languages, now live-verified. Continue bounded
   usability checks while broader billing stays paused.
   [Live evidence and limits](docs/validation/grid-tariff-live.md#pr-567-demand-estimate-live-verification)
 - **Evidence from real homes.** Gather consented beta results for actual production,
@@ -164,7 +165,7 @@ balance. [Storage and whole-home planning #244](https://github.com/guslund-jpg/e
 - **Broader demand-charge billing:** keep expansion and invoice replacement
   gated on clearer tariff rules and billing calendars. v1.9.0 has
   hourly collection and a provisional demand estimate, shown separately in all
-  six dashboards; it adds no demand amount to current cost totals. Runtime quarter
+  both dashboard languages; it adds no demand amount to current cost totals. Runtime quarter
   collection/persistence also stays paused; retain existing hourly collection and
   the pure quarter-hour foundation.
   [Demand-charge follow-up #165](https://github.com/guslund-jpg/electricity-pro/issues/165)

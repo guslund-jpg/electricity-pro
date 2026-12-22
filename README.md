@@ -21,12 +21,12 @@ the **Tibber fast track** discovers compatible sources automatically. Other
 setups use **Custom or mixed sources** to select measurement and price sources
 separately.
 
-[Get started](#prerequisites) · [Choose a dashboard](#dashboard) ·
+[Get started](#prerequisites) · [Dashboard guide](#dashboard) ·
 [Explore the roadmap](ROADMAP.md) · [Latest release](https://github.com/guslund-jpg/electricity-pro/releases/latest)
 
-[![Enhanced dashboard showing live power, effective price, cost rate and daily and monthly readings](docs/assets/screenshots/enhanced-overview.png)](docs/assets/screenshots/enhanced-overview.png)
+[![Electricity Pro dashboard showing live power, effective price, cost rate and daily and monthly readings](docs/assets/screenshots/enhanced-overview.png)](docs/assets/screenshots/enhanced-overview.png)
 
-*A real Enhanced installation using an earlier layout. Its “Cost today/month”
+*A real installation using an earlier dashboard layout. Its “Cost today/month”
 labels show supplier costs; current examples distinguish those from household
 total estimates. Readings and visible cards depend on your installation.*
 
@@ -70,6 +70,9 @@ enable the corresponding totals, costs and insights. See the
   for your country, exclude **Holidays**, then select its binary sensor in
   Electricity Pro. It is not needed for a constant grid fee or a time-based
   tariff without holiday exceptions. See the [grid-tariff guide](docs/guides/configuration.md#grid-tariff-fees).
+- **Mushroom and ApexCharts Card — for the supplied dashboard.** Install both
+  frontend packages through Marketplace/HACS before adding Enhanced Clean.
+  They provide its value cards and charts. See the [dashboard prerequisites](examples/dashboards/README.md#required-frontend-dependencies).
 
 ## Installation
 
@@ -107,18 +110,14 @@ services**. Use the same configuration guide afterward.
 
 ## Dashboard
 
-Start with **Standard** for a complete first dashboard using built-in HA cards.
-All three variants are available in English and Swedish and use the same
-integration data.
+**Enhanced Clean** is the maintained Electricity Pro dashboard, available in
+[English](examples/dashboards/electricity-pro-enhanced-clean.yaml) and
+[Swedish](examples/dashboards/electricity-pro-enhanced-clean-sv.yaml). It combines
+value cards, gauges and interactive charts with short cost and coverage notes.
+Both language versions require **Mushroom and ApexCharts Card**.
 
-| Dashboard | Experience | Extra cards |
-| --- | --- | --- |
-| **Standard** | Native cards, value tiles and a local-time forecast table | None |
-| **Enhanced** | Richer presentation and interactive forecast/cost charts | Mushroom and ApexCharts Card |
-| **Enhanced Clean** | Enhanced charts and gauges with fewer explanations | Mushroom and ApexCharts Card |
-
-Each has four views: **Overview**, **Prices**, **Energy and costs**, and
-**Electrical Details**. [Choose a language and copy the YAML](examples/dashboards/README.md#quick-installation)
+It has four views: **Overview**, **Prices**, **Energy and costs**, and
+**Electrical Details**. [Copy the YAML](examples/dashboards/README.md#quick-installation)
 into a separate dashboard. Integration upgrades leave existing dashboards in
 place; copy new YAML when you want layout updates and retain your customizations.
 

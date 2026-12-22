@@ -21,7 +21,7 @@ Actual logged-in Brave review covered **20 charts** across the four dashboards:
 | Monthly legend, 4/4 | Classic layout, no series-state header; the four cost components with data remained visible and the two absent combined-price components stayed out of the legend |
 | Monthly tooltips, 8/8 | November and December values displayed in all four variants with the matching dashboard language. November component amounts reconciled to the table total; December retained its separate rounding adjustment |
 | Time-chart tooltips, 16/16 | Forecast, historical prices and both power charts displayed date and local time. Raw six-hour power included seconds; 24-hour power retained five-minute averages. Current power remained above both power charts |
-| Preservation | Only the four intended dashboard storage files changed. Both Standard dashboards, the ApexCharts bundle/resources, all 89 integration files, settings and entity registry were unchanged. Read-only historical fingerprints and the closed-November archive matched |
+| Preservation | Only the four intended dashboard storage files changed. Both native-card dashboards, the ApexCharts bundle/resources, all 89 integration files, settings and entity registry were unchanged. Read-only historical fingerprints and the closed-November archive matched |
 
 No unexpected error cards were seen. No integration reload, Core restart,
 settings change, history repair or repricing was performed. Private before/after
@@ -72,7 +72,7 @@ in an emulated **390 × 844 CSS-pixel** mobile viewport: **eight layout checks**
 | Monthly cost table | All rows render together in all four variants after #595; displayed lines reconcile to the rounded total, retaining fixed fees and rounding adjustments |
 | History | Monthly chart and populated legend render; Enhanced retains its history table and Clean omits it |
 | Demand and export | Separate demand estimate/status/coverage and daily/monthly export blocks remain outside import cost totals |
-| Preservation | Only the four intended dashboard storage files changed. The other three views, chart configurations, both Standard dashboards, resources, integration code, settings, entity identities, completed hourly blocks, closed-month archive and bounded Recorder fingerprints matched the before-read |
+| Preservation | Only the four intended dashboard storage files changed. The other three views, chart configurations, both native-card dashboards, resources, integration code, settings, entity identities, completed hourly blocks, closed-month archive and bounded Recorder fingerprints matched the before-read |
 
 The initial live render exposed blank lines between table rows; #595's HTML-table
 regression check reproduced the failure in all four templates and passed after

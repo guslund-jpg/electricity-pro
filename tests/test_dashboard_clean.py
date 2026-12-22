@@ -1,8 +1,5 @@
 """Keep Enhanced Clean's concise presentation on existing entity contracts."""
 
-from collections import Counter
-import copy
-import json
 from pathlib import Path
 
 import pytest
@@ -19,26 +16,13 @@ FLOW_ENTITIES = {
 COMPENSATION = {
     PREFIX + "export_compensation_" + period for period in ("today", "this_month")
 }
-SHORT_NAMES = (
-    FLOW_ENTITIES
-    | COMPENSATION
-    | {
-        PREFIX + channel + "_" + period
-        for channel in ("energy", "cost", "total_cost_estimate")
-        for period in ("today", "this_month")
-    }
-    | {PREFIX + "consumption_weighted_average_price_today"}
-)
 
 
 @pytest.fixture(params=["", "-sv"], ids=["en", "sv"])
 def examples(request):
     suffix = request.param
-    return suffix, *(
-        yaml.safe_load(
-            (DASHBOARDS / f"electricity-pro-enhanced{variant}{suffix}.yaml").read_text()
-        )
-        for variant in ("", "-clean")
+    return suffix, yaml.safe_load(
+        (DASHBOARDS / f"electricity-pro-enhanced-clean{suffix}.yaml").read_text()
     )
 
 
@@ -75,33 +59,9 @@ def leaves(config, states=None):
                 yield view["path"], item, guards
 
 
-def operational_cards(config):
-    result = []
-    for view, card, guards in leaves(config):
-        value = copy.deepcopy(card)
-        entity = value.get("entity")
-        if entity in SHORT_NAMES:
-            value.pop("name", None)
-        if entity in FLOW_ENTITIES:
-            value.pop("vertical", None)
-        if entity in COMPENSATION:
-            value.pop("layout", None)
-        if (
-            value["type"] == "custom:apexcharts-card"
-            and value.get("graph_span") == "24h"
-            and any(
-                row.get("entity") == PREFIX + "current_power" for row in value["series"]
-            )
-        ):
-            value["header"].pop("title", None)
-        result.append(json.dumps([view, value, guards], sort_keys=True))
-    return Counter(result)
-
-
-def test_clean_retains_all_enhanced_values_chart_code_and_visibility(examples):
-    _, original, clean = examples
-    assert operational_cards(clean) == operational_cards(original)
-    assert sum(operational_cards(clean).values()) == 55
+def test_clean_retains_values_charts_and_four_views(examples):
+    _, clean = examples
+    assert len(list(leaves(clean))) == 55
     assert (
         sum(card["type"] == "custom:apexcharts-card" for _, card, _ in leaves(clean))
         == 5
@@ -115,7 +75,7 @@ def test_clean_retains_all_enhanced_values_chart_code_and_visibility(examples):
 
 
 def test_clean_groups_values_table_and_separate_optional_sections(examples):
-    suffix, _, clean = examples
+    suffix, clean = examples
 
     def walk(value):
         if isinstance(value, dict):
@@ -187,7 +147,7 @@ def test_clean_groups_values_table_and_separate_optional_sections(examples):
 def test_clean_independent_energy_and_power_sources_keep_zero_and_outages(
     examples, channel, periods, state
 ):
-    _, _, clean = examples
+    _, clean = examples
 
     def entity(period):
         suffix = (
@@ -215,7 +175,7 @@ def test_clean_independent_energy_and_power_sources_keep_zero_and_outages(
 async def test_clean_export_amounts_read_signed_sensor_state_without_fallback(
     hass, examples, period, state
 ):
-    _, _, clean = examples
+    _, clean = examples
     amount = PREFIX + "export_compensation_" + period
     energy = PREFIX + "grid_export_" + period
     hass.states.async_set(energy, "0")
@@ -242,7 +202,7 @@ async def test_clean_export_amounts_read_signed_sensor_state_without_fallback(
 
 
 def test_clean_new_day_hides_missing_amount_and_keeps_month(examples):
-    _, _, clean = examples
+    _, clean = examples
     daily, monthly = [
         PREFIX + "export_compensation_" + period for period in ("today", "this_month")
     ]

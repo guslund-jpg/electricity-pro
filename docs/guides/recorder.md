@@ -5,7 +5,7 @@ frequently changing entities can reduce database writes. Exclusions stop new
 state history and any new statistics for those sensors. Live states, Electricity
 Pro calculations, and automations that use live states continue to work.
 
-- **Keep chart inputs.** The Standard and Enhanced dashboards use recorded
+- **Keep chart inputs.** Enhanced Clean uses recorded
   history from `sensor.electricity_pro_current_power` and the configured price
   sensors `sensor.electricity_pro_current_market_price`,
   `sensor.electricity_pro_current_supplier_price`, and
@@ -15,9 +15,9 @@ Pro calculations, and automations that use live states continue to work.
   Keep other entities used by history-based automations or statistics cards.
 - **Start with fast-changing duplicates.** If your charts already use Electricity
   Pro Current Power and you have no separate need for the provider's power
-  history, exclude the provider's power entity. Both dashboards show Current
-  Cost Rate live, and the Enhanced dashboard also shows live phase current and
-  voltage. Exclude their history if you only use those live values.
+  history, exclude the provider's power entity. Both language versions show
+  Current Cost Rate, phase current and voltage live. Exclude their history if
+  you only use those live values.
 
 Merge the relevant entries into `recorder.exclude.entities` in your existing
 `configuration.yaml` or Recorder include file. For a new Recorder

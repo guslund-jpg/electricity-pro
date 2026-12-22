@@ -12,10 +12,7 @@ from homeassistant.helpers.template import Template
 
 DASHBOARD_EXAMPLES = Path(__file__).parents[1] / "examples" / "dashboards"
 MONTHLY_TOTAL = "sensor.electricity_pro_total_cost_estimate_this_month"
-# Enhanced Clean intentionally omits the explanatory Markdown cards below.
-DASHBOARDS_WITH_NOTES = sorted(
-    path for path in DASHBOARD_EXAMPLES.glob("*.yaml") if "-clean" not in path.stem
-)
+DASHBOARDS_WITH_NOTES = sorted(DASHBOARD_EXAMPLES.glob("*.yaml"))
 
 DASHBOARDS_WITH_COST_DETAILS = sorted(DASHBOARD_EXAMPLES.glob("*.yaml"))
 
@@ -38,16 +35,9 @@ def _monthly_cost_note(hass, path):
 
 
 def _cost_line(path, label, amount, currency, *, strong=False, bullet=False):
-    """Assert the same displayed amount in the table or Standard's text note."""
-    if "enhanced" in path.stem:
-        emphasis = "**" if strong else ""
-        return f"| {emphasis}{label}{emphasis} | {emphasis}{amount}{emphasis} |"
-    if strong:
-        return f"**{label}** {amount} {currency}"
-    if bullet:
-        return f"- {label} {amount} {currency}"
-    unit = "" if amount in ("Not available", "Uppgift saknas") else f" {currency}"
-    return f"**{label}** {amount}{unit}"
+    """Assert the displayed amount in the monthly cost table."""
+    emphasis = "**" if strong else ""
+    return f"| {emphasis}{label}{emphasis} | {emphasis}{amount}{emphasis} |"
 
 
 @pytest.mark.parametrize("coverage", ["partial", "unverified", "tracked"])
@@ -659,11 +649,14 @@ def test_dashboard_condition_state_not_is_scalar() -> None:
         assert not invalid, f"{dashboard_path.name} contains invalid state_not values"
 
 
-def test_standard_dashboard_covers_core_measurements_and_insights() -> None:
-    """Standard dashboard should cover the core product without custom cards."""
-    dashboard = yaml.safe_load(
-        (DASHBOARD_EXAMPLES / "electricity-pro.yaml").read_text(encoding="utf-8")
-    )
+@pytest.mark.parametrize("path", sorted(DASHBOARD_EXAMPLES.glob("*.yaml")))
+def test_clean_dashboard_covers_core_measurements_and_insights(path) -> None:
+    """Both maintained languages retain the core readings and chart dependencies."""
+    assert {p.name for p in DASHBOARD_EXAMPLES.glob("*.yaml")} == {
+        "electricity-pro-enhanced-clean.yaml",
+        "electricity-pro-enhanced-clean-sv.yaml",
+    }
+    dashboard = yaml.safe_load(path.read_text(encoding="utf-8"))
     entity_ids = {
         item["entity"]
         for item in _walk(dashboard)
@@ -684,33 +677,12 @@ def test_standard_dashboard_covers_core_measurements_and_insights() -> None:
         "sensor.electricity_pro_peak_power_time_today",
         "sensor.electricity_pro_energy_this_month",
         "sensor.electricity_pro_cost_this_month",
-        "sensor.electricity_pro_consumption_timing_score_yesterday",
         "binary_sensor.electricity_pro_good_time_to_use_electricity",
     } <= entity_ids
 
-    assert not {
+    assert {"custom:mushroom-template-card", "custom:apexcharts-card"} <= {
         str(item.get("type")) for item in _walk(dashboard) if isinstance(item, dict)
-    } & {"custom:mushroom-template-card", "custom:apexcharts-card"}
-
-    advice_tiles = {
-        item["card"]["name"]: item
-        for item in _walk(dashboard)
-        if isinstance(item, dict)
-        and item.get("type") == "conditional"
-        and isinstance(item.get("card"), dict)
-        and item["card"].get("name")
-        in {"Good time to use electricity", "Wait for a better price"}
     }
-    assert set(advice_tiles) == {
-        "Good time to use electricity",
-        "Wait for a better price",
-    }
-    for tile in advice_tiles.values():
-        assert tile["card"]["entity"] == "sensor.electricity_pro_effective_price"
-    assert (
-        advice_tiles["Good time to use electricity"]["conditions"][0]["state"] == "on"
-    )
-    assert advice_tiles["Wait for a better price"]["conditions"][0]["state"] == "off"
 
 
 @pytest.mark.parametrize("path", sorted(DASHBOARD_EXAMPLES.glob("*.yaml")))
@@ -777,21 +749,6 @@ def test_dashboard_tabs_group_daily_price_and_electrical_cards(path: Path) -> No
         monthly = f"sensor.electricity_pro_{channel}_this_month"
         assert daily in energy and daily not in overview | prices | details
         assert monthly in energy and monthly not in overview | prices | details
-    score = "sensor.electricity_pro_consumption_timing_score_yesterday"
-    if "enhanced" not in path.stem:
-        assert score in energy and score not in overview | prices | details
-        assert "sensor.electricity_pro_remaining_cost_today" in energy
-        assert not any(
-            isinstance(card, dict) and str(card.get("type", "")).startswith("custom:")
-            for card in _walk(views)
-        )
-        assert sorted(
-            card["hours_to_show"]
-            for card in _walk(views[3])
-            if isinstance(card, dict)
-            and card.get("type") == "history-graph"
-            and "sensor.electricity_pro_current_power" in _walk_entity_ids(card)
-        ) == [6, 24]
     electrical_cards = [
         card
         for card in views[3]["cards"]
@@ -825,7 +782,7 @@ def _walk_entity_ids(value: Any) -> Iterator[str]:
 def test_enhanced_dashboard_live_header_precision() -> None:
     """Enhanced live charts use readable power and price precision."""
     dashboard = yaml.safe_load(
-        (DASHBOARD_EXAMPLES / "electricity-pro-enhanced.yaml").read_text(
+        (DASHBOARD_EXAMPLES / "electricity-pro-enhanced-clean.yaml").read_text(
             encoding="utf-8"
         )
     )
@@ -851,7 +808,7 @@ def test_enhanced_dashboard_live_header_precision() -> None:
 def test_enhanced_dashboard_advice_formats_effective_price_to_two_decimals() -> None:
     """Enhanced advice card should not expose raw effective-price precision."""
     dashboard = yaml.safe_load(
-        (DASHBOARD_EXAMPLES / "electricity-pro-enhanced.yaml").read_text(
+        (DASHBOARD_EXAMPLES / "electricity-pro-enhanced-clean.yaml").read_text(
             encoding="utf-8"
         )
     )
@@ -870,7 +827,7 @@ def test_enhanced_dashboard_advice_formats_effective_price_to_two_decimals() -> 
 def test_enhanced_dashboard_spot_price_presentation() -> None:
     """Enhanced dashboard compares and previews provider-independent prices."""
     dashboard = yaml.safe_load(
-        (DASHBOARD_EXAMPLES / "electricity-pro-enhanced.yaml").read_text(
+        (DASHBOARD_EXAMPLES / "electricity-pro-enhanced-clean.yaml").read_text(
             encoding="utf-8"
         )
     )
@@ -918,7 +875,7 @@ def test_enhanced_dashboard_spot_price_presentation() -> None:
 def test_enhanced_dashboard_phase_current_gauges_share_20a_scale() -> None:
     """Phase-current gauges should use one comparable example scale."""
     dashboard = yaml.safe_load(
-        (DASHBOARD_EXAMPLES / "electricity-pro-enhanced.yaml").read_text(
+        (DASHBOARD_EXAMPLES / "electricity-pro-enhanced-clean.yaml").read_text(
             encoding="utf-8"
         )
     )

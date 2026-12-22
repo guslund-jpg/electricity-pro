@@ -1,4 +1,4 @@
-"""All six demand groups preserve existing cost cards and qualify missing data."""
+"""Both demand groups preserve existing cost cards and qualify missing data."""
 
 import hashlib
 import json
@@ -15,14 +15,8 @@ ROOT = Path(__file__).parents[1] / "examples/dashboards"
 STATUS = "sensor.electricity_pro_demand_charge_status"
 AMOUNT = "sensor.electricity_pro_demand_charge_estimate_this_month"
 BASELINES = {
-    # Enhanced: unchanged non-energy views. Standard: all non-demand cards.
-    # Standard retains the original d96e9ed baseline.
-    "electricity-pro-enhanced.yaml": "62b8dc53a402b0c32909c652686a188674bec896f54559b658cd016c120f69a5",
     "electricity-pro-enhanced-clean-sv.yaml": "56131f943da8dea2ab559b1fb0d5d40f33ccf58233957603dfe84eba870ba2b1",
-    "electricity-pro.yaml": "2d8ee46114dbe67cf93a82fdfde7f9ac2518628a0659ee05500966d10f62c119",
     "electricity-pro-enhanced-clean.yaml": "49b8de9bcb39079a06681ad46f4cd435f04b0343d095119a8f28567b99188834",
-    "electricity-pro-enhanced-sv.yaml": "4d2620b42949669ba456bc40ee1a51027b4b5effde8122ae57845fb83fdf1946",
-    "electricity-pro-sv.yaml": "ec1095b82be22f1f112ebb7737a4e5c50da4ceda9ca7fdaa462a093088e79cb6",
 }
 
 
@@ -41,12 +35,9 @@ def dashboard(request):
     return path, data, view, group
 
 
-def test_other_views_and_standard_cards_remain_identical(dashboard):
+def test_other_views_remain_identical(dashboard):
     path, data, view, group = dashboard
-    if "enhanced" in path.stem:
-        data["views"] = [v for v in data["views"] if v["path"] != "energy"]
-    else:
-        view["cards"].remove(group)
+    data["views"] = [v for v in data["views"] if v["path"] != "energy"]
     digest = hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
     assert digest == BASELINES[path.name]
 
@@ -76,16 +67,8 @@ async def test_whole_group_follows_feature_status_not_amount_availability(
         status not in (None, "unknown", "unavailable", "disabled")
     )
     assert all(STATUS not in str(v) for v in data["views"] if v["path"] != "energy")
-    if "enhanced" in path.stem:
-        assert view["sections"][4]["cards"][0]["cards"] == [group]
-        assert view["sections"][4]["visibility"] == group["conditions"]
-        return
-    month = next(
-        i
-        for i, c in enumerate(view["cards"])
-        if c.get("title", c.get("heading")) in ("Den här månaden", "This month")
-    )
-    assert view["cards"][month + 2] is group
+    assert view["sections"][4]["cards"][0]["cards"] == [group]
+    assert view["sections"][4]["visibility"] == group["conditions"]
 
 
 @pytest.mark.parametrize("amount", [None, "unknown", "unavailable", "0.00", "343.00"])
@@ -112,9 +95,7 @@ async def test_missing_is_hidden_zero_is_numeric_and_separation_note_always_visi
         if path.stem.endswith("-sv")
         else "Not included in total cost."
     ) in rendered
-    assert ("4 / 97" in rendered) == (
-        "enhanced" in path.stem or "clean" not in path.stem
-    )
+    assert "4 / 97" in rendered
     assert (
         AMOUNT not in cards[-1]["content"]
     )  # Notes never replace missing money with zero.

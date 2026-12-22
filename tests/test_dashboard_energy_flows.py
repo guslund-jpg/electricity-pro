@@ -6,7 +6,6 @@ from tests.test_dashboard_examples import _walk
 
 import pytest
 import yaml
-from homeassistant.helpers.template import Template
 
 
 DASHBOARDS = Path(__file__).parents[1] / "examples" / "dashboards"
@@ -59,11 +58,11 @@ def language_suffix(request):
     return request.param
 
 
-@pytest.fixture(params=["electricity-pro.yaml", "electricity-pro-enhanced.yaml"])
-def groups(request, language_suffix):
+@pytest.fixture
+def groups(language_suffix):
     dashboard = yaml.safe_load(
         (
-            DASHBOARDS / request.param.replace(".yaml", f"{language_suffix}.yaml")
+            DASHBOARDS / f"electricity-pro-enhanced-clean{language_suffix}.yaml"
         ).read_text()
     )
     result = {}
@@ -144,42 +143,6 @@ def test_groups_handle_absence_zero_outages_and_independent_sources(
         )
 
 
-async def test_notes_are_partial_only_for_energy_and_do_not_infer_origin(
-    hass, groups, language_suffix
-):
-    sv = bool(language_suffix)
-    for (channel, period), group in groups.items():
-        note = group["card"]["cards"][0]
-        assert note["type"] == "markdown"
-        for energy_configured in (False, True):
-            if energy_configured:
-                hass.states.async_set(entity_id(channel, "today"), "unavailable")
-            text = Template(note["content"], hass).async_render(parse_result=False)
-            assert (
-                ("Delvis uppmätt energi" if sv else "Partial energy totals") in text
-            ) == (period != "power")
-            assert ("Om mätning av energiflöden" if sv else "Flow details") in text
-            assert len(text.split()) < 55
-            if channel == "production":
-                assert (
-                    "exklusive batteriurladdning"
-                    if sv
-                    else "excluding battery discharge"
-                ) in text
-            elif channel == "grid_export":
-                assert (
-                    "energi från ett batteri kan ingå"
-                    if sv
-                    else "may include a battery"
-                ) in text
-                assert "solar export" not in text.lower()
-            else:
-                assert (
-                    "exklusive batteriladdning" if sv else "excluding battery charging"
-                ) in text
-                assert ("inte elnätsimport" if sv else "Not grid import") in text
-
-
 def test_both_channels_visible_without_new_dependencies_or_calculations(
     groups, language_suffix
 ):
@@ -191,13 +154,6 @@ def test_both_channels_visible_without_new_dependencies_or_calculations(
     for tile in tiles:
         assert tile["type"] == "tile"
         assert tile["tap_action"] == {"action": "more-info"}
-        assert ("(delvis uppmätt)" if language_suffix else "(partial)") in tile[
-            "name"
-        ] or tile["entity"].endswith("_power")
-    for group in groups.values():
-        # Export energy shares a group with its existing monetary card; the
-        # measured-energy note and native tile still perform no calculations.
-        note = group["card"]["cards"][0]
-        assert "custom:" not in str(note)
-        assert "float" not in str(note)
-        assert "revenue" not in str(note)
+        assert ("(delvis)" if language_suffix else "(partial)") in tile["name"] or tile[
+            "entity"
+        ].endswith("_power")
