@@ -25,6 +25,23 @@ PRESENTATION = {
 }
 
 
+# Codes, attribute names and time formats that read the same in both languages.
+NEUTRAL = {"L1", "L2", "L3", "window_end", "unit_of_measurement", "%H:%M", "–", ""}
+
+
+def language_neutral(value):
+    """Allow identical text only when it contains no words to translate."""
+    if value in NEUTRAL:
+        return True
+    tree = Environment().parse(value)
+    text = "".join(node.data for node in tree.find_all(nodes.TemplateData))
+    return not re.search(r"[^\W\d_]", text) and all(
+        node.value in NEUTRAL or node.value.startswith("sensor.electricity_pro_")
+        for node in tree.find_all(nodes.Const)
+        if isinstance(node.value, str)
+    )
+
+
 def walk(value):
     yield value
     if isinstance(value, dict):
@@ -97,6 +114,8 @@ def test_language_variants_share_operational_configuration(name):
                 "Electricity Pro Enhanced Clean",
             ):
                 assert en == sv
+            elif language_neutral(en):
+                assert en == sv
             else:
                 assert en != sv, f"Untranslated {field}: {en}"
                 assert template_contract(en) == template_contract(sv)
@@ -166,20 +185,11 @@ async def test_swedish_enhanced_advice_keeps_state_logic_precision_and_currency(
     data = yaml.safe_load(
         (DASHBOARDS / f"electricity-pro-{variant}-sv.yaml").read_text()
     )
-    advice = next(
-        item
-        for item in walk(data)
-        if isinstance(item, dict)
-        and item.get("type") == "custom:mushroom-template-card"
-    )
-    assert (
-        Template(advice["primary"], hass).async_render(parse_result=False).strip()
-        == phrase
-    )
-    text = Template(advice["secondary"], hass).async_render(parse_result=False)
-    assert "Effektivt elpris:" in text
-    assert f"{float(price):.2f}" in text
-    assert "EUR/kWh" in text
+    advice = data["views"][0]["header"]["card"]["content"]
+    text = Template(advice, hass).async_render(parse_result=False)
+    assert f"**{phrase}**" in text
+    assert "Effektivt elpris" in text
+    assert f">{float(price):.2f} EUR/kWh<".replace(".", ",") in text
     assert "SEK" not in text
 
 
@@ -194,8 +204,8 @@ def test_swedish_price_labels_match_reviewed_entity_translations():
         item
         for item in walk(data)
         if isinstance(item, dict)
-        and item.get("header", {}).get("title")
-        == "Spotpris, elhandelspris och effektivt elpris"
+        and item.get("type") == "custom:apexcharts-card"
+        and len(item["series"]) == 3
     )
     assert [series["name"] for series in price_chart["series"]] == [
         entities[key]["name"]

@@ -12,6 +12,11 @@ installations use the [Enhanced Clean guide](examples/dashboards/README.md).
 - Maintain Enhanced Clean as the sole dashboard example in English and Swedish.
   Install Mushroom and ApexCharts Card for both languages. Previously copied
   dashboards remain in place; integration upgrades do not replace their YAML.
+- Give all four Enhanced Clean views a clearer two-column layout in both
+  languages. Prices places the last 24 hours beside upcoming spot prices in
+  taller charts, phase currents use gauges with the voltages below, and Overview
+  adds today's cost, a spot-price chart and a 24-hour power chart. Copy the new
+  YAML to use it, and retain your entity IDs and gauge scales.
 
 ## [1.9.0] - 2026-12-20
 

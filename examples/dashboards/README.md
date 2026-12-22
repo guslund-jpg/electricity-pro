@@ -16,7 +16,7 @@ profile. The two languages use the same sources, settings and conditions.
 
 **Svenska:** Välj svensk YAML och svenska som profilspråk för svenska
 sensortillstånd. Installera både **Mushroom och ApexCharts Card**.
-**Snittpris 1h period** avser den parade billigaste perioden;
+Priset på korten under **Billigaste perioder** är snittpriset för just den perioden;
 **Konsumptionspoäng** beskriver gårdagens förbrukningsmönster relativt elpriserna.
 
 <!-- markdownlint-disable-next-line MD033 -->
@@ -26,10 +26,10 @@ sensortillstånd. Installera både **Mushroom och ApexCharts Card**.
 
 | View | What you find |
 | --- | --- |
-| **Overview / Översikt** | Current power, Effective Price, cost rate, Good Time and cheapest 1h/2h/3h windows |
-| **Prices / Priser** | Upcoming spot prices, cheapest windows and recorded price comparisons |
+| **Overview / Översikt** | Effective Price with Good Time advice, gauges for power, price and cost rate, today's cost, cheapest 1h/3h windows, and spot-price and power charts |
+| **Prices / Priser** | Cheapest 1h/2h/3h windows and the price trend above two charts: the last 24 hours on the left, today and tomorrow on the right |
 | **Energy and costs / Energi och kostnader** | Daily/monthly value cards, a monthly cost table, variable-cost history and separate demand/export sections |
-| **Electrical Details / Eldetaljer** | Phase measurements, average/peak power, optional power channels and six-/24-hour power history |
+| **Electrical Details / Eldetaljer** | Phase-current gauges with voltages, average/peak power, optional power channels and 24-/six-hour power history |
 
 ## Quick installation
 
@@ -96,7 +96,7 @@ value still displays when it falls outside the gauge scale.
 For phase-current gauges, the example assumes a 20 A main fuse with yellow at
 14 A and red at 18 A. Adjust all three phase scales together for your installation.
 
-**Svenska:** Välj en egen röd gräns för **Kostnad per timme just nu**, i valuta per
+**Svenska:** Välj en egen röd gräns för **Kostnad nu**, i valuta per
 timme. Lägg gulgränsen under den och skalans max över den.
 
 <!-- markdownlint-disable MD033 -->
@@ -116,13 +116,15 @@ timme. Lägg gulgränsen under den och skalans max över den.
 - **Monthly costs:** up to twelve local cost months from the archive, with
   components and a reconciled tooltip. Earlier unrecorded costs are not
   reconstructed. [Cost/chart definitions](../../docs/guides/costs-and-pricing.md#monthly-chart-data)
-- **Power:** the six-hour detail chart uses individual recorded readings; the
-  24-hour chart uses five-minute averages, so brief peaks may appear lower.
-  Both headers show the latest Current Power independently of that averaging.
+- **Power:** the six-hour chart uses one-minute averages. The 24-hour chart uses
+  five-minute averages in Electrical Details and 15-minute averages in Overview,
+  so brief peaks may appear lower. The value beside each heading is the latest
+  Current Power, independently of that averaging.
 
-**Energy and costs** uses native
+All four views use native
 [Sections](https://www.home-assistant.io/dashboards/sections/) with up to two columns,
-stacking on smaller screens. The monthly cost table reuses the total estimate's
+stacking on smaller screens. Price history therefore comes before upcoming prices
+on a phone. The monthly cost table reuses the total estimate's
 existing component, VAT and rounding amounts, independently of any external
 supplier-cost card. Demand charges and optional energy flows have separate
 sections; export compensation is not deducted from import totals.
@@ -138,8 +140,11 @@ The v1.9.0 Enhanced Clean examples were locally rendered with ApexCharts Card
 **2.2.3** and **3.0.0**, in both languages and narrow browser views. The monthly
 chart keeps the classic layout and filtered legend, without the extra series
 states introduced by v3. Time charts use an explicit local date/time format to
-retain ApexCharts' own tooltip in both versions; the raw six-hour chart includes
-seconds. Current Power remains above both power charts.
+retain ApexCharts' own tooltip in both versions.
+
+The current layout was rendered on 22 December 2026 with ApexCharts Card
+**3.2.0**, Mushroom **5.5.0** and Home Assistant **2026.12.2**. Its charts keep
+the v2-compatible options, but this layout has not been rendered with v2.
 
 Copy YAML changes separately before upgrading the frontend card; a card upgrade
 does not update saved dashboards. Retain your entity IDs and scales, then reload

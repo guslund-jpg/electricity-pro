@@ -3,6 +3,7 @@
 from collections.abc import Iterator
 from decimal import Decimal
 from pathlib import Path
+import re
 from typing import Any
 
 import yaml
@@ -657,11 +658,7 @@ def test_clean_dashboard_covers_core_measurements_and_insights(path) -> None:
         "electricity-pro-enhanced-clean-sv.yaml",
     }
     dashboard = yaml.safe_load(path.read_text(encoding="utf-8"))
-    entity_ids = {
-        item["entity"]
-        for item in _walk(dashboard)
-        if isinstance(item, dict) and isinstance(item.get("entity"), str)
-    }
+    entity_ids = _referenced_entity_ids(dashboard)
 
     assert {
         "sensor.electricity_pro_current_power",
@@ -700,7 +697,7 @@ def test_dashboard_tabs_group_daily_price_and_electrical_cards(path: Path) -> No
         ["Overview", "Prices", "Energy and costs", "Electrical Details"],
         ["Översikt", "Priser", "Energi och kostnader", "Eldetaljer"],
     )
-    overview, prices, energy, details = [set(_walk_entity_ids(view)) for view in views]
+    overview, prices, energy, details = map(_referenced_entity_ids, views)
     assert {
         "sensor.electricity_pro_current_power",
         "sensor.electricity_pro_effective_price",
@@ -711,19 +708,9 @@ def test_dashboard_tabs_group_daily_price_and_electrical_cards(path: Path) -> No
         for hours in (1, 2, 3)
         for suffix in ("start", "average_effective_price")
     }
-    assert cheapest <= overview & prices
-    for entity in cheapest:
-        pair = [
-            next(
-                c
-                for c in _walk(view)
-                if isinstance(c, dict)
-                and c.get("type") in {"tile", "custom:mushroom-entity-card"}
-                and c.get("entity") == entity
-            )
-            for view in views[:2]
-        ]
-        assert pair[0] == pair[1]
+    assert cheapest <= prices
+    # The overview keeps the shortest and longest windows, each with its price.
+    assert {entity for entity in cheapest if "_2h_" not in entity} <= overview
     assert {
         "sensor.electricity_pro_cheapest_1h_window_start",
         "sensor.electricity_pro_current_market_price",
@@ -743,21 +730,32 @@ def test_dashboard_tabs_group_daily_price_and_electrical_cards(path: Path) -> No
         "sensor.electricity_pro_voltage_l3",
     } <= details
     assert MONTHLY_TOTAL not in overview | prices | details
-    assert not any(entity.endswith("_today") for entity in overview)
+    assert {entity for entity in overview if entity.endswith("_today")} == {
+        "sensor.electricity_pro_total_cost_estimate_today",
+        "sensor.electricity_pro_energy_today",
+        "sensor.electricity_pro_consumption_weighted_average_price_today",
+    }
     for channel in ("production", "grid_export", "household_energy"):
         daily = f"sensor.electricity_pro_{channel}_today"
         monthly = f"sensor.electricity_pro_{channel}_this_month"
         assert daily in energy and daily not in overview | prices | details
         assert monthly in energy and monthly not in overview | prices | details
-    electrical_cards = [
-        card
-        for card in views[3]["cards"]
-        if card["type"] not in {"heading", "custom:mushroom-title-card"}
+    assert all(view["type"] == "sections" for view in views)
+    assert all(view["max_columns"] == 2 for view in views)
+    # History reads left to right into the upcoming prices.
+    history, upcoming = [
+        next(c for c in section["cards"] if c["type"] == "custom:apexcharts-card")
+        for section in views[1]["sections"][1:]
     ]
-    assert "sensor.electricity_pro_current_l1" in _walk_entity_ids(electrical_cards[0])
-    assert "sensor.electricity_pro_peak_power_today" in _walk_entity_ids(
-        electrical_cards[1]
+    assert len(history["series"]) == 3 and "now" not in history
+    assert upcoming["now"]["show"] is True
+    assert all("column_span" not in s for s in views[1]["sections"][1:])
+    assert all(
+        chart["apex_config"]["chart"]["height"] == 420 for chart in (history, upcoming)
     )
+    electrical = views[3]["sections"]
+    assert "sensor.electricity_pro_current_l1" in _walk_entity_ids(electrical[0])
+    assert "sensor.electricity_pro_peak_power_today" in _walk_entity_ids(electrical[1])
     power_charts = [
         view["path"]
         for view in views
@@ -766,11 +764,17 @@ def test_dashboard_tabs_group_daily_price_and_electrical_cards(path: Path) -> No
         and card.get("type") in {"history-graph", "custom:apexcharts-card"}
         and "sensor.electricity_pro_current_power" in _walk_entity_ids(card)
     ]
-    assert power_charts and set(power_charts) == {"details"}
-    assert all(
-        "sensor.electricity_pro_current_power" in _walk_entity_ids(card)
-        for card in electrical_cards[-len(power_charts) :]
-    )
+    assert power_charts == ["overview", "details", "details"]
+
+
+def _referenced_entity_ids(value: Any) -> set[str]:
+    """Entities a card shows directly or reads in its templates."""
+    return {
+        entity
+        for item in _walk(value)
+        if isinstance(item, str)
+        for entity in re.findall(r"(?:binary_)?sensor\.electricity_pro_\w+", item)
+    }
 
 
 def _walk_entity_ids(value: Any) -> Iterator[str]:
@@ -812,16 +816,9 @@ def test_enhanced_dashboard_advice_formats_effective_price_to_two_decimals() -> 
             encoding="utf-8"
         )
     )
-    advice_card = next(
-        item
-        for item in _walk(dashboard)
-        if isinstance(item, dict)
-        and item.get("type") == "custom:mushroom-template-card"
-        and item.get("entity")
-        == "binary_sensor.electricity_pro_good_time_to_use_electricity"
-    )
-
-    assert "'%.2f' | format" in advice_card["secondary"]
+    advice = dashboard["views"][0]["header"]["card"]["content"]
+    assert "binary_sensor.electricity_pro_good_time_to_use_electricity" in advice
+    assert "'%.2f' | format" in advice
 
 
 def test_enhanced_dashboard_spot_price_presentation() -> None:
@@ -837,11 +834,7 @@ def test_enhanced_dashboard_spot_price_presentation() -> None:
         if isinstance(item, dict) and item.get("type") == "custom:apexcharts-card"
     ]
 
-    comparison = next(
-        chart
-        for chart in charts
-        if chart.get("header", {}).get("title") == "Spot, supplier, and effective price"
-    )
+    comparison = next(chart for chart in charts if len(chart["series"]) == 3)
     assert comparison["yaxis"][0]["min"] == "~0"
     assert [series["entity"] for series in comparison["series"]] == [
         "sensor.electricity_pro_current_market_price",
@@ -849,11 +842,7 @@ def test_enhanced_dashboard_spot_price_presentation() -> None:
         "sensor.electricity_pro_effective_price",
     ]
 
-    forecast = next(
-        chart
-        for chart in charts
-        if chart.get("header", {}).get("title") == "Spot price forecast"
-    )
+    forecast = [chart for chart in charts if "now" in chart][-1]
     assert forecast["graph_span"] == "60h"
     assert forecast["span"] == {"start": "day"}
     assert forecast["yaxis"][0]["min"] == "~0"
@@ -863,12 +852,12 @@ def test_enhanced_dashboard_spot_price_presentation() -> None:
     assert "update_interval" not in forecast
     assert forecast["now"]["show"] is True
     assert forecast["apex_config"]["chart"] == {
+        "height": 420,
         "animations": {"enabled": False},
         "redrawOnParentResize": True,
         "redrawOnWindowResize": True,
     }
     assert forecast["series"][0]["curve"] == "stepline"
-    assert forecast["series"][0]["show"]["in_header"] == "before_now"
     assert "entity.attributes.forecast" in forecast["series"][0]["data_generator"]
 
 
@@ -898,3 +887,88 @@ def test_enhanced_dashboard_phase_current_gauges_share_20a_scale() -> None:
         assert card["max"] == 20
         assert card["needle"] is True
         assert card["severity"] == {"green": 0, "yellow": 14, "red": 18}
+
+
+def _dashboard_templates(path: Path) -> list[str]:
+    return [
+        text
+        for text in _walk(yaml.safe_load(path.read_text(encoding="utf-8")))
+        if isinstance(text, str) and ("{{" in text or "{%" in text)
+    ]
+
+
+@pytest.mark.parametrize("path", sorted(DASHBOARD_EXAMPLES.glob("*.yaml")))
+@pytest.mark.parametrize("state", [None, "unknown", "unavailable"])
+async def test_dashboard_templates_never_show_missing_readings_as_zero(
+    hass, path, state
+) -> None:
+    """The headline, windows and voltages show a dash when nothing is known."""
+    views = yaml.safe_load(path.read_text(encoding="utf-8"))["views"]
+    if state is not None:
+        for entity in _referenced_entity_ids(views):
+            hass.states.async_set(entity, state)
+    for text in _dashboard_templates(path):
+        # Mushroom passes the card's own entity to its templates.
+        Template(text, hass).async_render({"entity": MONTHLY_TOTAL}, parse_result=False)
+
+    def render(text):
+        return Template(text, hass).async_render(parse_result=False)
+
+    header = render(views[0]["header"]["card"]["content"])
+    assert ">–<" in header and "0.00" not in header and "0,00" not in header
+    voltage = next(
+        c for c in _walk(views[3]) if isinstance(c, dict) and c.get("text_only")
+    )
+    assert render(voltage["content"]).endswith("L1 – · L2 – · L3 –")
+    window = next(
+        c
+        for c in _walk(views[1])
+        if isinstance(c, dict) and c.get("type") == "custom:mushroom-template-card"
+    )
+    assert render(window["primary"]) == "–"
+    assert render(window["secondary"]) == ", 1 h"
+
+
+@pytest.mark.parametrize("path", sorted(DASHBOARD_EXAMPLES.glob("*.yaml")))
+@pytest.mark.parametrize("price", ["0", "-0.25"])
+async def test_cheapest_window_card_shows_local_time_day_and_signed_price(
+    hass, path, price, freezer
+) -> None:
+    """Known zero and negative prices stay visible in the sensor's currency."""
+    await hass.config.async_set_time_zone("Europe/Stockholm")
+    freezer.move_to("2026-12-22T12:00:00+00:00")
+    prefix = "sensor.electricity_pro_cheapest_1h_window"
+    hass.states.async_set(
+        f"{prefix}_start",
+        "2026-12-23T22:00:00+00:00",
+        {"window_end": "2026-12-23T23:00:00+00:00"},
+    )
+    hass.states.async_set(
+        f"{prefix}_average_effective_price", price, {"unit_of_measurement": "EUR/kWh"}
+    )
+    views = yaml.safe_load(path.read_text(encoding="utf-8"))["views"]
+    overview, prices = [
+        next(
+            c
+            for c in _walk(view)
+            if isinstance(c, dict)
+            and c.get("type") == "custom:mushroom-template-card"
+            and c["entity"] == f"{prefix}_start"
+        )
+        for view in views[:2]
+    ]
+
+    def render(text):
+        return Template(text, hass).async_render(parse_result=False)
+
+    amount = _language(
+        path, f"{float(price):.2f}", f"{float(price):.2f}".replace(".", ",")
+    )
+    assert render(prices["primary"]) == render(overview["primary"]) == "23:00–00:00"
+    assert render(prices["secondary"]) == (
+        _language(path, "Tomorrow", "I morgon") + f", 1 h · {amount} EUR/kWh"
+    )
+    assert render(overview["secondary"]) == (
+        _language(path, "Cheapest 1 h tomorrow", "Billigaste 1 h i morgon")
+        + f" · {amount} EUR/kWh"
+    )
