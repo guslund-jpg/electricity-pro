@@ -17,6 +17,8 @@ DASHBOARDS_WITH_NOTES = sorted(
     path for path in DASHBOARD_EXAMPLES.glob("*.yaml") if "-clean" not in path.stem
 )
 
+DASHBOARDS_WITH_COST_DETAILS = sorted(DASHBOARD_EXAMPLES.glob("*.yaml"))
+
 
 def _language(path, english, swedish):
     """Select the expected user-facing assertion for each maintained example."""
@@ -33,6 +35,19 @@ def _monthly_cost_note(hass, path):
         and MONTHLY_TOTAL in card["content"]
     )
     return Template(note, hass).async_render(parse_result=False)
+
+
+def _cost_line(path, label, amount, currency, *, strong=False, bullet=False):
+    """Assert the same displayed amount in the table or Standard's text note."""
+    if "enhanced" in path.stem:
+        emphasis = "**" if strong else ""
+        return f"| {emphasis}{label}{emphasis} | {emphasis}{amount}{emphasis} |"
+    if strong:
+        return f"**{label}** {amount} {currency}"
+    if bullet:
+        return f"- {label} {amount} {currency}"
+    unit = "" if amount in ("Not available", "Uppgift saknas") else f" {currency}"
+    return f"**{label}** {amount}{unit}"
 
 
 @pytest.mark.parametrize("coverage", ["partial", "unverified", "tracked"])
@@ -210,7 +225,7 @@ async def test_monthly_dashboard_cost_breakdown(
         attributes["accrued_fixed_fee_breakdown"] = {"supplier": supplier, "grid": grid}
         attributes["variable_cost_breakdown"] = None
     hass.states.async_set(MONTHLY_TOTAL, state, attributes)
-    for path in DASHBOARDS_WITH_NOTES:
+    for path in DASHBOARDS_WITH_COST_DETAILS:
         rendered = _monthly_cost_note(hass, path)
         assert (
             _language(path, "Breakdown not yet available", "Uppdelning saknas ännu")
@@ -233,8 +248,12 @@ async def test_monthly_dashboard_cost_breakdown(
             )
         else:
             assert (
-                _language(
-                    path, "Variable cost** 240.00 EUR", "Rörlig kostnad** 240,00 EUR"
+                _cost_line(
+                    path,
+                    _language(path, "Variable cost", "Rörlig kostnad"),
+                    _language(path, "240.00", "240,00"),
+                    "EUR",
+                    strong=True,
                 )
                 in rendered
             )
@@ -253,9 +272,41 @@ async def test_monthly_dashboard_cost_breakdown(
                         if fee is None
                         else _language(path, f"{fee}.00 EUR", f"{fee},00 EUR")
                     )
-                    assert f"**{_language(path, en, sv)}** {amount}" in rendered
+                    assert (
+                        _cost_line(
+                            path,
+                            _language(path, en, sv),
+                            amount.removesuffix(" EUR"),
+                            "EUR",
+                        )
+                        in rendered
+                    )
             else:
-                assert _language(path, *expected_fixed) in rendered
+                if "enhanced" in path.stem:
+                    both_missing = (
+                        "fixed_supplier_fee" in missing and "fixed_grid_fee" in missing
+                    )
+                    label = (
+                        _language(path, "Fixed fees so far", "Fasta avgifter hittills")
+                        if both_missing
+                        else _language(
+                            path,
+                            "Known fixed fees so far",
+                            "Kända fasta avgifter hittills",
+                        )
+                    )
+                    amount = (
+                        _language(path, "Not available", "Uppgift saknas")
+                        if both_missing
+                        else _language(
+                            path,
+                            f"{float(fixed_fees):.2f}",
+                            f"{float(fixed_fees):.2f}".replace(".", ","),
+                        )
+                    )
+                    assert _cost_line(path, label, amount, "EUR") in rendered
+                else:
+                    assert _language(path, *expected_fixed) in rendered
             assert (
                 _language(path, "160.0 kWh priced", "160.0 kWh prissatta") in rendered
             )
@@ -300,7 +351,7 @@ async def test_monthly_dashboard_itemizes_only_known_vat(hass, gross, net, vat):
             "variable_cost_breakdown": breakdown,
         },
     )
-    for path in DASHBOARDS_WITH_NOTES:
+    for path in DASHBOARDS_WITH_COST_DETAILS:
         rendered = _monthly_cost_note(hass, path)
         rows = (
             ("Spot cost (excl. VAT)", "Spotkostnad (exkl. moms)", net),
@@ -314,10 +365,14 @@ async def test_monthly_dashboard_itemizes_only_known_vat(hass, gross, net, vat):
         for english, swedish, amount in rows:
             label = _language(path, english, swedish)
             if amount is None:
-                assert f"- {label}" not in rendered
+                prefix = f"| {label} |" if "enhanced" in path.stem else f"- {label}"
+                assert prefix not in rendered
             else:
                 value = _language(path, amount, amount.replace(".", ","))
-                assert rendered.count(f"- {label} {value} SEK") == 1
+                assert (
+                    rendered.count(_cost_line(path, label, value, "SEK", bullet=True))
+                    == 1
+                )
         explanation = _language(
             path,
             "The spot cost rows cover different consumption intervals.",
@@ -334,10 +389,12 @@ async def test_monthly_dashboard_itemizes_only_known_vat(hass, gross, net, vat):
                 in rendered
             )
         assert (
-            _language(
+            _cost_line(
                 path,
-                f"**Variable cost** {total} SEK",
-                f"**Rörlig kostnad** {total.replace('.', ',')} SEK",
+                _language(path, "Variable cost", "Rörlig kostnad"),
+                _language(path, total, total.replace(".", ",")),
+                "SEK",
+                strong=True,
             )
             in rendered
         )
@@ -360,7 +417,7 @@ async def test_monthly_dashboard_shows_total_estimate_rounding(hass, adjustment)
             "unit_of_measurement": "SEK",
         },
     )
-    for path in DASHBOARDS_WITH_NOTES:
+    for path in DASHBOARDS_WITH_COST_DETAILS:
         rendered = _monthly_cost_note(hass, path)
         label = _language(
             path, "Total estimate rounding", "Avrundning av totalestimatet"
@@ -369,15 +426,14 @@ async def test_monthly_dashboard_shows_total_estimate_rounding(hass, adjustment)
             assert label not in rendered
         else:
             amount = _language(path, adjustment, adjustment.replace(".", ","))
-            assert any(
-                line.strip().startswith(f"**{label}** {amount} SEK")
-                for line in rendered.splitlines()
-            )
+            assert _cost_line(path, label, amount, "SEK") in rendered
             assert (
-                _language(
+                _cost_line(
                     path,
-                    f"**Total estimate** {total} SEK",
-                    f"**Totalestimat** {str(total).replace('.', ',')} SEK",
+                    _language(path, "Total estimate", "Totalestimat"),
+                    _language(path, str(total), str(total).replace(".", ",")),
+                    "SEK",
+                    strong=True,
                 )
                 in rendered
             )
@@ -454,13 +510,15 @@ async def test_monthly_dashboard_shows_variable_lines_and_coverage(hass, rows, c
             "priced_energy_kwh": "80",
         },
     )
-    for path in DASHBOARDS_WITH_NOTES:
+    for path in DASHBOARDS_WITH_COST_DETAILS:
         rendered = _monthly_cost_note(hass, path)
         assert (
-            _language(
+            _cost_line(
                 path,
-                f"Variable cost** {total} EUR",
-                f"Rörlig kostnad** {total.replace('.', ',')} EUR",
+                _language(path, "Variable cost", "Rörlig kostnad"),
+                _language(path, total, total.replace(".", ",")),
+                "EUR",
+                strong=True,
             )
             in rendered
         )
@@ -472,14 +530,20 @@ async def test_monthly_dashboard_shows_variable_lines_and_coverage(hass, rows, c
             )
             in rendered
         )
-        assert [
-            line.strip() for line in rendered.splitlines() if line.startswith("- ")
-        ] == [
-            _language(
-                path, f"- {en} {amount} EUR", f"- {sv} {amount.replace('.', ',')} EUR"
+        expected_rows = [
+            _cost_line(
+                path,
+                _language(path, en, sv),
+                _language(path, amount, amount.replace(".", ",")),
+                "EUR",
+                bullet=True,
             )
             for _, amount, en, sv in rows
         ]
+        assert all(rendered.count(row) == 1 for row in expected_rows)
+        assert [rendered.index(row) for row in expected_rows] == sorted(
+            rendered.index(row) for row in expected_rows
+        )
 
 
 async def test_cost_notes_remain_compact_and_prioritize_household_coverage(
@@ -529,7 +593,14 @@ async def test_cost_notes_remain_compact_and_prioritize_household_coverage(
             text = Template(note["content"], hass).async_render(parse_result=False)
             assert _language(path, "2.09 kWh priced", "2.09 kWh prissatta") in text
             assert "1.23" not in text
-            assert len(text.split()) <= 55
+            assert (
+                len(
+                    " ".join(
+                        line for line in text.splitlines() if not line.startswith("|")
+                    ).split()
+                )
+                <= 55
+            )
             assert "docs/guides/costs-and-pricing.md" in text
 
 

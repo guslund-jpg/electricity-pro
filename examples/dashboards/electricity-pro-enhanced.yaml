@@ -462,290 +462,486 @@ views:
                 duration: 15min
                 func: avg
 
-  - title: "Energy and costs"
+  - title: Energy and costs
     path: energy
     icon: mdi:chart-bar
-    cards:
-      - type: custom:mushroom-title-card
-        title: Today
-
-      - type: markdown
-        content: >-
-          {% set total = 'sensor.electricity_pro_total_cost_estimate_today' %}
-          {% set supplier = 'sensor.electricity_pro_cost_today' %}
-          {% set priced = state_attr(total, 'priced_energy_kwh') %}
-          {% if priced is not none %}
-          **Partial estimate:** {{ priced | float(0) | round(2) }} kWh priced.
-          {% elif state_attr(supplier, 'source') == 'local_estimate' %}
-          **Partial supplier estimate:** {{ state_attr(supplier, 'priced_energy_kwh') | float(0) | round(2) }} kWh priced.
-          {% endif %}
-          Total includes fixed fees accrued since midnight.
-
-          {% set missing = state_attr(total, 'missing_components') or [] %}
-          {% if missing %}**Missing:** {{ missing | join(', ') | replace('_', ' ') }}.{% endif %}
-          Demand/other unconfigured charges excluded.
-          [Cost & coverage details](https://github.com/guslund-jpg/electricity-pro/blob/main/docs/guides/costs-and-pricing.md)
-
+    type: sections
+    max_columns: 2
+    dense_section_placement: false
+    sections:
       - type: grid
-        columns: 2
-        square: false
         cards:
-          - type: conditional
-            conditions:
-              - condition: state
-                entity: sensor.electricity_pro_energy_today
-                state_not: unavailable
-              - condition: state
-                entity: sensor.electricity_pro_energy_today
-                state_not: unknown
-            card:
-              type: custom:mushroom-entity-card
-              entity: sensor.electricity_pro_energy_today
-              name: Energy today
-              icon: mdi:lightning-bolt
-              icon_color: blue
-              layout: vertical
-
-          - type: conditional
-            conditions:
-              - condition: state
-                entity: sensor.electricity_pro_total_cost_estimate_today
-                state_not: unavailable
-              - condition: state
-                entity: sensor.electricity_pro_total_cost_estimate_today
-                state_not: unknown
-            card:
-              type: custom:mushroom-entity-card
-              entity: sensor.electricity_pro_total_cost_estimate_today
-              name: Total cost estimate today
-              icon: mdi:cash-multiple
-              icon_color: green
-              layout: vertical
-
-          - type: conditional
-            conditions:
-              - condition: state
-                entity: sensor.electricity_pro_cost_today
-                state_not: unavailable
-              - condition: state
-                entity: sensor.electricity_pro_cost_today
-                state_not: unknown
-            card:
-              type: custom:mushroom-entity-card
-              entity: sensor.electricity_pro_cost_today
-              name: Supplier cost today
-              icon: mdi:cash
-              icon_color: green
-              layout: vertical
-
-          - type: conditional
-            conditions:
-              - condition: state
-                entity: sensor.electricity_pro_consumption_weighted_average_price_today
-                state_not: unavailable
-              - condition: state
-                entity: sensor.electricity_pro_consumption_weighted_average_price_today
-                state_not: unknown
-            card:
-              type: custom:mushroom-entity-card
-              entity: sensor.electricity_pro_consumption_weighted_average_price_today
-              name: Average effective price today
-              icon: mdi:chart-line
-              icon_color: green
-              layout: vertical
-
-      - type: conditional
-        conditions:
-          - condition: state
-            entity: sensor.electricity_pro_production_today
-            state_not: unknown
-        card:
-          type: vertical-stack
-          cards:
-            - type: markdown
-              content: >-
-                ### Production today
-
-
-                AC generation, excluding battery discharge.
-
-
-                **Partial energy totals:** observed increments only, not complete day/month totals.
-
-
-                [Flow details](https://github.com/guslund-jpg/electricity-pro/blob/main/docs/guides/production-export.md)
-            - type: conditional
-              conditions:
-                - condition: state
-                  entity: sensor.electricity_pro_production_today
-                  state_not: unknown
-              card:
-                type: tile
-                entity: sensor.electricity_pro_production_today
-                name: Today (partial)
-                icon: mdi:solar-power
-                color: amber
-                tap_action:
-                  action: more-info
-
-      - type: conditional
-        conditions:
-          - condition: or
-            conditions:
-              - condition: state
-                entity: sensor.electricity_pro_grid_export_today
-                state_not: unknown
-              - condition: state
-                entity: sensor.electricity_pro_export_compensation_today
-                state_not: unknown
-        card:
-          type: vertical-stack
-          cards:
-            - type: markdown
-              content: >-
-                ### Grid export today
-
-
-                Energy delivered to the grid; its source may include a battery.
-
-
-                **Partial energy totals:** observed increments only, not complete day/month totals.
-
-
-                [Flow details](https://github.com/guslund-jpg/electricity-pro/blob/main/docs/guides/production-export.md)
-            - type: conditional
-              conditions:
-                - condition: state
-                  entity: sensor.electricity_pro_grid_export_today
-                  state_not: unknown
-              card:
-                type: tile
-                entity: sensor.electricity_pro_grid_export_today
-                name: Today (partial)
-                icon: mdi:transmission-tower-export
-                color: blue
-                tap_action:
-                  action: more-info
-
-            - type: conditional
-              conditions:
-                - condition: state
-                  entity: sensor.electricity_pro_export_compensation_today
-                  state_not: unknown
-                - condition: state
-                  entity: sensor.electricity_pro_export_compensation_today
-                  state_not: unavailable
-              card:
-                type: custom:mushroom-entity-card
-                entity: sensor.electricity_pro_export_compensation_today
-                name: Export compensation (est.)
-                icon: mdi:transmission-tower-export
-                icon_color: teal
-                tap_action:
-                  action: more-info
-            - type: markdown
-              content: >-
-                {% set export = 'sensor.electricity_pro_export_compensation_today' %}
-                {% if is_number(states(export)) %}
-                {% set observed = state_attr(export, 'observed_export_kwh') %}
-                {% set priced = state_attr(export, 'priced_export_kwh') %}
-                **Partial coverage:**
-                {% if is_number(observed) and is_number(priced) %}
-                {{ '%.3f' | format(observed | float) }} kWh observed,
-                {{ '%.3f' | format(priced | float) }} kWh priced.
-                {% else %}Coverage data unavailable.{% endif %}
-                {% if state_attr(export, 'source_status') != 'partial' %}
-                The export source cannot be confirmed; showing the booked amount.
-                {% endif %}
-                {% if state_attr(export, 'fixed_export_price_enabled') is false %}
-                Fixed export pricing is off; showing the booked amount.
-                {% endif %}
-                {% if states(export) | float < 0 %}
-                Negative compensation is a cost for export.
-                {% endif %}
-                {% else %}
-                **Export compensation (est.): Data unavailable.**
-                No amount can be shown for this period.
-                {% endif %}
-                Separate from import costs.
-                [Export compensation details](https://github.com/guslund-jpg/electricity-pro/blob/main/docs/reference/sensors.md#export-compensation-estimates)
-
-      - type: conditional
-        conditions:
-          - condition: state
-            entity: sensor.electricity_pro_household_energy_today
-            state_not: unknown
-        card:
-          type: vertical-stack
-          cards:
-            - type: markdown
-              content: >-
-                ### Household demand today
-
-
-                Measured non-storage load, including EV charging but excluding battery charging. Not grid import
-                or a cost estimate.
-
-
-                **Partial energy totals:** observed increments only, not complete day/month totals.
-
-
-                [Flow details](https://github.com/guslund-jpg/electricity-pro/blob/main/docs/guides/production-export.md)
-            - type: conditional
-              conditions:
-                - condition: state
-                  entity: sensor.electricity_pro_household_energy_today
-                  state_not: unknown
-              card:
-                type: tile
-                entity: sensor.electricity_pro_household_energy_today
-                name: Today (partial)
-                icon: mdi:home-lightning-bolt
-                color: green
-                tap_action:
-                  action: more-info
-
-      - type: custom:mushroom-title-card
-        title: This month
-
+          - type: vertical-stack
+            cards:
+              - type: custom:mushroom-title-card
+                title: Today
+              - type: grid
+                columns: 2
+                square: false
+                cards:
+                  - type: conditional
+                    conditions:
+                      - condition: state
+                        entity: sensor.electricity_pro_total_cost_estimate_today
+                        state_not: unavailable
+                      - condition: state
+                        entity: sensor.electricity_pro_total_cost_estimate_today
+                        state_not: unknown
+                    card:
+                      type: custom:mushroom-entity-card
+                      entity: sensor.electricity_pro_total_cost_estimate_today
+                      name: Total cost (est.)
+                      icon: mdi:cash-multiple
+                      icon_color: green
+                      layout: vertical
+                      primary_info: state
+                      secondary_info: name
+                  - type: conditional
+                    conditions:
+                      - condition: state
+                        entity: sensor.electricity_pro_energy_today
+                        state_not: unavailable
+                      - condition: state
+                        entity: sensor.electricity_pro_energy_today
+                        state_not: unknown
+                    card:
+                      type: custom:mushroom-entity-card
+                      entity: sensor.electricity_pro_energy_today
+                      name: Energy today
+                      icon: mdi:lightning-bolt
+                      icon_color: blue
+                      layout: vertical
+                      primary_info: state
+                      secondary_info: name
+                  - type: conditional
+                    conditions:
+                      - condition: state
+                        entity: sensor.electricity_pro_cost_today
+                        state_not: unavailable
+                      - condition: state
+                        entity: sensor.electricity_pro_cost_today
+                        state_not: unknown
+                    card:
+                      type: custom:mushroom-entity-card
+                      entity: sensor.electricity_pro_cost_today
+                      name: Supplier cost today
+                      icon: mdi:cash
+                      icon_color: green
+                      layout: vertical
+                      primary_info: state
+                      secondary_info: name
+                  - type: conditional
+                    conditions:
+                      - condition: state
+                        entity: sensor.electricity_pro_consumption_weighted_average_price_today
+                        state_not: unavailable
+                      - condition: state
+                        entity: sensor.electricity_pro_consumption_weighted_average_price_today
+                        state_not: unknown
+                    card:
+                      type: custom:mushroom-entity-card
+                      entity: sensor.electricity_pro_consumption_weighted_average_price_today
+                      name: Average effective price today
+                      icon: mdi:chart-line
+                      icon_color: green
+                      layout: vertical
+                      primary_info: state
+                      secondary_info: name
+              - type: markdown
+                content: |-
+                  {% set total = 'sensor.electricity_pro_total_cost_estimate_today' %} {% set supplier = 'sensor.electricity_pro_cost_today' %} {% set priced = state_attr(total, 'priced_energy_kwh') %} {% if priced is not none %} **Partial estimate:** {{ priced | float(0) | round(2) }} kWh priced. {% elif state_attr(supplier, 'source') == 'local_estimate' %} **Partial supplier estimate:** {{ state_attr(supplier, 'priced_energy_kwh') | float(0) | round(2) }} kWh priced. {% endif %} Total includes fixed fees accrued since midnight.
+                  {% set missing = state_attr(total, 'missing_components') or [] %} {% if missing %}**Missing:** {{ missing | join(', ') | replace('_', ' ') }}.{% endif %} Demand/other unconfigured charges excluded. [Cost & coverage details](https://github.com/guslund-jpg/electricity-pro/blob/main/docs/guides/costs-and-pricing.md)
+            grid_options:
+              columns: full
+              rows: auto
       - type: grid
-        columns: 2
-        square: false
         cards:
-          - type: conditional
-            conditions:
-              - condition: state
-                entity: sensor.electricity_pro_energy_this_month
-                state_not: unavailable
-              - condition: state
-                entity: sensor.electricity_pro_energy_this_month
-                state_not: unknown
-            card:
-              type: custom:mushroom-entity-card
-              entity: sensor.electricity_pro_energy_this_month
-              name: Energy this month
-              icon: mdi:calendar-month
-              icon_color: blue
-              layout: vertical
+          - type: vertical-stack
+            cards:
+              - type: custom:mushroom-title-card
+                title: This month
+              - type: grid
+                columns: 2
+                square: false
+                cards:
+                  - type: conditional
+                    conditions:
+                      - condition: state
+                        entity: sensor.electricity_pro_total_cost_estimate_this_month
+                        state_not: unavailable
+                      - condition: state
+                        entity: sensor.electricity_pro_total_cost_estimate_this_month
+                        state_not: unknown
+                    card:
+                      type: custom:mushroom-entity-card
+                      entity: sensor.electricity_pro_total_cost_estimate_this_month
+                      name: Total cost (est.)
+                      icon: mdi:calendar-month-outline
+                      icon_color: green
+                      layout: vertical
+                      primary_info: state
+                      secondary_info: name
+                  - type: conditional
+                    conditions:
+                      - condition: state
+                        entity: sensor.electricity_pro_energy_this_month
+                        state_not: unavailable
+                      - condition: state
+                        entity: sensor.electricity_pro_energy_this_month
+                        state_not: unknown
+                    card:
+                      type: custom:mushroom-entity-card
+                      entity: sensor.electricity_pro_energy_this_month
+                      name: Energy this month
+                      icon: mdi:calendar-month
+                      icon_color: blue
+                      layout: vertical
+                      primary_info: state
+                      secondary_info: name
+                  - type: conditional
+                    conditions:
+                      - condition: state
+                        entity: sensor.electricity_pro_cost_this_month
+                        state_not: unavailable
+                      - condition: state
+                        entity: sensor.electricity_pro_cost_this_month
+                        state_not: unknown
+                    card:
+                      type: custom:mushroom-entity-card
+                      entity: sensor.electricity_pro_cost_this_month
+                      name: Supplier cost this month
+                      icon: mdi:calendar-month-outline
+                      icon_color: green
+                      layout: vertical
+                      primary_info: state
+                      secondary_info: name
+                  - type: conditional
+                    conditions:
+                      - condition: state
+                        entity: sensor.electricity_pro_total_cost_estimate_this_month
+                        state_not: unknown
+                      - condition: state
+                        entity: sensor.electricity_pro_total_cost_estimate_this_month
+                        state_not: unavailable
+                    card:
+                      type: custom:mushroom-template-card
+                      entity: sensor.electricity_pro_total_cost_estimate_this_month
+                      primary: |-
+                        {% set amount = state_attr(entity, 'variable_cost') %}
+                        {{ '%.2f' | format(amount | float) if is_number(amount) else 'Not available' }} {{ state_attr(entity, 'unit_of_measurement') or '' }}
+                      secondary: Variable cost
+                      icon: mdi:chart-bar
+                      icon_color: purple
+                      layout: vertical
+                      tap_action:
+                        action: more-info
+            grid_options:
+              columns: full
+              rows: auto
+      - type: grid
+        cards:
+          - type: vertical-stack
+            cards:
+              - type: custom:mushroom-title-card
+                title: Monthly cost
+              - type: markdown
+                content: "{% set total = 'sensor.electricity_pro_total_cost_estimate_this_month' %} {% set supplier = 'sensor.electricity_pro_cost_this_month'\
+                  \ %} {% set variable = state_attr(total, 'variable_cost') %} {% set fixed = state_attr(total, 'accrued_fixed_fees')\
+                  \ %} {% set breakdown = state_attr(total, 'variable_cost_breakdown') %} {% set display = breakdown.vat_display\
+                  \ if breakdown is mapping and breakdown.vat_display is mapping else breakdown.display if breakdown is mapping\
+                  \ else none %} {% set estimate = state_attr(total, 'monthly_cost_display') %} {% set fixed_breakdown = state_attr(total,\
+                  \ 'accrued_fixed_fee_breakdown') %} {% set currency = state_attr(total, 'unit_of_measurement') %} {% set missing\
+                  \ = state_attr(total, 'missing_components') or [] %} {% if has_value(total) and is_number(variable) and is_number(fixed)\
+                  \ and currency %}\n{% set variable_cost_labels = {\n  'market_energy': 'Spot cost',\n  'supplier_markup':\
+                  \ 'Supplier markup',\n  'supplier_price': 'Combined supplier price',\n  'bundled_price': 'Combined variable\
+                  \ price',\n  'energy_tax': 'Energy tax',\n  'variable_grid_fee': 'Variable grid fee',\n  'unallocated_cost':\
+                  \ 'Earlier unsplit cost',\n  'vat': 'VAT on specified items',\n  'rounding_adjustment': 'Rounding'\n} %} \n\
+                  | Item | Amount ({{ currency }}) |\n| --- | ---: |\n{% if display is mapping %}\n{% for key, label in variable_cost_labels.items()\
+                  \ %}\n{% set net_key = key ~ '_excluding_vat' %}\n{% if net_key in display.lines %}\n| {{ label }} (excl.\
+                  \ VAT) | {{ (display.lines[net_key]) }} |\n{% endif %}\n{% if key in display.lines %}\n| {{ label }}{{ ' (VAT\
+                  \ not itemized)' if key == 'market_energy' else '' }} | {{ (display.lines[key]) }} |\n{% endif %}\n{% endfor\
+                  \ %}\n{% endif %}\n| **Variable cost** | **{{ (estimate.lines.variable if estimate is mapping else display.total\
+                  \ if display is mapping else '%.2f' | format(variable | float)) }}** |\n{% if fixed_breakdown is mapping %}\n\
+                  | Fixed supplier fee so far | {% if is_number(fixed_breakdown.supplier) %}{{ (estimate.lines.supplier if estimate\
+                  \ is mapping else '%.2f' | format(fixed_breakdown.supplier | float)) }}{% else %}Not available{% endif %}\
+                  \ |\n| Fixed grid fee so far | {% if is_number(fixed_breakdown.grid) %}{{ (estimate.lines.grid if estimate\
+                  \ is mapping else '%.2f' | format(fixed_breakdown.grid | float)) }}{% else %}Not available{% endif %} |\n\
+                  {% set missing = missing | reject('in', ['fixed_supplier_fee', 'fixed_grid_fee']) | list %}\n{% elif 'fixed_supplier_fee'\
+                  \ in missing and 'fixed_grid_fee' in missing %}\n| Fixed fees so far | Not available |\n{% else %}\n| Known\
+                  \ fixed fees so far | {{ ('%.2f' | format(fixed | float)) }} |\n{% endif %}\n{% if estimate is mapping and\
+                  \ 'rounding_adjustment' in estimate.lines %}\n| Total estimate rounding | {{ (estimate.lines.rounding_adjustment)\
+                  \ }} |\n{% endif %}\n| **Total estimate** | **{{ (estimate.total if estimate is mapping else '%.2f' | format(states(total)\
+                  \ | float)) }}** |\n\n{% if display is not mapping %}\n*Breakdown not yet available.*\n{% endif %}\n{% if\
+                  \ display is mapping and 'market_energy' in display.lines and 'market_energy_excluding_vat' in display.lines\
+                  \ %}\nThe spot cost rows cover different consumption intervals. Amounts with VAT not itemized include VAT\
+                  \ and are not included in the VAT row.\n{% endif %}\n{% endif %}\n\n{% set priced = state_attr(total, 'priced_energy_kwh')\
+                  \ %} {% if has_value(total) and is_number(priced) %} **Partial estimate:** {{ priced | float(0) | round(2)\
+                  \ }} kWh priced {%- if display is mapping %}, of which {{ breakdown.priced_energy_kwh | float | round(2) }}\
+                  \ kWh with a breakdown{% endif %}. {% elif state_attr(supplier, 'source') == 'local_estimate' %} **Partial\
+                  \ supplier estimate:** {{ state_attr(supplier, 'priced_energy_kwh') | float(0) | round(2) }} kWh priced. {%\
+                  \ endif %}\n{% set coverage = state_attr('sensor.electricity_pro_energy_this_month', 'coverage') %} {% if\
+                  \ coverage == 'partial' %} {% set started = as_datetime(state_attr('sensor.electricity_pro_energy_this_month',\
+                  \ 'tracking_started_at'), none) %} **Partial monthly energy**{% if started is not none %} since {{ as_local(started).strftime('%d\
+                  \ %b, %H:%M') }}{% endif %}. {% elif coverage == 'unverified' %} **Unverified monthly energy — check total.**\
+                  \ {% endif %}\n{% if missing %}**Missing:** {{ missing | join(', ') | replace('_', ' ') }}.{% endif %} Demand/other\
+                  \ unconfigured charges excluded. [Cost & coverage details](https://github.com/guslund-jpg/electricity-pro/blob/main/docs/guides/costs-and-pricing.md)"
+            grid_options:
+              columns: full
+              rows: auto
+      - type: grid
+        cards:
+          - type: vertical-stack
+            cards:
+              - type: conditional
+                conditions:
+                  - condition: state
+                    entity: sensor.electricity_pro_monthly_variable_cost_history
+                    state_not: unavailable
+                  - condition: state
+                    entity: sensor.electricity_pro_monthly_variable_cost_history
+                    state_not: unknown
+                card:
+                  type: vertical-stack
+                  cards:
+                    - type: custom:apexcharts-card
+                      layout: classic
+                      graph_span: 365d
+                      span:
+                        end: month
+                      stacked: true
+                      header:
+                        show: true
+                        title: Variable cost by month
+                        show_states: false
+                        colorize_states: false
+                      all_series_config:
+                        type: column
+                        float_precision: 2
+                        show:
+                          legend_value: false
+                      apex_config:
+                        chart:
+                          events:
+                            mounted: |
+                              EVAL:function(chart) {
+                                const keys = [
+                                  "market_energy", "supplier_markup", "supplier_price",
+                                  "bundled_price", "energy_tax", "variable_grid_fee",
+                                ];
+                                const months = document.querySelector("home-assistant")?.hass?.states
+                                  ?.["sensor.electricity_pro_monthly_variable_cost_history"]?.attributes.months ?? [];
+                                chart.el.querySelectorAll(".apexcharts-legend-series").forEach(item => {
+                                  const key = keys[Number(item.getAttribute("rel")) - 1];
+                                  const hasAmount = months.some(row => row.components?.[key] != null);
+                                  item.style.display = hasAmount ? "flex" : "none";
+                                });
+                              }
+                            updated: |
+                              EVAL:function(chart) {
+                                const keys = [
+                                  "market_energy", "supplier_markup", "supplier_price",
+                                  "bundled_price", "energy_tax", "variable_grid_fee",
+                                ];
+                                const months = document.querySelector("home-assistant")?.hass?.states
+                                  ?.["sensor.electricity_pro_monthly_variable_cost_history"]?.attributes.months ?? [];
+                                chart.el.querySelectorAll(".apexcharts-legend-series").forEach(item => {
+                                  const key = keys[Number(item.getAttribute("rel")) - 1];
+                                  const hasAmount = months.some(row => row.components?.[key] != null);
+                                  item.style.display = hasAmount ? "flex" : "none";
+                                });
+                              }
+                        legend:
+                          showForNullSeries: false
+                        xaxis:
+                          tooltip:
+                            enabled: false
+                        tooltip:
+                          shared: true
+                          intersect: false
+                          hideEmptySeries: false
+                          custom: |
+                            EVAL:function({ series, dataPointIndex, w }) {
+                              const tooltip = document.createElement("div");
+                              const timestamps = w.globals.seriesX.find(points => points?.[dataPointIndex] != null);
+                              const timestamp = timestamps?.[dataPointIndex];
+                              if (timestamp == null) return tooltip;
+                              const title = document.createElement("div");
+                              title.className = "apexcharts-tooltip-title";
+                              const month = new Date(timestamp).toISOString().slice(0, 7);
+                              title.textContent = month;
+                              tooltip.append(title);
+                              const componentKeys = [
+                                "market_energy", "supplier_markup", "supplier_price",
+                                "bundled_price", "energy_tax", "variable_grid_fee",
+                              ];
+                              const history = document.querySelector("home-assistant")?.hass?.states
+                                ?.["sensor.electricity_pro_monthly_variable_cost_history"];
+                              const row = history?.attributes.months?.find(item => item.month === month);
+                              // A manually hidden series can have empty chart data.
+                              const values = series.map((amounts, index) =>
+                                w.config.series[index].data.length ? amounts[dataPointIndex] : null
+                              );
+                              // The chart may still show older data or have a series hidden.
+                              const matches = row?.display && values.length === componentKeys.length
+                                && values.every((value, index) => {
+                                  const raw = row.components[componentKeys[index]];
+                                  return raw == null ? value == null : Number(raw) === value;
+                                });
+                              const append = (label, value, seriesIndex, sign = "") => {
+                                const line = document.createElement("div");
+                                line.style.padding = "2px 8px";
+                                const amount = w.config.tooltip.y.formatter(value, { seriesIndex, dataPointIndex, w });
+                                line.textContent = label + ": " + sign + String(amount).replace(/<\/?strong>/g, "");
+                                tooltip.append(line);
+                              };
+                              values.forEach((value, index) => {
+                                if (value == null) return;
+                                const amount = matches ? Number(row.display.lines[componentKeys[index]]) : value;
+                                append(w.config.series[index].name, amount, index);
+                              });
+                              const adjustment = matches && row.display.lines.rounding_adjustment;
+                              if (adjustment) {
+                                append("Rounding", Number(adjustment), values.findIndex(value => value != null),
+                                  adjustment.startsWith("+") ? "+" : "");
+                              }
+                              return tooltip;
+                            }
+                      series:
+                        - entity: sensor.electricity_pro_monthly_variable_cost_history
+                          name: Spot energy
+                          color: '#42a5f5'
+                          data_generator: |
+                            const data = (entity.attributes.months ?? []).map(({ month, components }) => [
+                              Date.parse(month + "-15T12:00:00Z"),
+                              components.market_energy == null ? null : Number(components.market_energy),
+                            ]);
+                            return data;
+                        - entity: sensor.electricity_pro_monthly_variable_cost_history
+                          name: Supplier markup
+                          color: '#26a69a'
+                          data_generator: |
+                            const data = (entity.attributes.months ?? []).map(({ month, components }) => [
+                              Date.parse(month + "-15T12:00:00Z"),
+                              components.supplier_markup == null ? null : Number(components.supplier_markup),
+                            ]);
+                            return data;
+                        - entity: sensor.electricity_pro_monthly_variable_cost_history
+                          name: Combined supplier price
+                          color: '#7e57c2'
+                          data_generator: |
+                            const data = (entity.attributes.months ?? []).map(({ month, components }) => [
+                              Date.parse(month + "-15T12:00:00Z"),
+                              components.supplier_price == null ? null : Number(components.supplier_price),
+                            ]);
+                            return data;
+                        - entity: sensor.electricity_pro_monthly_variable_cost_history
+                          name: Combined variable price
+                          color: '#78909c'
+                          data_generator: |
+                            const data = (entity.attributes.months ?? []).map(({ month, components }) => [
+                              Date.parse(month + "-15T12:00:00Z"),
+                              components.bundled_price == null ? null : Number(components.bundled_price),
+                            ]);
+                            return data;
+                        - entity: sensor.electricity_pro_monthly_variable_cost_history
+                          name: Energy tax
+                          color: '#ef5350'
+                          data_generator: |
+                            const data = (entity.attributes.months ?? []).map(({ month, components }) => [
+                              Date.parse(month + "-15T12:00:00Z"),
+                              components.energy_tax == null ? null : Number(components.energy_tax),
+                            ]);
+                            return data;
+                        - entity: sensor.electricity_pro_monthly_variable_cost_history
+                          name: Variable grid fee
+                          color: '#ffb300'
+                          data_generator: |
+                            const data = (entity.attributes.months ?? []).map(({ month, components }) => [
+                              Date.parse(month + "-15T12:00:00Z"),
+                              components.variable_grid_fee == null ? null : Number(components.variable_grid_fee),
+                            ]);
+                            return data;
+                    - type: markdown
+                      content: |
+                        {% set history = 'sensor.electricity_pro_monthly_variable_cost_history' %}
+                        {% set months = state_attr(history, 'months') or [] %}
+                        {% set currency = state_attr(history, 'unit_of_measurement') %}
+                        | Month | Coverage | Priced kWh | Total ({{ currency }}) |
+                        | --- | --- | ---: | ---: |
+                        {% for row in months if row.coverage != 'missing' -%}
+                        | {{ row.month }} | {% if row.coverage == 'ongoing' %}To date{% elif row.coverage == 'complete'
+                        %}Full month{% else %}Partial coverage{% endif %}
+                        {{- ' | ' -}} {{ '%.2f' | format(row.priced_kwh | float) }}
+                        {{- ' | ' -}} {{ row.display.total if row.display is mapping else
+                        '%.2f' | format(row.total | float) }} |
+                        {% endfor %}
 
-          - type: conditional
-            conditions:
-              - condition: state
-                entity: sensor.electricity_pro_total_cost_estimate_this_month
-                state_not: unavailable
-              - condition: state
-                entity: sensor.electricity_pro_total_cost_estimate_this_month
-                state_not: unknown
-            card:
-              type: custom:mushroom-entity-card
-              entity: sensor.electricity_pro_total_cost_estimate_this_month
-              name: Total cost estimate this month
-              icon: mdi:calendar-month-outline
-              icon_color: green
-              layout: vertical
-
-      - type: conditional
-        conditions:
+                        Months without priced intervals appear as gaps.
+            grid_options:
+              columns: full
+              rows: auto
+        visibility:
+          - condition: state
+            entity: sensor.electricity_pro_monthly_variable_cost_history
+            state_not: unavailable
+          - condition: state
+            entity: sensor.electricity_pro_monthly_variable_cost_history
+            state_not: unknown
+      - type: grid
+        cards:
+          - type: vertical-stack
+            cards:
+              - type: conditional
+                conditions:
+                  - condition: state
+                    entity: sensor.electricity_pro_demand_charge_status
+                    state_not: unknown
+                  - condition: state
+                    entity: sensor.electricity_pro_demand_charge_status
+                    state_not: unavailable
+                  - condition: state
+                    entity: sensor.electricity_pro_demand_charge_status
+                    state_not: disabled
+                card:
+                  type: vertical-stack
+                  cards:
+                    - type: custom:mushroom-title-card
+                      title: Demand charge – provisional
+                    - type: conditional
+                      conditions:
+                        - condition: state
+                          entity: sensor.electricity_pro_demand_charge_estimate_this_month
+                          state_not: unknown
+                        - condition: state
+                          entity: sensor.electricity_pro_demand_charge_estimate_this_month
+                          state_not: unavailable
+                      card:
+                        type: custom:mushroom-entity-card
+                        entity: sensor.electricity_pro_demand_charge_estimate_this_month
+                        name: Demand charge this month (est.)
+                        icon: mdi:transmission-tower
+                        tap_action:
+                          action: more-info
+                        icon_color: amber
+                    - type: custom:mushroom-entity-card
+                      entity: sensor.electricity_pro_demand_charge_status
+                      name: Estimate status
+                      icon: mdi:transmission-tower
+                      tap_action:
+                        action: more-info
+                      icon_color: amber
+                    - type: markdown
+                      content: |-
+                        {% set s = 'sensor.electricity_pro_demand_charge_status' %}
+                        {% if states(s) in ['no_price', 'insufficient_days', 'partial', 'covered_so_far'] %}
+                        Coverage so far: {{ state_attr(s, 'known_hours') }} / {{ state_attr(s, 'expected_hours') }} completed hours. Peak days: {{ state_attr(s, 'observed_days') }} / 3.
+                        {% endif %}
+                        Not included in total cost.
+            grid_options:
+              columns: full
+              rows: auto
+        column_span: 2
+        visibility:
           - condition: state
             entity: sensor.electricity_pro_demand_charge_status
             state_not: unknown
@@ -755,491 +951,308 @@ views:
           - condition: state
             entity: sensor.electricity_pro_demand_charge_status
             state_not: disabled
-        card:
-          type: vertical-stack
-          cards:
-            - type: custom:mushroom-title-card
-              title: Demand charge – provisional
-            - type: conditional
-              conditions:
-                - condition: state
-                  entity: sensor.electricity_pro_demand_charge_estimate_this_month
-                  state_not: unknown
-                - condition: state
-                  entity: sensor.electricity_pro_demand_charge_estimate_this_month
-                  state_not: unavailable
-              card:
-                type: custom:mushroom-entity-card
-                entity: sensor.electricity_pro_demand_charge_estimate_this_month
-                name: Demand charge this month (est.)
-                icon: mdi:transmission-tower
-                tap_action:
-                  action: more-info
-                icon_color: amber
-            - type: custom:mushroom-entity-card
-              entity: sensor.electricity_pro_demand_charge_status
-              name: Estimate status
-              icon: mdi:transmission-tower
-              tap_action:
-                action: more-info
-              icon_color: amber
-            - type: markdown
-              content: |-
-                {% set s = 'sensor.electricity_pro_demand_charge_status' %}
-                {% if states(s) in ['no_price', 'insufficient_days', 'partial', 'covered_so_far'] %}
-                Coverage so far: {{ state_attr(s, 'known_hours') }} / {{ state_attr(s, 'expected_hours') }} completed hours. Peak days: {{ state_attr(s, 'observed_days') }} / 3.
-                {% endif %}
-                Not included in total cost.
-
-      - type: markdown
-        content: >-
-          {% set total = 'sensor.electricity_pro_total_cost_estimate_this_month' %}
-          {% set supplier = 'sensor.electricity_pro_cost_this_month' %}
-          {% set variable = state_attr(total, 'variable_cost') %}
-          {% set fixed = state_attr(total, 'accrued_fixed_fees') %}
-          {% set breakdown = state_attr(total, 'variable_cost_breakdown') %}
-          {% set display = breakdown.vat_display if breakdown is mapping and breakdown.vat_display is mapping
-          else breakdown.display if breakdown is mapping else none %}
-          {% set estimate = state_attr(total, 'monthly_cost_display') %}
-          {% set fixed_breakdown = state_attr(total, 'accrued_fixed_fee_breakdown') %}
-          {% set currency = state_attr(total, 'unit_of_measurement') %}
-          {% set missing = state_attr(total, 'missing_components') or [] %}
-          {% if has_value(total) and is_number(variable) and is_number(fixed) and currency %}
-          **Variable cost** {{ estimate.lines.variable if estimate is mapping else
-          display.total if display is mapping else '%.2f' | format(variable | float) }}
-          {{ currency }} ·
-          {% if fixed_breakdown is mapping %}
-          **Fixed supplier fee so far**
-          {% if is_number(fixed_breakdown.supplier) %}{{ estimate.lines.supplier if estimate is mapping else
-          '%.2f' | format(fixed_breakdown.supplier | float) }}
-          {{ currency }}{% else %}Not available{% endif %} ·
-          **Fixed grid fee so far**
-          {% if is_number(fixed_breakdown.grid) %}{{ estimate.lines.grid if estimate is mapping else
-          '%.2f' | format(fixed_breakdown.grid | float) }}
-          {{ currency }}{% else %}Not available{% endif %}.
-          {% set missing = missing | reject('in', ['fixed_supplier_fee', 'fixed_grid_fee']) | list %}
-          {% elif 'fixed_supplier_fee' in missing and 'fixed_grid_fee' in missing %}
-          **Fixed fees so far** Not available.
-          {% else %}
-          **Known fixed fees so far** {{ '%.2f' | format(fixed | float) }} {{ currency }}.
-          {% endif %}
-          {% if estimate is mapping and 'rounding_adjustment' in estimate.lines %}
-          {{ '\n\n' }}
-          **Total estimate rounding** {{ estimate.lines.rounding_adjustment }} {{ currency }} ·
-          **Total estimate** {{ estimate.total }} {{ currency }}.
-          {% endif %}
-          {% if display is mapping %}
-          {% set variable_cost_labels = {
-            'market_energy': 'Spot cost',
-            'supplier_markup': 'Supplier markup',
-            'supplier_price': 'Combined supplier price',
-            'bundled_price': 'Combined variable price',
-            'energy_tax': 'Energy tax',
-            'variable_grid_fee': 'Variable grid fee',
-            'unallocated_cost': 'Earlier unsplit cost',
-            'vat': 'VAT on specified items',
-            'rounding_adjustment': 'Rounding'
-          } %}
-          {{ '\n' }}
-          {% for key, label in variable_cost_labels.items() %}
-          {% set net_key = key ~ '_excluding_vat' %}
-          {%- if net_key in display.lines %}
-          {{ '\n' }}- {{ label }} (excl. VAT) {{ display.lines[net_key] }} {{ currency }}
-          {%- endif %}
-          {%- if key in display.lines %}
-          {{ '\n' }}- {{ label }}{{ ' (VAT not itemized)' if key == 'market_energy' else '' }}
-          {{ display.lines[key] }} {{ currency }}
-          {%- endif %}
-          {%- endfor %}
-          {{ '\n\n' }}
-          {% if 'market_energy' in display.lines and 'market_energy_excluding_vat' in display.lines %}
-          The spot cost rows cover different consumption intervals. Amounts with VAT not itemized
-          include VAT and are not included in the VAT row.
-          {{ '\n\n' }}
-          {% endif %}
-          {% else %}
-          *Breakdown not yet available.*
-          {% endif %}
-          {% endif %}
-
-          {% set priced = state_attr(total, 'priced_energy_kwh') %}
-          {% if has_value(total) and is_number(priced) %}
-          **Partial estimate:** {{ priced | float(0) | round(2) }} kWh priced
-          {%- if display is mapping %}, of which {{ breakdown.priced_energy_kwh | float | round(2) }}
-          kWh with a breakdown{% endif %}.
-          {% elif state_attr(supplier, 'source') == 'local_estimate' %}
-          **Partial supplier estimate:** {{ state_attr(supplier, 'priced_energy_kwh') | float(0) | round(2) }} kWh priced.
-          {% endif %}
-
-          {% set coverage = state_attr('sensor.electricity_pro_energy_this_month', 'coverage') %}
-          {% if coverage == 'partial' %}
-          {% set started = as_datetime(state_attr('sensor.electricity_pro_energy_this_month', 'tracking_started_at'), none) %}
-          **Partial monthly energy**{% if started is not none %} since {{ as_local(started).strftime('%d %b, %H:%M') }}{% endif %}.
-          {% elif coverage == 'unverified' %}
-          **Unverified monthly energy — check total.**
-          {% endif %}
-
-          {% if missing %}**Missing:** {{ missing | join(', ') | replace('_', ' ') }}.{% endif %}
-          Demand/other unconfigured charges excluded.
-          [Cost & coverage details](https://github.com/guslund-jpg/electricity-pro/blob/main/docs/guides/costs-and-pricing.md)
-
       - type: grid
-        columns: 2
-        square: false
         cards:
-          - type: conditional
-            conditions:
-              - condition: state
-                entity: sensor.electricity_pro_cost_this_month
-                state_not: unavailable
-              - condition: state
-                entity: sensor.electricity_pro_cost_this_month
-                state_not: unknown
-            card:
-              type: custom:mushroom-entity-card
-              entity: sensor.electricity_pro_cost_this_month
-              name: Supplier cost this month
-              icon: mdi:calendar-month-outline
-              icon_color: green
-              layout: vertical
+          - type: vertical-stack
+            cards:
+              - type: custom:mushroom-title-card
+                title: Energy flows today
+              - type: conditional
+                conditions:
+                  - condition: state
+                    entity: sensor.electricity_pro_production_today
+                    state_not: unknown
+                card:
+                  type: vertical-stack
+                  cards:
+                    - type: markdown
+                      content: |-
+                        ### Production today
 
-      - type: conditional
-        conditions:
-          - condition: state
-            entity: sensor.electricity_pro_production_this_month
-            state_not: unknown
-        card:
-          type: vertical-stack
-          cards:
-            - type: markdown
-              content: >-
-                ### Production this month
+                        AC generation, excluding battery discharge.
 
+                        **Partial energy totals:** observed increments only, not complete day/month totals.
 
-                AC generation, excluding battery discharge.
+                        [Flow details](https://github.com/guslund-jpg/electricity-pro/blob/main/docs/guides/production-export.md)
+                    - type: conditional
+                      conditions:
+                        - condition: state
+                          entity: sensor.electricity_pro_production_today
+                          state_not: unknown
+                      card:
+                        type: tile
+                        entity: sensor.electricity_pro_production_today
+                        name: Today (partial)
+                        icon: mdi:solar-power
+                        color: amber
+                        tap_action:
+                          action: more-info
+              - type: conditional
+                conditions:
+                  - condition: or
+                    conditions:
+                      - condition: state
+                        entity: sensor.electricity_pro_grid_export_today
+                        state_not: unknown
+                      - condition: state
+                        entity: sensor.electricity_pro_export_compensation_today
+                        state_not: unknown
+                card:
+                  type: vertical-stack
+                  cards:
+                    - type: markdown
+                      content: |-
+                        ### Grid export today
 
+                        Energy delivered to the grid; its source may include a battery.
 
-                **Partial energy totals:** observed increments only, not complete day/month totals.
+                        **Partial energy totals:** observed increments only, not complete day/month totals.
 
+                        [Flow details](https://github.com/guslund-jpg/electricity-pro/blob/main/docs/guides/production-export.md)
+                    - type: conditional
+                      conditions:
+                        - condition: state
+                          entity: sensor.electricity_pro_grid_export_today
+                          state_not: unknown
+                      card:
+                        type: tile
+                        entity: sensor.electricity_pro_grid_export_today
+                        name: Today (partial)
+                        icon: mdi:transmission-tower-export
+                        color: blue
+                        tap_action:
+                          action: more-info
+                    - type: conditional
+                      conditions:
+                        - condition: state
+                          entity: sensor.electricity_pro_export_compensation_today
+                          state_not: unknown
+                        - condition: state
+                          entity: sensor.electricity_pro_export_compensation_today
+                          state_not: unavailable
+                      card:
+                        type: custom:mushroom-entity-card
+                        entity: sensor.electricity_pro_export_compensation_today
+                        name: Export compensation (est.)
+                        icon: mdi:transmission-tower-export
+                        icon_color: teal
+                        tap_action:
+                          action: more-info
+                    - type: markdown
+                      content: '{% set export = ''sensor.electricity_pro_export_compensation_today'' %} {% if is_number(states(export))
+                        %} {% set observed = state_attr(export, ''observed_export_kwh'') %} {% set priced = state_attr(export,
+                        ''priced_export_kwh'') %} **Partial coverage:** {% if is_number(observed) and is_number(priced) %} {{
+                        ''%.3f'' | format(observed | float) }} kWh observed, {{ ''%.3f'' | format(priced | float) }} kWh priced.
+                        {% else %}Coverage data unavailable.{% endif %} {% if state_attr(export, ''source_status'') != ''partial''
+                        %} The export source cannot be confirmed; showing the booked amount. {% endif %} {% if state_attr(export,
+                        ''fixed_export_price_enabled'') is false %} Fixed export pricing is off; showing the booked amount.
+                        {% endif %} {% if states(export) | float < 0 %} Negative compensation is a cost for export. {% endif
+                        %} {% else %} **Export compensation (est.): Data unavailable.** No amount can be shown for this period.
+                        {% endif %} Separate from import costs. [Export compensation details](https://github.com/guslund-jpg/electricity-pro/blob/main/docs/reference/sensors.md#export-compensation-estimates)'
+              - type: conditional
+                conditions:
+                  - condition: state
+                    entity: sensor.electricity_pro_household_energy_today
+                    state_not: unknown
+                card:
+                  type: vertical-stack
+                  cards:
+                    - type: markdown
+                      content: |-
+                        ### Household demand today
 
-                [Flow details](https://github.com/guslund-jpg/electricity-pro/blob/main/docs/guides/production-export.md)
-            - type: conditional
-              conditions:
-                - condition: state
-                  entity: sensor.electricity_pro_production_this_month
-                  state_not: unknown
-              card:
-                type: tile
-                entity: sensor.electricity_pro_production_this_month
-                name: This month (partial)
-                icon: mdi:solar-power
-                color: amber
-                tap_action:
-                  action: more-info
+                        Measured non-storage load, including EV charging but excluding battery charging. Not grid import or a cost estimate.
 
-      - type: conditional
-        conditions:
+                        **Partial energy totals:** observed increments only, not complete day/month totals.
+
+                        [Flow details](https://github.com/guslund-jpg/electricity-pro/blob/main/docs/guides/production-export.md)
+                    - type: conditional
+                      conditions:
+                        - condition: state
+                          entity: sensor.electricity_pro_household_energy_today
+                          state_not: unknown
+                      card:
+                        type: tile
+                        entity: sensor.electricity_pro_household_energy_today
+                        name: Today (partial)
+                        icon: mdi:home-lightning-bolt
+                        color: green
+                        tap_action:
+                          action: more-info
+            grid_options:
+              columns: full
+              rows: auto
+        visibility:
           - condition: or
             conditions:
               - condition: state
+                entity: sensor.electricity_pro_production_today
+                state_not: unknown
+              - condition: state
+                entity: sensor.electricity_pro_grid_export_today
+                state_not: unknown
+              - condition: state
+                entity: sensor.electricity_pro_household_energy_today
+                state_not: unknown
+              - condition: and
+                conditions:
+                  - condition: state
+                    entity: sensor.electricity_pro_export_compensation_today
+                    state_not: unknown
+                  - condition: state
+                    entity: sensor.electricity_pro_export_compensation_today
+                    state_not: unavailable
+      - type: grid
+        cards:
+          - type: vertical-stack
+            cards:
+              - type: custom:mushroom-title-card
+                title: Energy flows this month
+              - type: conditional
+                conditions:
+                  - condition: state
+                    entity: sensor.electricity_pro_production_this_month
+                    state_not: unknown
+                card:
+                  type: vertical-stack
+                  cards:
+                    - type: markdown
+                      content: |-
+                        ### Production this month
+
+                        AC generation, excluding battery discharge.
+
+                        **Partial energy totals:** observed increments only, not complete day/month totals.
+
+                        [Flow details](https://github.com/guslund-jpg/electricity-pro/blob/main/docs/guides/production-export.md)
+                    - type: conditional
+                      conditions:
+                        - condition: state
+                          entity: sensor.electricity_pro_production_this_month
+                          state_not: unknown
+                      card:
+                        type: tile
+                        entity: sensor.electricity_pro_production_this_month
+                        name: This month (partial)
+                        icon: mdi:solar-power
+                        color: amber
+                        tap_action:
+                          action: more-info
+              - type: conditional
+                conditions:
+                  - condition: or
+                    conditions:
+                      - condition: state
+                        entity: sensor.electricity_pro_grid_export_this_month
+                        state_not: unknown
+                      - condition: state
+                        entity: sensor.electricity_pro_export_compensation_this_month
+                        state_not: unknown
+                card:
+                  type: vertical-stack
+                  cards:
+                    - type: markdown
+                      content: |-
+                        ### Grid export this month
+
+                        Energy delivered to the grid; its source may include a battery.
+
+                        **Partial energy totals:** observed increments only, not complete day/month totals.
+
+                        [Flow details](https://github.com/guslund-jpg/electricity-pro/blob/main/docs/guides/production-export.md)
+                    - type: conditional
+                      conditions:
+                        - condition: state
+                          entity: sensor.electricity_pro_grid_export_this_month
+                          state_not: unknown
+                      card:
+                        type: tile
+                        entity: sensor.electricity_pro_grid_export_this_month
+                        name: This month (partial)
+                        icon: mdi:transmission-tower-export
+                        color: blue
+                        tap_action:
+                          action: more-info
+                    - type: conditional
+                      conditions:
+                        - condition: state
+                          entity: sensor.electricity_pro_export_compensation_this_month
+                          state_not: unknown
+                        - condition: state
+                          entity: sensor.electricity_pro_export_compensation_this_month
+                          state_not: unavailable
+                      card:
+                        type: custom:mushroom-entity-card
+                        entity: sensor.electricity_pro_export_compensation_this_month
+                        name: Export compensation (est.)
+                        icon: mdi:transmission-tower-export
+                        icon_color: teal
+                        tap_action:
+                          action: more-info
+                    - type: markdown
+                      content: '{% set export = ''sensor.electricity_pro_export_compensation_this_month'' %} {% if is_number(states(export))
+                        %} {% set observed = state_attr(export, ''observed_export_kwh'') %} {% set priced = state_attr(export,
+                        ''priced_export_kwh'') %} **Partial coverage:** {% if is_number(observed) and is_number(priced) %} {{
+                        ''%.3f'' | format(observed | float) }} kWh observed, {{ ''%.3f'' | format(priced | float) }} kWh priced.
+                        {% else %}Coverage data unavailable.{% endif %} {% if state_attr(export, ''source_status'') != ''partial''
+                        %} The export source cannot be confirmed; showing the booked amount. {% endif %} {% if state_attr(export,
+                        ''fixed_export_price_enabled'') is false %} Fixed export pricing is off; showing the booked amount.
+                        {% endif %} {% if states(export) | float < 0 %} Negative compensation is a cost for export. {% endif
+                        %} {% else %} **Export compensation (est.): Data unavailable.** No amount can be shown for this period.
+                        {% endif %} Separate from import costs. [Export compensation details](https://github.com/guslund-jpg/electricity-pro/blob/main/docs/reference/sensors.md#export-compensation-estimates)'
+              - type: conditional
+                conditions:
+                  - condition: state
+                    entity: sensor.electricity_pro_household_energy_this_month
+                    state_not: unknown
+                card:
+                  type: vertical-stack
+                  cards:
+                    - type: markdown
+                      content: |-
+                        ### Household demand this month
+
+                        Measured non-storage load, including EV charging but excluding battery charging. Not grid import or a cost estimate.
+
+                        **Partial energy totals:** observed increments only, not complete day/month totals.
+
+                        [Flow details](https://github.com/guslund-jpg/electricity-pro/blob/main/docs/guides/production-export.md)
+                    - type: conditional
+                      conditions:
+                        - condition: state
+                          entity: sensor.electricity_pro_household_energy_this_month
+                          state_not: unknown
+                      card:
+                        type: tile
+                        entity: sensor.electricity_pro_household_energy_this_month
+                        name: This month (partial)
+                        icon: mdi:home-lightning-bolt
+                        color: green
+                        tap_action:
+                          action: more-info
+            grid_options:
+              columns: full
+              rows: auto
+        visibility:
+          - condition: or
+            conditions:
+              - condition: state
+                entity: sensor.electricity_pro_production_this_month
+                state_not: unknown
+              - condition: state
                 entity: sensor.electricity_pro_grid_export_this_month
                 state_not: unknown
               - condition: state
-                entity: sensor.electricity_pro_export_compensation_this_month
-                state_not: unknown
-        card:
-          type: vertical-stack
-          cards:
-            - type: markdown
-              content: >-
-                ### Grid export this month
-
-
-                Energy delivered to the grid; its source may include a battery.
-
-
-                **Partial energy totals:** observed increments only, not complete day/month totals.
-
-
-                [Flow details](https://github.com/guslund-jpg/electricity-pro/blob/main/docs/guides/production-export.md)
-            - type: conditional
-              conditions:
-                - condition: state
-                  entity: sensor.electricity_pro_grid_export_this_month
-                  state_not: unknown
-              card:
-                type: tile
-                entity: sensor.electricity_pro_grid_export_this_month
-                name: This month (partial)
-                icon: mdi:transmission-tower-export
-                color: blue
-                tap_action:
-                  action: more-info
-
-            - type: conditional
-              conditions:
-                - condition: state
-                  entity: sensor.electricity_pro_export_compensation_this_month
-                  state_not: unknown
-                - condition: state
-                  entity: sensor.electricity_pro_export_compensation_this_month
-                  state_not: unavailable
-              card:
-                type: custom:mushroom-entity-card
-                entity: sensor.electricity_pro_export_compensation_this_month
-                name: Export compensation (est.)
-                icon: mdi:transmission-tower-export
-                icon_color: teal
-                tap_action:
-                  action: more-info
-            - type: markdown
-              content: >-
-                {% set export = 'sensor.electricity_pro_export_compensation_this_month' %}
-                {% if is_number(states(export)) %}
-                {% set observed = state_attr(export, 'observed_export_kwh') %}
-                {% set priced = state_attr(export, 'priced_export_kwh') %}
-                **Partial coverage:**
-                {% if is_number(observed) and is_number(priced) %}
-                {{ '%.3f' | format(observed | float) }} kWh observed,
-                {{ '%.3f' | format(priced | float) }} kWh priced.
-                {% else %}Coverage data unavailable.{% endif %}
-                {% if state_attr(export, 'source_status') != 'partial' %}
-                The export source cannot be confirmed; showing the booked amount.
-                {% endif %}
-                {% if state_attr(export, 'fixed_export_price_enabled') is false %}
-                Fixed export pricing is off; showing the booked amount.
-                {% endif %}
-                {% if states(export) | float < 0 %}
-                Negative compensation is a cost for export.
-                {% endif %}
-                {% else %}
-                **Export compensation (est.): Data unavailable.**
-                No amount can be shown for this period.
-                {% endif %}
-                Separate from import costs.
-                [Export compensation details](https://github.com/guslund-jpg/electricity-pro/blob/main/docs/reference/sensors.md#export-compensation-estimates)
-
-      - type: conditional
-        conditions:
-          - condition: state
-            entity: sensor.electricity_pro_household_energy_this_month
-            state_not: unknown
-        card:
-          type: vertical-stack
-          cards:
-            - type: markdown
-              content: >-
-                ### Household demand this month
-
-
-                Measured non-storage load, including EV charging but excluding battery charging. Not grid import
-                or a cost estimate.
-
-
-                **Partial energy totals:** observed increments only, not complete day/month totals.
-
-
-                [Flow details](https://github.com/guslund-jpg/electricity-pro/blob/main/docs/guides/production-export.md)
-            - type: conditional
-              conditions:
-                - condition: state
-                  entity: sensor.electricity_pro_household_energy_this_month
-                  state_not: unknown
-              card:
-                type: tile
                 entity: sensor.electricity_pro_household_energy_this_month
-                name: This month (partial)
-                icon: mdi:home-lightning-bolt
-                color: green
-                tap_action:
-                  action: more-info
-
-      - type: conditional
-        conditions:
-          - condition: state
-            entity: sensor.electricity_pro_monthly_variable_cost_history
-            state_not: unavailable
-          - condition: state
-            entity: sensor.electricity_pro_monthly_variable_cost_history
-            state_not: unknown
-        card:
-          type: vertical-stack
-          cards:
-            - type: custom:apexcharts-card
-              layout: classic
-              graph_span: 365d
-              span:
-                end: month
-              stacked: true
-              header:
-                show: true
-                title: Variable cost by month
-                show_states: false
-                colorize_states: false
-              all_series_config:
-                type: column
-                float_precision: 2
-                show:
-                  legend_value: false
-              apex_config:
-                chart:
-                  events:
-                    # Keep legend filtering separate from aligned monthly data.
-                    mounted: |
-                      EVAL:function(chart) {
-                        const keys = [
-                          "market_energy", "supplier_markup", "supplier_price",
-                          "bundled_price", "energy_tax", "variable_grid_fee",
-                        ];
-                        const months = document.querySelector("home-assistant")?.hass?.states
-                          ?.["sensor.electricity_pro_monthly_variable_cost_history"]?.attributes.months ?? [];
-                        chart.el.querySelectorAll(".apexcharts-legend-series").forEach(item => {
-                          const key = keys[Number(item.getAttribute("rel")) - 1];
-                          const hasAmount = months.some(row => row.components?.[key] != null);
-                          item.style.display = hasAmount ? "flex" : "none";
-                        });
-                      }
-                    updated: |
-                      EVAL:function(chart) {
-                        const keys = [
-                          "market_energy", "supplier_markup", "supplier_price",
-                          "bundled_price", "energy_tax", "variable_grid_fee",
-                        ];
-                        const months = document.querySelector("home-assistant")?.hass?.states
-                          ?.["sensor.electricity_pro_monthly_variable_cost_history"]?.attributes.months ?? [];
-                        chart.el.querySelectorAll(".apexcharts-legend-series").forEach(item => {
-                          const key = keys[Number(item.getAttribute("rel")) - 1];
-                          const hasAmount = months.some(row => row.components?.[key] != null);
-                          item.style.display = hasAmount ? "flex" : "none";
-                        });
-                      }
-                legend:
-                  showForNullSeries: false
-                xaxis:
-                  tooltip:
-                    enabled: false
-                tooltip:
-                  shared: true
-                  intersect: false
-                  hideEmptySeries: false
-                  custom: |
-                    EVAL:function({ series, dataPointIndex, w }) {
-                      const tooltip = document.createElement("div");
-                      const timestamps = w.globals.seriesX.find(points => points?.[dataPointIndex] != null);
-                      const timestamp = timestamps?.[dataPointIndex];
-                      if (timestamp == null) return tooltip;
-                      const title = document.createElement("div");
-                      title.className = "apexcharts-tooltip-title";
-                      const month = new Date(timestamp).toISOString().slice(0, 7);
-                      title.textContent = month;
-                      tooltip.append(title);
-                      const componentKeys = [
-                        "market_energy", "supplier_markup", "supplier_price",
-                        "bundled_price", "energy_tax", "variable_grid_fee",
-                      ];
-                      const history = document.querySelector("home-assistant")?.hass?.states
-                        ?.["sensor.electricity_pro_monthly_variable_cost_history"];
-                      const row = history?.attributes.months?.find(item => item.month === month);
-                      // A manually hidden series can have empty chart data.
-                      const values = series.map((amounts, index) =>
-                        w.config.series[index].data.length ? amounts[dataPointIndex] : null
-                      );
-                      // The chart may still show older data or have a series hidden.
-                      const matches = row?.display && values.length === componentKeys.length
-                        && values.every((value, index) => {
-                          const raw = row.components[componentKeys[index]];
-                          return raw == null ? value == null : Number(raw) === value;
-                        });
-                      const append = (label, value, seriesIndex, sign = "") => {
-                        const line = document.createElement("div");
-                        line.style.padding = "2px 8px";
-                        const amount = w.config.tooltip.y.formatter(value, { seriesIndex, dataPointIndex, w });
-                        line.textContent = label + ": " + sign + String(amount).replace(/<\/?strong>/g, "");
-                        tooltip.append(line);
-                      };
-                      values.forEach((value, index) => {
-                        if (value == null) return;
-                        const amount = matches ? Number(row.display.lines[componentKeys[index]]) : value;
-                        append(w.config.series[index].name, amount, index);
-                      });
-                      const adjustment = matches && row.display.lines.rounding_adjustment;
-                      if (adjustment) {
-                        append("Rounding", Number(adjustment), values.findIndex(value => value != null),
-                          adjustment.startsWith("+") ? "+" : "");
-                      }
-                      return tooltip;
-                    }
-              series:
-                - entity: sensor.electricity_pro_monthly_variable_cost_history
-                  name: Spot energy
-                  color: "#42a5f5"
-                  data_generator: |
-                    const data = (entity.attributes.months ?? []).map(({ month, components }) => [
-                      Date.parse(month + "-15T12:00:00Z"),
-                      components.market_energy == null ? null : Number(components.market_energy),
-                    ]);
-                    return data;
-                - entity: sensor.electricity_pro_monthly_variable_cost_history
-                  name: Supplier markup
-                  color: "#26a69a"
-                  data_generator: |
-                    const data = (entity.attributes.months ?? []).map(({ month, components }) => [
-                      Date.parse(month + "-15T12:00:00Z"),
-                      components.supplier_markup == null ? null : Number(components.supplier_markup),
-                    ]);
-                    return data;
-                - entity: sensor.electricity_pro_monthly_variable_cost_history
-                  name: Combined supplier price
-                  color: "#7e57c2"
-                  data_generator: |
-                    const data = (entity.attributes.months ?? []).map(({ month, components }) => [
-                      Date.parse(month + "-15T12:00:00Z"),
-                      components.supplier_price == null ? null : Number(components.supplier_price),
-                    ]);
-                    return data;
-                - entity: sensor.electricity_pro_monthly_variable_cost_history
-                  name: Combined variable price
-                  color: "#78909c"
-                  data_generator: |
-                    const data = (entity.attributes.months ?? []).map(({ month, components }) => [
-                      Date.parse(month + "-15T12:00:00Z"),
-                      components.bundled_price == null ? null : Number(components.bundled_price),
-                    ]);
-                    return data;
-                - entity: sensor.electricity_pro_monthly_variable_cost_history
-                  name: Energy tax
-                  color: "#ef5350"
-                  data_generator: |
-                    const data = (entity.attributes.months ?? []).map(({ month, components }) => [
-                      Date.parse(month + "-15T12:00:00Z"),
-                      components.energy_tax == null ? null : Number(components.energy_tax),
-                    ]);
-                    return data;
-                - entity: sensor.electricity_pro_monthly_variable_cost_history
-                  name: Variable grid fee
-                  color: "#ffb300"
-                  data_generator: |
-                    const data = (entity.attributes.months ?? []).map(({ month, components }) => [
-                      Date.parse(month + "-15T12:00:00Z"),
-                      components.variable_grid_fee == null ? null : Number(components.variable_grid_fee),
-                    ]);
-                    return data;
-            - type: markdown
-              content: |
-                {% set history = 'sensor.electricity_pro_monthly_variable_cost_history' %}
-                {% set months = state_attr(history, 'months') or [] %}
-                {% set currency = state_attr(history, 'unit_of_measurement') %}
-                | Month | Coverage | Priced kWh | Total ({{ currency }}) |
-                | --- | --- | ---: | ---: |
-                {% for row in months if row.coverage != 'missing' -%}
-                | {{ row.month }} | {% if row.coverage == 'ongoing' %}To date{% elif row.coverage == 'complete'
-                %}Full month{% else %}Partial coverage{% endif %}
-                {{- ' | ' -}} {{ '%.2f' | format(row.priced_kwh | float) }}
-                {{- ' | ' -}} {{ row.display.total if row.display is mapping else
-                '%.2f' | format(row.total | float) }} |
-                {% endfor %}
-
-                Months without priced intervals appear as gaps.
+                state_not: unknown
+              - condition: and
+                conditions:
+                  - condition: state
+                    entity: sensor.electricity_pro_export_compensation_this_month
+                    state_not: unknown
+                  - condition: state
+                    entity: sensor.electricity_pro_export_compensation_this_month
+                    state_not: unavailable
 
   - title: "Electrical Details"
     path: details
