@@ -14,7 +14,9 @@ from homeassistant.const import (
     EVENT_HOMEASSISTANT_FINAL_WRITE,
     EVENT_HOMEASSISTANT_STOP,
 )
+from homeassistant.core import callback
 from homeassistant.helpers import frame, storage
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import (
     async_fire_time_changed_exact,
@@ -497,36 +499,122 @@ async def test_full_archive_has_a_bounded_real_write_size(hass, freezer, writes)
         await collection.async_stop()
 
 
-async def test_three_day_estimate_survives_real_store_restore_without_preview_writes(
-    hass, freezer, writes
-):
+async def three_day_collection(hass, freezer):
     first = START - timedelta(days=2)
     freezer.move_to(first - timedelta(seconds=2))
     collection = await start(hass)
     counter = 100
+    for day, peak in enumerate((8, 7, 6)):
+        boundary = first + timedelta(days=day)
+        for when in (boundary - timedelta(seconds=1), boundary):
+            await at(hass, freezer, (when - START).total_seconds(), counter)
+        counter += peak
+        for when in (
+            boundary + timedelta(hours=1, seconds=-1),
+            boundary + timedelta(hours=1),
+        ):
+            await at(hass, freezer, (when - START).total_seconds(), counter)
+    snapshot = collection.committed
+    values = {
+        DEMAND_ENABLED: True,
+        DEMAND_SCOPE: DemandScope(snapshot.binding.source, snapshot.epoch).as_dict(),
+        DEMAND_PERIODS: [
+            DemandTariffPeriod(
+                START.date().replace(day=1), Decimal(49), True, Decimal(25)
+            ).as_dict()
+        ],
+    }
+    return collection, values, counter
+
+
+@pytest.mark.parametrize("conflict_stage", ["bind", "observe"])
+async def test_live_conflict_preserves_saved_hours_and_invalidates_demand(
+    hass, freezer, writes, caplog, conflict_stage
+):
+    collection, values, counter = await three_day_collection(hass, freezer)
+    publication = DemandEstimatePublication(hass, "hourly-test", collection, values)
+    published = []
+
+    @callback
+    def received():
+        published.append(publication.result)
+
+    cancel = async_dispatcher_connect(hass, publication.signal, received)
+    path = Path(hass.config.path(".storage", KEY))
     try:
-        for day, peak in enumerate((8, 7, 6)):
-            boundary = first + timedelta(days=day)
-            for when in (boundary - timedelta(seconds=1), boundary):
-                await at(hass, freezer, (when - START).total_seconds(), counter)
-            counter += peak
-            for when in (
-                boundary + timedelta(hours=1, seconds=-1),
-                boundary + timedelta(hours=1),
-            ):
-                await at(hass, freezer, (when - START).total_seconds(), counter)
-        snapshot = collection.committed
-        values = {
-            DEMAND_ENABLED: True,
-            DEMAND_SCOPE: DemandScope(
-                snapshot.binding.source, snapshot.epoch
-            ).as_dict(),
-            DEMAND_PERIODS: [
-                DemandTariffPeriod(
-                    START.date().replace(day=1), Decimal(49), True, Decimal(25)
-                ).as_dict()
-            ],
-        }
+        publication.start()
+        assert publication.result.displayed_amount == "343.00"
+        assert len(publication.result.peaks) == 3
+        source = collection.source
+        assert source.status == "fresh"
+        saved = await disk(hass)
+        saved_bytes = await hass.async_add_executor_job(path.read_bytes)
+        count = len(writes)
+        assert len(saved["blocks"]) == 3
+        assert saved["schema"] == saved["calculator"]["version"] == 1
+        assert collection.saved_revision == saved["revision"]
+
+        # A normal report leaves unsaved work and a real five-minute timer.
+        await at(hass, freezer, 3601, counter + 1)
+        assert collection.dirty and collection._pending is not None
+        assert not collection._lock.locked()
+        assert len(writes) == count
+        assert not published
+
+        # Fail only the history boundary; delivery still uses a real HA report.
+        with patch.object(
+            collection.history,
+            conflict_stage,
+            side_effect=ValueError("history conflict"),
+        ):
+            await at(hass, freezer, 3602, counter + 2)
+
+        assert "Conflicting hourly import history; collection paused" in caplog.text
+        assert collection.paused and collection._pending is None
+        assert source.status == "stopped" and source.last_report_at is None
+        assert collection.committed is None
+        assert collection.dirty
+        paused_history = deepcopy(collection.history.as_dict())
+        assert publication.result == demand_preview(collection, values)
+        assert publication.result.status == "storage_paused"
+        assert publication.result.gross_amount is None
+        assert publication.result.displayed_amount is None
+        assert publication.result.peaks == ()
+        assert publication.attributes["source_entity"] is None
+        assert published == [publication.result]
+
+        # Neither more reports, the watchdog horizon nor the old save deadline
+        # may resume collection or save the newer working revision.
+        for seconds, value in ((3603, 999), (3604, 0), (3902, None)):
+            await at(hass, freezer, seconds, value)
+        await collection.async_flush()
+        # Also exercise Store's read-only protection against a late direct save.
+        await collection._store.async_save(collection.history.as_dict())
+        hass.bus.async_fire(EVENT_HOMEASSISTANT_STOP)
+        await hass.async_block_till_done()
+        hass.bus.async_fire(EVENT_HOMEASSISTANT_FINAL_WRITE)
+        await hass.async_block_till_done()
+        await collection.async_stop()
+
+        assert source.status == "stopped" and source.last_report_at is None
+        assert collection.history.as_dict() == paused_history
+        assert collection.saved_revision == saved["revision"]
+        assert len(writes) == count
+        assert await disk(hass) == saved
+        assert await hass.async_add_executor_job(path.read_bytes) == saved_bytes
+        assert publication.result.status == "storage_paused"
+        assert published == [publication.result]
+    finally:
+        cancel()
+        publication.stop()
+        await collection.async_stop()
+
+
+async def test_three_day_estimate_survives_real_store_restore_without_preview_writes(
+    hass, freezer, writes
+):
+    collection, values, _ = await three_day_collection(hass, freezer)
+    try:
         result = demand_preview(collection, values)
         assert result.displayed_amount == "343.00"
         assert len(result.peaks) == 3
