@@ -22,7 +22,8 @@ You need a [configured Nord Pool forecast](configuration.md) and its VAT rate.
 | Deadline | When the load must be finished |
 | Earliest start | Optional. The plan does not start before this |
 
-A time without an offset uses Home Assistant's time zone.
+A time without an offset uses Home Assistant's time zone. Starts are planned on
+quarter-hours. An earliest start is rounded up and a deadline is rounded down.
 
 ## Read the answer
 
