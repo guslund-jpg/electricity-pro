@@ -43,7 +43,11 @@ maintained dashboard in English and Swedish, requiring **Mushroom and ApexCharts
 Card**. Optional measured energy flows and fixed-price export estimates are
 available experimentally; real hardware and settlement evidence remains open.
 
-[v1.9.0](docs/releases/1.9.0.md) adds opt-in hourly import, a separate demand-charge
+[v1.10.0](docs/releases/1.10.0.md) adds planning of one flexible load before a
+deadline, an optional reminder example and a clearer Enhanced Clean layout.
+[Package verification](docs/validation/v1.10.0.md)
+
+[v1.9.0](docs/releases/1.9.0.md) added opt-in hourly import, a separate demand-charge
 estimate, simpler Grid navigation/source confirmations and Enhanced chart support
 for ApexCharts v2/v3. Demand estimates remain outside cost totals; use only a
 matching tariff model. [Package and live verification](docs/validation/v1.9.0.md)
@@ -126,8 +130,8 @@ remains low-priority backlog.
 - **Advice for flexible loads.** Move beyond generic cheapest windows toward EV
   charging deadlines and energy targets, and heat-pump comfort/run-time constraints.
   Start with explainable recommendations; device control requires a separate design.
-  A first general step, planning one continuous period before a deadline, is on
-  `main` as an advice-only action.
+  A first general step, planning one continuous period before a deadline, is
+  available from v1.10.0 as an advice-only action.
   [Guide](docs/guides/flexible-loads.md)
   [EV planning #242](https://github.com/guslund-jpg/electricity-pro/issues/242),
   [heat-pump planning #243](https://github.com/guslund-jpg/electricity-pro/issues/243)

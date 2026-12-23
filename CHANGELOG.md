@@ -7,6 +7,11 @@ installations use the [Enhanced Clean guide](examples/dashboards/README.md).
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-23
+
+Plan a flexible load before a deadline, and a clearer Enhanced Clean dashboard.
+See the [release and upgrade notes](docs/releases/1.10.0.md).
+
 ### Added
 
 - Action `electricity_pro.plan_flexible_load`: enter how long something must run
