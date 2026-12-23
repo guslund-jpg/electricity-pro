@@ -48,6 +48,9 @@ total estimates. Readings and visible cards depend on your installation.*
   supplier fees, grid fees and taxes, with monthly components and coverage.
 - **Plan electricity use.** Check Good Time advice and the cheapest upcoming
   1h, 2h and 3h windows when a native Nord Pool forecast is available.
+- **Be ready on time.** Say "this needs 4 hours and must be finished by 07:00", and
+  get the cheapest start and the latest safe start. An optional example reminds
+  you when it is time. [Plan a flexible load](docs/guides/flexible-loads.md)
 - **Make it your own.** Use ordinary Home Assistant entities in dashboards,
   notifications and your own automations. Keep the native Energy Dashboard for
   its overview and add Electricity Pro's live cost and timing context.

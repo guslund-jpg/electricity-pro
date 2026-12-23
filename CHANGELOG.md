@@ -31,7 +31,8 @@ See the [release and upgrade notes](docs/releases/1.10.0.md).
 - Give all four Enhanced Clean views a clearer two-column layout in both
   languages. Prices places the last 24 hours beside upcoming spot prices in
   taller charts, phase currents use gauges with the voltages below, and Overview
-  adds today's cost, a spot-price chart and a 24-hour power chart. Copy the new
+  adds today's cost, a spot-price chart and a 24-hour power chart. Energy and costs
+  has daily and monthly value cards and a monthly cost table. Copy the new
   YAML to use it, and retain your entity IDs and gauge scales.
 
 ## [1.9.0] - 2026-12-20
