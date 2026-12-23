@@ -36,6 +36,10 @@ data:
 Add `earliest_start` if it must not start too early. Run **EP Load cancel** to
 cancel. There is one reminder at a time, and a new plan replaces the old one.
 
+Starts are planned on quarter-hours: :00, :15, :30 or :45. An earliest start is
+rounded up and a deadline is rounded down, so use quarter-hours for both. For
+example, 15 minutes between 22:17 and 22:32 does not fit.
+
 To plan the same load every evening, call it from an automation:
 
 ```yaml
@@ -61,6 +65,7 @@ actions:
 | The time no longer fits | You are told. An earlier reminder is kept |
 | The request is invalid, or Electricity Pro cannot answer it | It stops with an error and sets no reminder. An earlier one is kept |
 | Prices change after planning | The planned start is kept |
+| Home Assistant restarts while waiting or planned | The request is kept, but Home Assistant clears the message from its notifications |
 | Home Assistant was off at the start | You get a late reminder after the restart, or a notice if the deadline has passed |
 
 Reminders depend on Home Assistant running. Do not use this for anything that must
@@ -86,5 +91,18 @@ A late reminder is harmless, but a late device start may not be.
 
 To uninstall, cancel any reminder, remove the package file and restart.
 
+## What has been tested
+
 Automated tests run this package with Home Assistant's own scripts and a simulated
-clock. It has not been verified on a live installation.
+clock. It was also tried on one live installation with Home Assistant 2026.12.2 and
+real Nord Pool prices on 22–23 December 2026:
+
+- a request got the same start as the action itself;
+- a request that did not fit, and an invalid one, kept the earlier plan;
+- cancelling removed the reminder;
+- the start reminder arrived at the planned time;
+- a request survived a night with Home Assistant switched off; and
+- a waiting request got its plan after the next day's prices were published.
+
+A start missed while Home Assistant was off, and phone notifications, have not been
+tried live.
