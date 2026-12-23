@@ -9,6 +9,7 @@ import probatio as vol
 import pytest
 import yaml
 from homeassistant.exceptions import ServiceValidationError
+from homeassistant.helpers.template import Template
 from homeassistant.helpers.translation import async_get_translations
 from homeassistant.setup import async_setup_component
 from pytest_homeassistant_custom_component.common import (
@@ -93,6 +94,14 @@ async def test_returns_a_plan_in_local_time(hass, forecast_entry):
         ],
         "vat_treatment": "included",
         "price_completeness": "partial",
+        "periods": [
+            {
+                "start": "2026-12-22T13:00:00+01:00",
+                "end": "2026-12-22T15:00:00+01:00",
+                "average_scheduling_price": prices["average_scheduling_price"],
+            }
+        ],
+        "continuous_average_price": prices["average_scheduling_price"],
     }
     insight = forecast_entry.runtime_data.cheapest_2h_window
     assert prices["average_scheduling_price"] == pytest.approx(
@@ -100,6 +109,89 @@ async def test_returns_a_plan_in_local_time(hass, forecast_entry):
     )
     assert prices["latest_start_average_price"] > prices["average_scheduling_price"] + 1
     json.dumps(response)
+
+
+@pytest.fixture
+async def two_valleys_entry(hass, setup_electricity_pro, freezer):
+    """Set up six hours where the cheap ones are apart."""
+    await hass.config.async_set_time_zone("Europe/Stockholm")
+    freezer.move_to(NOW)
+    return await setup_electricity_pro(
+        forecast_price_area="SE3",
+        forecast_currency="SEK",
+        forecast_nordpool_config_entry="nordpool-entry-id",
+        forecast_intervals=source_prices(2, 0.5, 2, 2, 1, 2),
+    )
+
+
+@pytest.mark.parametrize("max_periods", [2, 2.0, "2"])
+async def test_an_allowed_pause_returns_both_periods(
+    hass, two_valleys_entry, max_periods
+):
+    """Number selectors and templates may send a float or text."""
+    response = await call(
+        hass,
+        two_valleys_entry,
+        duration="02:00:00",
+        deadline="2026-12-22 17:00:00",
+        max_periods=max_periods,
+    )
+    first, second = response["periods"]
+    assert (first["start"], first["end"]) == (
+        "2026-12-22T12:00:00+01:00",
+        "2026-12-22T13:00:00+01:00",
+    )
+    assert (second["start"], second["end"]) == (
+        "2026-12-22T15:00:00+01:00",
+        "2026-12-22T16:00:00+01:00",
+    )
+    assert (response["start"], response["end"]) == (first["start"], second["end"])
+    assert response["latest_start"] == "2026-12-22T15:00:00+01:00"
+    assert response["average_scheduling_price"] == pytest.approx(
+        (first["average_scheduling_price"] + second["average_scheduling_price"]) / 2
+    )
+    assert response["continuous_average_price"] > response["average_scheduling_price"]
+    json.dumps(response)
+
+
+@pytest.mark.parametrize("choice", [{}, {"max_periods": 1}])
+async def test_a_pause_must_be_requested(hass, two_valleys_entry, choice):
+    response = await call(
+        hass,
+        two_valleys_entry,
+        duration="02:00:00",
+        deadline="2026-12-22 17:00:00",
+        **choice,
+    )
+    assert len(response["periods"]) == 1
+    assert response["average_scheduling_price"] == response["continuous_average_price"]
+
+
+@pytest.mark.parametrize("max_periods", [0, 3, "many", None])
+async def test_unsupported_number_of_periods(hass, forecast_entry, max_periods):
+    with pytest.raises(vol.Invalid):
+        await call(
+            hass,
+            forecast_entry,
+            duration="02:00:00",
+            deadline="2026-12-22 17:00:00",
+            max_periods=max_periods,
+        )
+
+
+async def test_guide_lists_every_period(hass, two_valleys_entry):
+    """The published template shows both periods in local time."""
+    guide = (ROOT.parents[1] / "docs/guides/flexible-loads.md").read_text()
+    template = guide.split("```jinja\n")[1].split("```")[0]
+    plan = await call(
+        hass,
+        two_valleys_entry,
+        duration="02:00:00",
+        deadline="2026-12-22 17:00:00",
+        max_periods=2,
+    )
+    text = Template(template, hass).async_render({"plan": plan})
+    assert text.split() == ["12:00–13:00", "15:00–16:00"]
 
 
 @pytest.mark.parametrize(
@@ -128,6 +220,8 @@ async def test_unpublished_prices_wait_but_keep_the_latest_start(hass, forecast_
     assert response["prices_until"] == "2026-12-22T17:00:00+01:00"
     assert response["start"] is response["end"] is None
     assert response["average_scheduling_price"] is None
+    assert response["periods"] == []
+    assert response["continuous_average_price"] is None
 
 
 async def test_configured_forecast_without_prices_waits(

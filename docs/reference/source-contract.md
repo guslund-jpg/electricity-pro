@@ -160,7 +160,8 @@ Detailed validation and presentation rules are defined by
 [ADR-0011](../adr/0011-market-price-series-contract.md).
 
 The same intervals support `electricity_pro.plan_flexible_load`, described in
-[ADR-0017](../adr/0017-flexible-load-planning.md).
+[ADR-0017](../adr/0017-flexible-load-planning.md) and
+[ADR-0018](../adr/0018-split-flexible-load.md).
 
 ### Energy today
 

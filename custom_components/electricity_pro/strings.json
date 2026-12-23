@@ -1310,7 +1310,7 @@
   "services": {
     "plan_flexible_load": {
       "name": "Plan a flexible load",
-      "description": "Finds the cheapest continuous period that finishes before a deadline. It only returns advice and does not control any device.",
+      "description": "Finds the cheapest time to run a load before a deadline: one continuous period or, if you allow a pause, two. It only returns advice and does not control any device.",
       "fields": {
         "config_entry_id": {
           "name": "Electricity Pro configuration",
@@ -1327,6 +1327,10 @@
         "earliest_start": {
           "name": "Earliest start",
           "description": "Do not start before this time. Leave empty to allow a start from now."
+        },
+        "max_periods": {
+          "name": "Maximum number of periods",
+          "description": "1 keeps one continuous period. 2 allows one pause if it is cheaper. Each period and the pause last at least 1 hour. Choose 2 only for a load that may be paused, and follow every item in the periods list."
         }
       }
     }

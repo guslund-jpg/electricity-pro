@@ -21,6 +21,7 @@ You need a [configured Nord Pool forecast](configuration.md) and its VAT rate.
 | Duration | 15 minutes to 24 hours, in steps of 15 minutes |
 | Deadline | When the load must be finished |
 | Earliest start | Optional. The plan does not start before this |
+| Maximum number of periods | Optional. `1` keeps one continuous period. `2` [allows one pause](#allow-one-pause) |
 
 A time without an offset uses Home Assistant's time zone. Starts are planned on
 quarter-hours. An earliest start is rounded up and a deadline is rounded down.
@@ -39,9 +40,40 @@ missing price never makes you miss the deadline.
 Compare `average_scheduling_price` with `latest_start_average_price`. If they are
 close, there is little to gain from moving the load.
 
+`continuous_average_price` and the `periods` list matter when you allow a pause.
+
 Tomorrow's prices are normally fetched after 13:00 CET/CEST. Before that, a
 deadline tomorrow gives `waiting_for_prices`. See
 [forecast retrieval](../reference/forecast-retrieval.md).
+
+## Allow one pause
+
+Some loads may stop and continue later, such as car charging, a water heater or a
+pool pump. Set the maximum number of periods (`max_periods`) to `2` for them. Never
+do it for a dishwasher, washing machine or anything else that must finish its cycle.
+
+The answer then has one or two items in `periods`. Each has a `start`, an `end` and
+an `average_scheduling_price`. This template lists them:
+
+```jinja
+{% for period in plan.periods %}
+{{ as_datetime(period.start).strftime('%H:%M') }}–{{ as_datetime(period.end).strftime('%H:%M') }}
+{% endfor %}
+```
+
+- **Follow every item in `periods`.** `start` is the first start and `end` is the
+  last end. Running from one to the other also runs through the expensive pause.
+- A pause is planned only when it is cheaper. Compare `average_scheduling_price`
+  with `continuous_average_price` to see how much it saves.
+- Each period and the pause last at least 1 hour. A duration below 2 hours always
+  gives one period.
+- **Keep both periods when the plan arrives.** Do not ask for the full duration
+  again halfway through.
+- `latest_start` applies to the full duration without a pause. After the first
+  period, the latest start is the deadline minus the time that remains.
+
+A pause often saves little overnight. It helps most when a long run has both a
+night and a day to choose from.
 
 ## Example: get a notification
 
@@ -89,7 +121,8 @@ Replace the sensor if you have renamed it. It only identifies your configuration
 
 The [flexible load reminder](../../examples/automations/flexible-load.md) is a
 ready-made package. It remembers the plan, asks again while prices are missing and
-notifies you at the start. It does not control any device.
+notifies you at the start. It does not control any device, and it plans one
+continuous period.
 
 ## Before you automate a device
 
@@ -110,4 +143,5 @@ price with VAT and your configured markup, energy tax and variable grid fee. Fix
 fees are left out, and `price_components` lists what is included. It is not a
 promise of the final cost. [VAT and forecast pricing](vat-pricing.md)
 
-The design is described in [ADR-0017](../adr/0017-flexible-load-planning.md).
+The design is described in [ADR-0017](../adr/0017-flexible-load-planning.md) and
+[ADR-0018](../adr/0018-split-flexible-load.md).

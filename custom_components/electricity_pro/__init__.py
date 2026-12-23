@@ -29,6 +29,7 @@ from .const import (
 from .coordinator import ElectricityProCoordinator
 from .exceptions import ActionValidationError
 from .flow_sources import CHANNELS
+from .load_planning import MAX_LOAD_PERIODS
 from .pricing_config import resolve_pricing_metadata
 from .settings import resolve_settings
 from .total_publication import total_publication_signal
@@ -44,6 +45,9 @@ _PLAN_FLEXIBLE_LOAD_SCHEMA = vol.Schema(
         vol.Required("duration"): cv.positive_time_period,
         vol.Required("deadline"): cv.datetime,
         vol.Optional("earliest_start"): cv.datetime,
+        vol.Optional("max_periods", default=1): vol.All(
+            vol.Coerce(int), vol.Range(min=1, max=MAX_LOAD_PERIODS)
+        ),
     }
 )
 
@@ -113,7 +117,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     )
 
     async def async_plan_flexible_load(call: ServiceCall) -> ServiceResponse:
-        """Return the cheapest period before a deadline for one config entry."""
+        """Return the cheapest running time before a deadline for one config entry."""
         coordinator = _action_coordinator(hass, call.data[ATTR_CONFIG_ENTRY_ID])
         try:
             return cast(
@@ -122,6 +126,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
                     duration=call.data["duration"],
                     deadline=call.data["deadline"],
                     earliest_start=call.data.get("earliest_start"),
+                    max_periods=call.data["max_periods"],
                 ),
             )
         except ValueError as err:

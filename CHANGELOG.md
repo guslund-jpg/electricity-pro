@@ -7,6 +7,13 @@ installations use the [Enhanced Clean guide](examples/dashboards/README.md).
 
 ## [Unreleased]
 
+### Added
+
+- The `plan_flexible_load` action can divide a run over two cheap periods. Set
+  `max_periods` to `2` for a load that may be paused. The response also lists every
+  period in `periods`, and gives `continuous_average_price` for comparison. One
+  continuous period remains the default. [Guide](docs/guides/flexible-loads.md#allow-one-pause)
+
 ## [1.10.0] - 2026-12-23
 
 Plan a flexible load before a deadline, and a clearer Enhanced Clean dashboard.
