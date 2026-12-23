@@ -138,6 +138,17 @@ Core 2026.9 provides Probatio, so validation imports it directly rather than
 using the older Voluptuous name or an action-schema compatibility adapter.
 See the [Home Assistant validation-engine announcement](https://contributors.home-assistant.io/blog/2026/09/30/probatio-validation-engine/).
 
+### v1.10.0 release review — 23 December 2026
+
+Retain **HA Core 2026.9.0**, Python 3.14 and the harness/Core pairs
+**0.13.363 / 2026.9.0** and **0.13.375 / 2026.10.4**. The new action uses only APIs
+covered by the minimum suite. There is no new runtime dependency or saved-data
+migration.
+
+The newest harness is still 0.13.375, while Core **2026.12.3** is the current stable
+release. A full suite on that version is not claimed. Raise the development pin when
+a newer harness is available. [Package record](../validation/v1.10.0.md)
+
 ### v1.9.0 release review — 20 December 2026
 
 Retain **HA Core 2026.9.0**, Python 3.14 and the existing harness/Core pairs
