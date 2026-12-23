@@ -1,4 +1,4 @@
-"""Pure planning of a flexible load before a deadline. See ADR-0017."""
+"""Pure planning of a flexible load before a deadline. See ADR-0017 and ADR-0018."""
 
 from __future__ import annotations
 
@@ -16,6 +16,9 @@ from .pricing import PricingMetadata
 
 PLANNING_STEP = timedelta(minutes=15)
 MAX_LOAD_DURATION = timedelta(hours=24)
+MAX_LOAD_PERIODS = 2
+# Limits switching: the shortest running period, and pause, of a divided run.
+MIN_SPLIT_LENGTH = timedelta(hours=1)
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 
 TariffChangeTimes = Callable[[datetime, datetime], tuple[datetime, ...]]
@@ -30,8 +33,21 @@ class LoadPlanStatus(StrEnum):
 
 
 @dataclass(frozen=True, slots=True)
+class LoadPeriod:
+    """One continuous running period of a plan."""
+
+    start: datetime
+    end: datetime
+    average_scheduling_price: Decimal
+
+
+@dataclass(frozen=True, slots=True)
 class LoadPlan:
-    """One plan; prices and their scope are absent when they are not known."""
+    """One plan; prices and their scope are absent when they are not known.
+
+    A divided plan has a pause between start and end. Its average covers only
+    the running periods.
+    """
 
     status: LoadPlanStatus
     latest_start: datetime
@@ -43,6 +59,8 @@ class LoadPlan:
     currency: str | None = None
     area: str | None = None
     pricing_metadata: PricingMetadata | None = None
+    periods: tuple[LoadPeriod, ...] = ()
+    continuous_average_price: Decimal | None = None
 
 
 class LoadPlanResponse(TypedDict):
@@ -75,14 +93,18 @@ def plan_flexible_load(
     energy_tax_per_kwh: Decimal | None = None,
     energy_tax_at: GridFeeAt | None = None,
     supplier_markup_per_kwh: Decimal | None = None,
+    max_periods: int = 1,
 ) -> LoadPlan:
-    """Return the cheapest continuous period that finishes by the deadline.
+    """Return the cheapest running time that finishes by the deadline.
 
-    Periods start on UTC quarter-hours and use elapsed time. The earliest of
-    equally cheap periods wins. A start is only recommended when comparable
+    The run is continuous unless max_periods allows one pause and that is
+    cheaper. Periods start on UTC quarter-hours and use elapsed time. The
+    earliest of equally cheap plans wins. A start is only recommended when comparable
     prices cover everything from the earliest start to the deadline.
     """
     _validate_request(now, duration, deadline, earliest_start)
+    if not 1 <= max_periods <= MAX_LOAD_PERIODS:
+        raise ValueError("A load can be planned in one or two periods")
     first_start = _round_up(max(now, earliest_start or now))
     finish_by = _round_down(deadline)
     latest_start = finish_by - duration
@@ -124,25 +146,74 @@ def plan_flexible_load(
         cost += segment.price * _seconds(segment.end - segment.start)
         cost_until[segment.end] = cost
 
-    def period_cost(start: datetime) -> Decimal:
-        return cost_until[start + duration] - cost_until[start]
+    def period_cost(start: datetime, length: timedelta = duration) -> Decimal:
+        return cost_until[start + length] - cost_until[start]
 
     start = min(
         (mark for mark in marks if mark <= latest_start),
         key=lambda mark: (period_cost(mark), mark),
     )
+    continuous_cost = period_cost(start)
+    runs = [(start, duration)]
+    if max_periods > 1:
+        divided = _cheapest_divided_run(marks, duration, period_cost)
+        if divided and sum(period_cost(*run) for run in divided) < continuous_cost:
+            runs = divided
+    periods = tuple(
+        LoadPeriod(at, at + length, period_cost(at, length) / _seconds(length))
+        for at, length in runs
+    )
+    cost = sum((period_cost(*run) for run in runs), Decimal(0))
     return LoadPlan(
         LoadPlanStatus.PLANNED,
         latest_start,
-        start=start,
-        end=start + duration,
-        average_scheduling_price=period_cost(start) / _seconds(duration),
+        start=periods[0].start,
+        end=periods[-1].end,
+        average_scheduling_price=cost / _seconds(duration),
         latest_start_average_price=period_cost(latest_start) / _seconds(duration),
         prices_until=finish_by,
         currency=series.currency,
         area=series.area,
         pricing_metadata=series.pricing_metadata,
+        periods=periods,
+        continuous_average_price=continuous_cost / _seconds(duration),
     )
+
+
+def _cheapest_divided_run(
+    marks: list[datetime],
+    duration: timedelta,
+    period_cost: Callable[[datetime, timedelta], Decimal],
+) -> list[tuple[datetime, timedelta]] | None:
+    """Return the cheapest two (start, length) runs, or None when none fit.
+
+    Equal costs choose the earliest start, then the earliest second start, then
+    the longest first run.
+    """
+    best: tuple[Decimal, datetime, datetime, timedelta] | None = None
+    first_length = duration - MIN_SPLIT_LENGTH
+    while first_length >= MIN_SPLIT_LENGTH:
+        second_length = duration - first_length
+        offset = (first_length + MIN_SPLIT_LENGTH) // PLANNING_STEP
+        last_start = marks[-1] - second_length
+        cheapest_first: tuple[Decimal, datetime] | None = None
+        # Each step adds one possible first start, so keep the best one so far.
+        for first_start, second_start in zip(marks, marks[offset:], strict=False):
+            if second_start > last_start:
+                break
+            candidate = (period_cost(first_start, first_length), first_start)
+            if cheapest_first is None or candidate < cheapest_first:
+                cheapest_first = candidate
+            first_cost, start = cheapest_first
+            total = first_cost + period_cost(second_start, second_length)
+            # Lengths fall, so an equal later candidate never replaces a longer one.
+            if best is None or (total, start, second_start) < best[:3]:
+                best = (total, start, second_start, first_length)
+        first_length -= PLANNING_STEP
+    if best is None:
+        return None
+    _, start, second_start, length = best
+    return [(start, length), (second_start, duration - length)]
 
 
 def serialize_load_plan(plan: LoadPlan, timezone: tzinfo) -> LoadPlanResponse:
