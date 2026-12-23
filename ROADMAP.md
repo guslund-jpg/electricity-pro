@@ -38,12 +38,16 @@ are not promised release numbers or delivery dates.
 
 The [latest release](https://github.com/guslund-jpg/electricity-pro/releases/latest)
 provides live power and price context, daily/monthly costs, Good Time advice,
-cheapest-window planning and dashboard entities. **Enhanced Clean** is the
+cheapest-window planning, planning before a deadline and dashboard entities. **Enhanced Clean** is the
 maintained dashboard in English and Swedish, requiring **Mushroom and ApexCharts
 Card**. Optional measured energy flows and fixed-price export estimates are
 available experimentally; real hardware and settlement evidence remains open.
 
-[v1.9.0](docs/releases/1.9.0.md) adds opt-in hourly import, a separate demand-charge
+[v1.10.0](docs/releases/1.10.0.md) adds planning of one flexible load before a
+deadline, an optional reminder example and a clearer Enhanced Clean layout.
+[Package verification](docs/validation/v1.10.0.md)
+
+[v1.9.0](docs/releases/1.9.0.md) added opt-in hourly import, a separate demand-charge
 estimate, simpler Grid navigation/source confirmations and Enhanced chart support
 for ApexCharts v2/v3. Demand estimates remain outside cost totals; use only a
 matching tariff model. [Package and live verification](docs/validation/v1.9.0.md)
@@ -126,11 +130,16 @@ remains low-priority backlog.
 - **Advice for flexible loads.** Move beyond generic cheapest windows toward EV
   charging deadlines and energy targets, and heat-pump comfort/run-time constraints.
   Start with explainable recommendations; device control requires a separate design.
-  A first general step, planning one continuous period before a deadline, is on
-  `main` as an advice-only action.
+  A first general step, planning one continuous period before a deadline, is
+  available from v1.10.0 as an advice-only action. The next step to design is
+  splitting the running time over several cheap periods.
   [Guide](docs/guides/flexible-loads.md)
   [EV planning #242](https://github.com/guslund-jpg/electricity-pro/issues/242),
   [heat-pump planning #243](https://github.com/guslund-jpg/electricity-pro/issues/243)
+- **Price forecasts from more markets.** Planning currently needs Home Assistant's
+  Nord Pool integration. Investigate other market price sources without tying the
+  project to one supplier or country. Low priority.
+  [Other markets #604](https://github.com/guslund-jpg/electricity-pro/issues/604)
 
 <!-- markdownlint-disable MD033 -->
 <a id="future--storage--whole-home-optimisation-"></a>
@@ -160,14 +169,14 @@ balance. [Storage and whole-home planning #244](https://github.com/guslund-jpg/e
   `main`; reintroduction starts from current code and verified requirements.
   [Ei's project and timetable](https://ei.se/om-oss/projekt/pagaende/regeringsuppdrag-om-effektavgifter),
   [tariff follow-up #165](https://github.com/guslund-jpg/electricity-pro/issues/165),
-  [tariff catalogue #175](https://github.com/guslund-jpg/electricity-pro/issues/175)
+  [assisted tariffs #175](https://github.com/guslund-jpg/electricity-pro/issues/175)
 - **Invoice reconciliation:** park the unreleased action and helpers on the
   reference branch. Reconsider only with a concrete need; no invoice matching is
   required to configure manual charges or use the existing demand estimate.
   [Feature scope and preserved work](docs/development/feature-scope-after-v1.8.2.md)
 - **Broader demand-charge billing:** keep expansion and invoice replacement
   gated on clearer tariff rules and billing calendars. v1.9.0 has
-  hourly collection and a provisional demand estimate, shown separately in all
+  hourly collection and a provisional demand estimate, shown separately in
   both dashboard languages; it adds no demand amount to current cost totals. Runtime quarter
   collection/persistence also stays paused; retain existing hourly collection and
   the pure quarter-hour foundation.

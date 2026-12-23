@@ -387,6 +387,9 @@ Pro configuration explicitly when calling the action. Before tomorrow's prices
 are available, the returned horizon may end at midnight; it is not guaranteed
 to contain exactly 24 future hours.
 
+To find the cheapest time to run something before a deadline, use
+[Plan a flexible load](flexible-loads.md). It needs the forecast and its VAT rate.
+
 ## Custom or mixed sources
 
 Choose **Custom or mixed sources** to combine a meter, price provider, and

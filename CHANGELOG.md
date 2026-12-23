@@ -7,6 +7,11 @@ installations use the [Enhanced Clean guide](examples/dashboards/README.md).
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-23
+
+Plan a flexible load before a deadline, and a clearer Enhanced Clean dashboard.
+See the [release and upgrade notes](docs/releases/1.10.0.md).
+
 ### Added
 
 - Action `electricity_pro.plan_flexible_load`: enter how long something must run
@@ -26,7 +31,8 @@ installations use the [Enhanced Clean guide](examples/dashboards/README.md).
 - Give all four Enhanced Clean views a clearer two-column layout in both
   languages. Prices places the last 24 hours beside upcoming spot prices in
   taller charts, phase currents use gauges with the voltages below, and Overview
-  adds today's cost, a spot-price chart and a 24-hour power chart. Copy the new
+  adds today's cost, a spot-price chart and a 24-hour power chart. Energy and costs
+  has daily and monthly value cards and a monthly cost table. Copy the new
   YAML to use it, and retain your entity IDs and gauge scales.
 
 ## [1.9.0] - 2026-12-20

@@ -7,8 +7,8 @@ remembers the start time and survives a Home Assistant restart.
 **It only sends notifications.** It does not control any device.
 
 It uses the [plan a flexible load action](../../docs/guides/flexible-loads.md), so
-you need a configured Nord Pool forecast and its VAT rate. The action is newer
-than Electricity Pro 1.9.0.
+you need Electricity Pro 1.10.0 or newer, a configured Nord Pool forecast and its
+VAT rate.
 
 ## Install
 
