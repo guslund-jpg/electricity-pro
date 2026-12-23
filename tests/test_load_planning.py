@@ -1,4 +1,4 @@
-"""Cheapest continuous period before a deadline, independent of HA state."""
+"""Cheapest running time before a deadline, independent of HA state."""
 
 import random
 from dataclasses import replace
@@ -14,6 +14,7 @@ from custom_components.electricity_pro.forecast import (
 )
 from custom_components.electricity_pro.grid_tariff import HighLowGridTariff
 from custom_components.electricity_pro.load_planning import (
+    LoadPeriod,
     LoadPlan,
     LoadPlanStatus,
     plan_flexible_load,
@@ -78,6 +79,8 @@ def test_selects_the_cheapest_period_before_the_deadline():
             scope=replace(METADATA.scope, vat=VatTreatment.INCLUDED),
             vat_rate=None,
         ),
+        periods=(LoadPeriod(NOW + HOUR * 8, NOW + HOUR * 12, Decimal("0.5625")),),
+        continuous_average_price=Decimal("0.5625"),
     )
 
 
@@ -280,3 +283,142 @@ def test_invalid_requests_are_rejected(change, message):
     request = {"now": NOW, "duration": HOUR, "deadline": NOW + HOUR * 2, **change}
     with pytest.raises(ValueError, match=message):
         plan_flexible_load(prices(1, 1), **request)
+
+
+def hours_of(result):
+    """Return each period as (start, end) in hours from NOW."""
+    return [((p.start - NOW) / HOUR, (p.end - NOW) / HOUR) for p in result.periods]
+
+
+def test_two_periods_use_separate_cheap_hours():
+    series = prices(5, 1, 1, 5, 5, 2, 5)
+    result = plan(series, 3, until=7, max_periods=2)
+    assert hours_of(result) == [(1, 3), (5, 6)]
+    assert [p.average_scheduling_price for p in result.periods] == [1, 2]
+    assert (result.start, result.end) == (NOW + HOUR, NOW + HOUR * 6)
+    assert result.average_scheduling_price == Decimal(4) / 3
+    assert result.continuous_average_price == Decimal(7) / 3
+    assert result.latest_start == NOW + HOUR * 4
+    assert result.latest_start_average_price == 4
+
+
+def test_a_pause_is_never_planned_unless_allowed():
+    result = plan(prices(1, 9, 1), 2, until=3)
+    assert hours_of(result) == [(0, 2)]
+
+
+@pytest.mark.parametrize("values", [(2, 2, 2, 2), (1, 1, 2, 2), (1, 2, 2, 1)])
+def test_equal_cost_prefers_one_continuous_period(values):
+    """The last case is equal only for the full four hours."""
+    hours = 4 if values == (1, 2, 2, 1) else 2
+    series = prices(*values)
+    assert plan(series, hours, until=4, max_periods=2) == plan(series, hours, until=4)
+
+
+def test_equal_divided_plans_choose_the_earliest_starts():
+    result = plan(prices(1, 5, 1, 5, 1), 2, until=5, max_periods=2)
+    assert hours_of(result) == [(0, 1), (2, 3)]
+
+
+def test_equal_divided_plans_choose_the_longest_first_period():
+    """Both 2+1 and 1+2 hours use the same starts and cost."""
+    result = plan(prices(1, 2, 9, 1, 2), 3, until=5, max_periods=2)
+    assert hours_of(result) == [(0, 2), (3, 4)]
+
+
+def test_short_pause_and_short_periods_are_not_used():
+    """Cheap quarters closer than an hour apart cannot be combined."""
+    pause = prices(0, 0, 0, 0, 9, 9, 9, 0, 0, 0, 0, step=QUARTER)
+    assert len(plan(pause, 2, until=2.75, max_periods=2).periods) == 1
+    allowed = prices(0, 0, 0, 0, 9, 9, 9, 9, 0, 0, 0, 0, step=QUARTER)
+    assert hours_of(plan(allowed, 2, until=3, max_periods=2)) == [(0, 1), (2, 3)]
+    assert len(plan(allowed, 1.75, until=3, max_periods=2).periods) == 1
+
+
+def test_divided_run_respects_earliest_start_and_deadline():
+    series = prices(0, 5, 1, 5, 1, 5, 0)
+    result = plan(series, 2, until=6, earliest_start=NOW + HOUR, max_periods=2)
+    assert hours_of(result) == [(2, 3), (4, 5)]
+
+
+def test_divided_run_accepts_negative_prices():
+    result = plan(prices(-1, 3, -2), 2, until=3, max_periods=2)
+    assert hours_of(result) == [(0, 1), (2, 3)]
+    assert result.average_scheduling_price == Decimal("-1.5")
+
+
+def test_divided_run_includes_time_varying_fees():
+    result = plan(
+        prices(1, 1, 1),
+        2,
+        until=3,
+        grid_fee_at=lambda at: Decimal(int(at.hour == NOW.hour + 1)),
+        max_periods=2,
+    )
+    assert hours_of(result) == [(0, 1), (2, 3)]
+    assert result.average_scheduling_price == 1
+
+
+def test_divided_run_without_a_plan_has_no_periods():
+    waiting = plan(prices(1, 5), 2, until=4, max_periods=2)
+    assert waiting.status is LoadPlanStatus.WAITING_FOR_PRICES
+    late = plan(prices(1, 5), 3, until=2, max_periods=2)
+    assert late.status is LoadPlanStatus.NOT_ENOUGH_TIME
+    for result in (waiting, late):
+        assert result.periods == ()
+        assert result.continuous_average_price is None
+
+
+@pytest.mark.parametrize(
+    ("day", "hours"), [(datetime(2026, 3, 29), 23), (datetime(2026, 10, 25), 25)]
+)
+def test_divided_run_uses_elapsed_time_on_daylight_saving_days(day, hours):
+    start = day.replace(tzinfo=STOCKHOLM)
+    utc = start.astimezone(UTC)
+    values = [1] + [3] * (hours - 2) + [1]
+    result = plan_flexible_load(
+        prices(*values, start=utc),
+        now=start,
+        duration=HOUR * 2,
+        deadline=(day + timedelta(days=1)).replace(tzinfo=STOCKHOLM),
+        max_periods=2,
+    )
+    assert [(p.start, p.end) for p in result.periods] == [
+        (utc, utc + HOUR),
+        (utc + HOUR * (hours - 1), utc + HOUR * hours),
+    ]
+
+
+def test_divided_run_agrees_with_an_exhaustive_search():
+    rng = random.Random(18)
+    divided = 0
+    for _ in range(150):
+        count = rng.randint(8, 28)
+        length = rng.randint(4, count)
+        values = [Decimal(rng.randint(-5, 9)) / 10 for _ in range(count)]
+        # Cost, number of periods, starts, then the longest first period.
+        options = [
+            (sum(values[i : i + length]), 1, i, 0, 0) for i in range(count - length + 1)
+        ]
+        for first in range(4, length - 3):
+            second = length - first
+            for i in range(count):
+                for j in range(i + first + 4, count - second + 1):
+                    cost = sum(values[i : i + first]) + sum(values[j : j + second])
+                    options.append((cost, 2, i, j, -first))
+        cost, number, i, j, negative_first = min(options)
+        expected = [(i, i + length)]
+        if number == 2:
+            divided += 1
+            expected = [(i, i - negative_first), (j, j + length + negative_first)]
+        series = prices(*values, step=QUARTER)
+        result = plan(series, length / 4, until=count / 4, max_periods=2)
+        assert hours_of(result) == [(a / 4, b / 4) for a, b in expected]
+        assert result.average_scheduling_price == cost / length
+    assert divided > 30
+
+
+@pytest.mark.parametrize("max_periods", [0, 3])
+def test_unsupported_number_of_periods_is_rejected(max_periods):
+    with pytest.raises(ValueError, match="one or two periods"):
+        plan(prices(1, 1), 1, until=2, max_periods=max_periods)
