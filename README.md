@@ -24,11 +24,10 @@ separately.
 [Get started](#prerequisites) · [Dashboard guide](#dashboard) ·
 [Explore the roadmap](ROADMAP.md) · [Latest release](https://github.com/guslund-jpg/electricity-pro/releases/latest)
 
-[![Electricity Pro dashboard showing live power, effective price, cost rate and daily and monthly readings](docs/assets/screenshots/enhanced-overview.png)](docs/assets/screenshots/enhanced-overview.png)
+[![Enhanced Clean overview with the current price, gauges, today's cost, cheapest periods and charts](docs/assets/screenshots/enhanced-clean-overview.png)](docs/assets/screenshots/enhanced-clean-overview.png)
 
-*A real installation using an earlier dashboard layout. Its “Cost today/month”
-labels show supplier costs; current examples distinguish those from household
-total estimates. Readings and visible cards depend on your installation.*
+*Enhanced Clean on a real installation, in Swedish and dark mode. The dashboard is
+also available in English. Readings and visible cards depend on your installation.*
 
 <!-- Existing section links remain valid after the overview was shortened. -->
 <!-- markdownlint-disable MD033 -->
@@ -129,15 +128,15 @@ Pro → Entities**. They can also be added to your existing dashboards.
 
 ### Explore prices and timing
 
-| Recorded power and prices | Upcoming prices and cheapest windows |
+| Prices | Energy and costs |
 | --- | --- |
-| [![Recorded power above a comparison of market, supplier and effective prices](docs/assets/screenshots/enhanced-trends.png)](docs/assets/screenshots/enhanced-trends.png) | [![Nord Pool market-price forecast and cheapest 1h, 2h and 3h window cards](docs/assets/screenshots/enhanced-forecast.png)](docs/assets/screenshots/enhanced-forecast.png) |
+| [![Cheapest 1h, 2h and 3h periods above price history and spot prices for today and tomorrow](docs/assets/screenshots/enhanced-clean-prices.png)](docs/assets/screenshots/enhanced-clean-prices.png) | [![Daily and monthly cost cards above a monthly cost table and chart](docs/assets/screenshots/enhanced-clean-energy.png)](docs/assets/screenshots/enhanced-clean-energy.png) |
 
-These screenshots also use an earlier layout. “Household power” is net-grid
-Current Power; the forecast chart shows market prices, while window averages
-include configured supplier/grid/tax additions. Current Price direction uses a
-two-hour trend. Screenshots illustrate one home, with no guaranteed cost or
-saving. See the [dashboard guide](examples/dashboards/README.md) for current views.
+The spot-price chart excludes VAT, while the averages for the cheapest periods
+include configured supplier, grid and tax additions. Costs are estimates, and
+demand charges are not included. The pictures show one home, with no guaranteed
+cost or saving. See the [dashboard guide](examples/dashboards/README.md) for all
+four views.
 
 <!-- markdownlint-disable MD033 -->
 <a id="why-electricity-pro"></a>
