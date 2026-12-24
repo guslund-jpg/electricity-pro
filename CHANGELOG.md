@@ -14,6 +14,10 @@ installations use the [Enhanced Clean guide](examples/dashboards/README.md).
   period in `periods`, and gives `continuous_average_price` for comparison. One
   continuous period remains the default. [Guide](docs/guides/flexible-loads.md#allow-one-pause)
 
+## [1.10.1] - 2026-12-24
+
+Bug-fix release. See the [release and upgrade notes](docs/releases/1.10.1.md).
+
 ### Fixed
 
 - A network error while fetching Nord Pool prices, such as a failed DNS lookup, no

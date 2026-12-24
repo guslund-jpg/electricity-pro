@@ -52,6 +52,9 @@ identifies released functionality. See the [roadmap](../ROADMAP.md) for directio
 
 ### Active verification
 
+- [v1.10.1 release-package verification](validation/v1.10.1.md):
+  final source package and published-v1.10.0 upgrade/lifecycle checks.
+
 - [v1.10.0 release-package verification](validation/v1.10.0.md):
   final source package, new installation and published-v1.9.0 upgrade/lifecycle checks.
 
@@ -88,7 +91,7 @@ every scenario or real hardware configuration was verified.
 ### Release notes
 
 Versioned scope and upgrade guidance:
-[v1.10.0](releases/1.10.0.md),
+[v1.10.1](releases/1.10.1.md), [v1.10.0](releases/1.10.0.md),
 [v1.9.0](releases/1.9.0.md), [v1.8.2](releases/1.8.2.md), [v1.8.1](releases/1.8.1.md), [v1.8.0](releases/1.8.0.md),
 [v1.7.2](releases/1.7.2.md),
 [v1.7.1](releases/1.7.1.md), [v1.7.0](releases/1.7.0.md),
