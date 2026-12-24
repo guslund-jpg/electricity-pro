@@ -6,7 +6,9 @@ from collections.abc import Mapping, Sequence
 from datetime import date, datetime, time, timedelta, tzinfo
 from decimal import Decimal
 
+from aiohttp import ClientError
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 
 from .forecast import ForecastInterval
@@ -126,13 +128,17 @@ async def async_get_nordpool_forecast_intervals_for_date(
     if area is not None:
         service_data["areas"] = [area]
 
-    response = await hass.services.async_call(
-        "nordpool",
-        _NORDPOOL_GET_PRICES_FOR_DATE,
-        service_data,
-        blocking=True,
-        return_response=True,
-    )
+    try:
+        response = await hass.services.async_call(
+            "nordpool",
+            _NORDPOOL_GET_PRICES_FOR_DATE,
+            service_data,
+            blocking=True,
+            return_response=True,
+        )
+    except ClientError as err:
+        # The native action lets some network errors through untranslated.
+        raise HomeAssistantError(f"Nord Pool could not be reached: {err}") from err
 
     if not isinstance(response, dict):
         raise ValueError("Nord Pool action response must be a mapping")

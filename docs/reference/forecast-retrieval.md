@@ -85,7 +85,9 @@ Checked on 30 October 2026:
 - The [Home Assistant 2026.10.1 service implementation](https://github.com/home-assistant/core/blob/2026.10.1/homeassistant/components/nordpool/services.py)
   used by the pinned test harness maps `NordPoolEmptyResponseError` to an empty
   list for each area. Authentication and connection failures remain distinct
-  service errors. Electricity Pro preserves that distinction.
+  service errors. Electricity Pro preserves that distinction. Some network errors,
+  such as a failed DNS lookup, pass through the action untranslated. Electricity
+  Pro treats them as connection failures, also during startup.
 
 ## Validation
 
