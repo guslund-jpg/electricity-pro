@@ -43,7 +43,11 @@ maintained dashboard in English and Swedish, requiring **Mushroom and ApexCharts
 Card**. Optional measured energy flows and fixed-price export estimates are
 available experimentally; real hardware and settlement evidence remains open.
 
-[v1.10.0](docs/releases/1.10.0.md) adds planning of one flexible load before a
+[v1.10.1](docs/releases/1.10.1.md) fixes network errors when fetching Nord Pool
+prices, which could stop the integration from loading.
+[Package verification](docs/validation/v1.10.1.md)
+
+[v1.10.0](docs/releases/1.10.0.md) added planning of one flexible load before a
 deadline, an optional reminder example and a clearer Enhanced Clean layout.
 [Package verification](docs/validation/v1.10.0.md)
 
