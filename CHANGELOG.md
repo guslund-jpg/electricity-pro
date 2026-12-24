@@ -7,6 +7,16 @@ installations use the [Enhanced Clean guide](examples/dashboards/README.md).
 
 ## [Unreleased]
 
+## [1.10.1] - 2026-12-24
+
+Bug-fix release. See the [release and upgrade notes](docs/releases/1.10.1.md).
+
+### Fixed
+
+- A network error while fetching Nord Pool prices, such as a failed DNS lookup, no
+  longer stops Electricity Pro from loading or logs an unhandled error. It gives one
+  warning, and the fetch is tried again within 15 minutes.
+
 ## [1.10.0] - 2026-12-23
 
 Plan a flexible load before a deadline, and a clearer Enhanced Clean dashboard.
