@@ -1310,7 +1310,7 @@
   "services": {
     "plan_flexible_load": {
       "name": "Planera en flexibel förbrukning",
-      "description": "Hittar den billigaste sammanhängande perioden som hinner bli klar före en sluttid. Åtgärden ger bara råd och styr ingen enhet.",
+      "description": "Hittar den billigaste tiden att köra en förbrukning före en sluttid: en sammanhängande period eller, om du tillåter en paus, två. Åtgärden ger bara råd och styr ingen enhet.",
       "fields": {
         "config_entry_id": {
           "name": "Electricity Pro-konfiguration",
@@ -1327,6 +1327,10 @@
         "earliest_start": {
           "name": "Tidigaste start",
           "description": "Starta inte före den här tiden. Lämna tomt för att tillåta start från och med nu."
+        },
+        "max_periods": {
+          "name": "Högsta antal perioder",
+          "description": "1 ger en sammanhängande period. 2 tillåter en paus om det blir billigare. Varje period och pausen är minst 1 timme. Välj 2 bara för en förbrukning som får pausas, och följ varje rad i listan periods."
         }
       }
     }

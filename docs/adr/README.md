@@ -21,7 +21,7 @@ See [architecture](../development/architecture.md) for current ownership and
 | [0015: fixed export compensation](0015-fixed-export-compensation.md) | Fixed-rate scope implemented for the v1.8.0 beta; automated and known-zero manual evidence, real export/settlement pending |
 | [0016: hourly import and demand calendar](0016-hourly-import-and-demand-calendar.md) | Implemented in v1.9.0; operator billing-month and summer-boundary verification pending |
 | [0017: flexible-load planning](0017-flexible-load-planning.md) | Accepted on 22 December 2026; calculation and response-only action implemented; not yet verified on a live system |
-| [0018: split flexible load](0018-split-flexible-load.md) | Accepted on 23 December 2026; calculation implemented, not yet available in the action |
+| [0018: split flexible load](0018-split-flexible-load.md) | Accepted on 23 December 2026; calculation and action field implemented; not yet verified on a live system |
 
 Numbers 0002–0004 were unused placeholders and have been removed; existing
 records retain their numbers. Do not infer decisions from numbering gaps. Formal

@@ -131,8 +131,8 @@ remains low-priority backlog.
   charging deadlines and energy targets, and heat-pump comfort/run-time constraints.
   Start with explainable recommendations; device control requires a separate design.
   A first general step, planning one continuous period before a deadline, is
-  available from v1.10.0 as an advice-only action. The next step to design is
-  splitting the running time over several cheap periods.
+  available from v1.10.0 as an advice-only action. Allowing one pause between two
+  cheap periods is implemented for the next release.
   [Guide](docs/guides/flexible-loads.md)
   [EV planning #242](https://github.com/guslund-jpg/electricity-pro/issues/242),
   [heat-pump planning #243](https://github.com/guslund-jpg/electricity-pro/issues/243)

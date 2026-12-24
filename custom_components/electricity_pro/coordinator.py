@@ -660,6 +660,7 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
         duration: timedelta,
         deadline: datetime,
         earliest_start: datetime | None = None,
+        max_periods: int = 1,
     ) -> LoadPlanResponse:
         """Plan a load from cached prices; naive times are HA local times."""
         if not self._forecast_configured:
@@ -690,6 +691,7 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
             grid_fee_change_times=self._provider.grid_fee_change_times,
             energy_tax_at=self._provider.energy_tax_at,
             supplier_markup_per_kwh=context.supplier_markup_per_kwh,
+            max_periods=max_periods,
         )
         return serialize_load_plan(plan, self._local_timezone)
 

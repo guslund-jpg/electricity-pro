@@ -3,8 +3,8 @@
 ## Status
 
 **Accepted — 23 December 2026.** The maintainer approved the four decisions
-below. The calculation in `load_planning.py` is implemented. The action does not
-offer it yet, so nothing has changed for users. It extends
+below. The calculation in `load_planning.py` and the action's `max_periods` field
+are implemented. Neither has been verified on a live system. It extends
 [ADR-0017](0017-flexible-load-planning.md), decision 2.
 
 ## Context
@@ -39,7 +39,7 @@ Splitting adds little overnight. It helps long loads with a long time available.
 
 ## Contract
 
-The optional request field will be `max_periods`: `1` by default, or `2`. The
+The optional request field is `max_periods`: `1` by default, or `2`. The
 v1.10.0 response fields stay, and two are added:
 
 | Field | Meaning |
@@ -77,4 +77,6 @@ describes one continuous run.
 
 [Calculation tests](../../tests/test_load_planning.py) cover an exhaustive
 comparison, ties, the minimum lengths, negative prices, tariff changes, missing
-prices and 23- and 25-hour days. No live system or device has been tested.
+prices and 23- and 25-hour days.
+[Action tests](../../tests/test_plan_flexible_load_action.py) cover the field, the
+response, translations and the guide's template. No live system or device has been tested.

@@ -63,6 +63,14 @@ class LoadPlan:
     continuous_average_price: Decimal | None = None
 
 
+class LoadPeriodResponse(TypedDict):
+    """One running period in the public action response."""
+
+    start: str
+    end: str
+    average_scheduling_price: float
+
+
 class LoadPlanResponse(TypedDict):
     """Stable public action response, with ISO timestamps and numeric prices."""
 
@@ -78,6 +86,8 @@ class LoadPlanResponse(TypedDict):
     price_components: list[str] | None
     vat_treatment: str | None
     price_completeness: str | None
+    periods: list[LoadPeriodResponse]
+    continuous_average_price: float | None
 
 
 def plan_flexible_load(
@@ -245,6 +255,15 @@ def serialize_load_plan(plan: LoadPlan, timezone: tzinfo) -> LoadPlanResponse:
         "price_completeness": (
             None if metadata is None else metadata.completeness.value
         ),
+        "periods": [
+            {
+                "start": period.start.astimezone(timezone).isoformat(),
+                "end": period.end.astimezone(timezone).isoformat(),
+                "average_scheduling_price": float(period.average_scheduling_price),
+            }
+            for period in plan.periods
+        ],
+        "continuous_average_price": number(plan.continuous_average_price),
     }
 
 
