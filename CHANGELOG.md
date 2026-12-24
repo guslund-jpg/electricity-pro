@@ -14,6 +14,12 @@ installations use the [Enhanced Clean guide](examples/dashboards/README.md).
   period in `periods`, and gives `continuous_average_price` for comparison. One
   continuous period remains the default. [Guide](docs/guides/flexible-loads.md#allow-one-pause)
 
+### Fixed
+
+- A network error while fetching Nord Pool prices, such as a failed DNS lookup, no
+  longer stops Electricity Pro from loading or logs an unhandled error. It gives one
+  warning, and the fetch is tried again within 15 minutes.
+
 ## [1.10.0] - 2026-12-23
 
 Plan a flexible load before a deadline, and a clearer Enhanced Clean dashboard.

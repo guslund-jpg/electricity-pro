@@ -7,7 +7,10 @@ import logging
 from unittest.mock import AsyncMock, Mock, patch
 from zoneinfo import ZoneInfo
 
+import aiohttp
 import pytest
+from homeassistant.config_entries import ConfigEntryState
+from homeassistant.core import SupportsResponse
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from pytest_homeassistant_custom_component.common import (
     MockConfigEntry,
@@ -437,3 +440,96 @@ async def test_empty_and_conflicting_refreshes_preserve_cached_series(hass):
             day, market_today=day - timedelta(days=1)
         )
     assert subject.forecast_intervals == prices
+
+
+NETWORK_ERRORS = [
+    aiohttp.ClientConnectorDNSError(
+        Mock(), OSError(None, "Timeout while contacting DNS servers")
+    ),
+    aiohttp.ServerDisconnectedError(),
+]
+
+
+@pytest.fixture
+async def nordpool_action(hass, freezer):
+    """Register the native action so failures cross the real service boundary."""
+    await hass.config.async_set_time_zone(NORDPOOL_TIME_ZONE)
+    freezer.move_to("2026-07-15T11:15:00+00:00")
+    today = date(2026, 7, 15)
+    failures = {}
+
+    async def get_prices(call):
+        day = call.data["date"]
+        if day in failures:
+            raise failures[day]
+        return {
+            "SE3": [
+                {
+                    "start": interval.start.isoformat(),
+                    "end": interval.end.isoformat(),
+                    "price": 500,
+                }
+                for interval in market_day(date.fromisoformat(day))
+            ]
+        }
+
+    hass.services.async_register(
+        "nordpool",
+        "get_prices_for_date",
+        get_prices,
+        supports_response=SupportsResponse.ONLY,
+    )
+    nordpool = MockConfigEntry(
+        domain="nordpool", data={"areas": ["SE3"], "currency": "SEK"}
+    )
+    nordpool.add_to_hass(hass)
+    hass.states.async_set("sensor.power", "1000", {"unit_of_measurement": "W"})
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        data={
+            "power_entity": "sensor.power",
+            "forecast_nordpool_config_entry": nordpool.entry_id,
+        },
+    )
+    entry.add_to_hass(hass)
+    return entry, failures, today, today + timedelta(days=1)
+
+
+@pytest.mark.parametrize("error", NETWORK_ERRORS, ids=["dns", "disconnected"])
+async def test_network_error_during_startup_still_loads_and_recovers(
+    hass, freezer, caplog, nordpool_action, error
+):
+    """The native action does not translate every aiohttp error."""
+    entry, failures, today, tomorrow = nordpool_action
+    failures.update({today.isoformat(): error, tomorrow.isoformat(): error})
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done()
+    assert entry.state is ConfigEntryState.LOADED
+    assert entry.runtime_data.forecast_intervals == []
+    assert hass.states.get("sensor.electricity_pro_current_power").state == "1000"
+
+    failures.clear()
+    retry_at = datetime(2026, 7, 15, 11, 30, tzinfo=UTC)
+    freezer.move_to(retry_at)
+    async_fire_time_changed(hass, retry_at)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert len(entry.runtime_data.forecast_intervals) == 48
+    assert not [r for r in caplog.records if r.levelno >= logging.ERROR]
+
+
+async def test_network_error_for_one_day_keeps_the_other_and_warns_once(
+    hass, caplog, nordpool_action
+):
+    entry, failures, today, tomorrow = nordpool_action
+    failures[today.isoformat()] = NETWORK_ERRORS[0]
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    subject = entry.runtime_data
+    await subject._async_forecast_tick(datetime(2026, 7, 15, 11, 30, tzinfo=UTC))
+    assert subject.forecast_intervals[0].start == market_day(tomorrow)[0].start
+    assert len(subject.forecast_intervals) == 24
+    warnings = [
+        r for r in caplog.records if r.name == LOGGER and r.levelno == logging.WARNING
+    ]
+    assert len(warnings) == 1
+    assert "Timeout while contacting DNS servers" in warnings[0].getMessage()
+    assert not [r for r in caplog.records if r.levelno >= logging.ERROR]
