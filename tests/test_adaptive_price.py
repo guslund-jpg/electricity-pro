@@ -118,6 +118,17 @@ def test_weighted_quantile_uses_cumulative_weight_without_interpolation() -> Non
     assert weighted_quantile(prices, Decimal("0.25")) == Decimal("0.10")
 
 
+@pytest.mark.parametrize("days", [14, 17, 28])
+def test_full_target_uses_highest_price_despite_rounding(days: int) -> None:
+    """A 100% target must not fail when rounded weights add up differently."""
+    prices = tuple(
+        (Decimal(age * 7 % 29), Decimal(3600) * recency_weight(age))
+        for age in range(days, 0, -1)
+    )
+
+    assert weighted_quantile(prices, Decimal(1)) == max(price for price, _ in prices)
+
+
 def test_weighted_midrank_groups_tied_prices() -> None:
     """Tied prices should share the midpoint of their combined weight."""
     prices = (

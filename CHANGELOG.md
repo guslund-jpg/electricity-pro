@@ -24,6 +24,8 @@ installations use the [Enhanced Clean guide](examples/dashboards/README.md).
   decimals, such as an energy tax of 0.4525 SEK/kWh.
 - Adaptive Good Time no longer makes Home Assistant unresponsive for several seconds
   once it has about two weeks of price history. The advice itself is unchanged.
+- Adaptive Good Time no longer fails when the target is set to 100%. The highest
+  comparable historical price is then the limit.
 
 ## [1.10.1] - 2026-12-24
 

@@ -810,7 +810,9 @@ def weighted_quantile(
         cumulative_weight += weight
         if cumulative_weight >= target_weight:
             return price
-    raise AssertionError("weighted quantile calculation failed")
+    # Rounding depends on the order of addition, so at 100% the cumulative weight can
+    # end just below the target. The highest price is then the correct answer.
+    return max(grouped)
 
 
 def weighted_midrank(
