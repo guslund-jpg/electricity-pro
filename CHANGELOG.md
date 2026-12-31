@@ -7,6 +7,12 @@ installations use the [Enhanced Clean guide](examples/dashboards/README.md).
 
 ## [Unreleased]
 
+### Changed
+
+- Releases include `electricity_pro.zip`, which HACS and Marketplace install. This makes
+  downloads countable. The installed files are the same, and earlier versions can still
+  be installed. The development branch is no longer offered as a version.
+
 ## [1.10.2] - 2026-12-31
 
 Four bug fixes and one small addition. See the

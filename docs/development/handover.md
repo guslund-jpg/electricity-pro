@@ -191,8 +191,8 @@ A normal policy pass does not make the entire project folder safe to share.
 4. With publication authorization, wait for checks on the exact merged main
    commit. Tag that approved commit, match tag/manifest/package and publish as
    stable/latest or pre-release as explicitly agreed. Verify downloaded published
-   source against the tested inventory. The current HACS flow uses GitHub source;
-   a dedicated ZIP asset solely to obtain download counts was deferred.
+   source against the tested inventory. Releases after v1.10.2
+   must include [the release ZIP](contributing.md#the-release-zip) from the start.
 5. Publication does **not** authorize installation. For an approved live upgrade,
    agree the target and preservation scope, save before-readings, the forecast
    action response/screenshots and an appropriate recovery copy. Prefer scoped
