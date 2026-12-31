@@ -24,6 +24,7 @@ from .const import (
     CONF_FORECAST_PRICE_AREA,
     CONF_PRICE_ENTITY,
     DEFAULT_ADAPTIVE_TARGET_PERCENTILE,
+    PRICE_STEP,
 )
 from .flow_compatibility import (
     CONF_ENABLED,
@@ -165,7 +166,9 @@ class _Group:
             self.fields[vol.Optional(key, default=float(amount))] = (
                 selector.NumberSelector(
                     selector.NumberSelectorConfig(
-                        read_only=True, step=0.001, mode=selector.NumberSelectorMode.BOX
+                        read_only=True,
+                        step=PRICE_STEP,
+                        mode=selector.NumberSelectorMode.BOX,
                     )
                 )
             )
