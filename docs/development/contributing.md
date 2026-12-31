@@ -155,6 +155,9 @@ gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file <notes> \
   test-results/release-vX.Y.Z/electricity_pro.zip
 ```
 
+Add `--prerelease` for a test version such as `X.Y.Zb1`, so that it is offered only to
+installations that ask for pre-releases.
+
 The script uses the committed files of the tag and refuses a tag that does not match the
 manifest version. Before the release, run it with the approved commit instead of the tag
 and test that ZIP. Afterwards, download the published ZIP and compare its SHA-256.
