@@ -1533,7 +1533,9 @@ class ElectricityProCoordinator(DataUpdateCoordinator[ElectricityProData]):
                         value=cost,
                     ),
                 )
-            updates["cost_this_month"] = self._cost_this_month.update(cost, now)
+            updates["cost_this_month"] = self._cost_this_month.update(
+                cost, now, may_decrease=True
+            )
             updates["cost_this_month_unit"] = cost_unit
             should_save = True
 

@@ -16,6 +16,10 @@ installations use the [Enhanced Clean guide](examples/dashboards/README.md).
 
 ### Fixed
 
+- **Energy this month** and **Cost this month** no longer count the whole day again
+  when a daily source, such as Tibber Pulse, corrects its reading slightly downwards.
+  Monthly totals that are already too high are not repaired; a new month starts
+  correctly. [Details](docs/guides/meter-reading-protection.md#daily-readings)
 - Adaptive Good Time no longer makes Home Assistant unresponsive for several seconds
   once it has about two weeks of price history. The advice itself is unchanged.
 

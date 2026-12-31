@@ -11,6 +11,20 @@ the uncertain interval and establish a fresh pricing baseline on recovery;
 they do not charge the recovery jump. This intentionally favours partial
 coverage over inventing costs. External supplier cost sensors are unchanged.
 
+## Daily readings
+
+A source that starts from zero each day can also correct its reading slightly
+downwards. For **Energy this month**, and for **Cost this month** from an external
+daily cost sensor:
+
+- A decrease of up to 10% is a correction, not a new day. Energy keeps the highest
+  reading, so its recovery is not counted twice. Cost follows the source down and up,
+  because it can also fall when prices are negative.
+- A larger decrease starts a new count from zero, as at midnight.
+
+A source that briefly drops to zero during the day and then recovers can therefore
+still be counted twice. Daily sensors show the source reading unchanged.
+
 ## Genuine meter replacement or reset
 
 A persistent lower reading cannot safely be distinguished from stale data by
