@@ -10,6 +10,11 @@ from enum import StrEnum
 
 from .history_storage import stored_decimal, stored_string
 
+# A lower reading is a new counting period only when it drops by more than 10%.
+# Smaller decreases are source corrections. Home Assistant's Recorder uses the
+# same limit for increasing totals.
+_RESET_RATIO = Decimal("0.9")
+
 
 class CalendarPeriod(StrEnum):
     """Supported calendar periods."""
@@ -167,8 +172,15 @@ class CumulativeStatistic:
             return None
         return self._snapshot.value
 
-    def update(self, measurement: Decimal, now: datetime) -> Decimal:
-        """Apply a cumulative measurement and return the period value."""
+    def update(
+        self, measurement: Decimal, now: datetime, *, may_decrease: bool = False
+    ) -> Decimal:
+        """Apply a cumulative measurement and return the period value.
+
+        A small decrease is a correction, not a reset. By default the highest
+        reading is kept, so its recovery is not counted again. Set may_decrease
+        for costs, which can fall when prices are negative.
+        """
         if not measurement.is_finite() or measurement < 0:
             raise ValueError("measurement must be a non-negative finite value")
 
@@ -178,16 +190,16 @@ class CumulativeStatistic:
         if previous is None:
             value = Decimal(0)
         else:
-            delta = (
-                measurement - previous.last_value
-                if measurement >= previous.last_value
-                else measurement
+            if measurement < previous.last_value * _RESET_RATIO:
+                delta = measurement
+            else:
+                if not may_decrease:
+                    measurement = max(measurement, previous.last_value)
+                delta = measurement - previous.last_value
+            carried = (
+                previous.value if previous.period_start == period_start else Decimal(0)
             )
-            value = (
-                previous.value + delta
-                if previous.period_start == period_start
-                else delta
-            )
+            value = max(carried + delta, Decimal(0))
 
         self._snapshot = StatisticsSnapshot(
             period_start=period_start,

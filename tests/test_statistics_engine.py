@@ -100,6 +100,96 @@ def test_cumulative_statistic_handles_source_reset() -> None:
     assert statistic.update(Decimal("2"), dt(2026, 8, 16)) == Decimal(11)
 
 
+def _accumulate(values: tuple[str, ...], *, may_decrease: bool = False) -> Decimal:
+    """Apply same-day readings and return the increase after the first one."""
+    statistic = CumulativeStatistic(CalendarPeriod.MONTH)
+    for value in values:
+        statistic.update(Decimal(value), dt(2026, 12, 23), may_decrease=may_decrease)
+    assert statistic.value is not None
+    return statistic.value
+
+
+@pytest.mark.parametrize(
+    ("readings", "expected"),
+    [
+        (("19.193", "19.191", "19.193", "19.198"), "0.005"),
+        (("44.265", "44.258", "44.265", "44.278"), "0.013"),
+        (("19.193", "19.191"), "0"),
+        (("19.193", "19.191", "19.189", "19.192", "19.200"), "0.007"),
+    ],
+)
+def test_small_energy_decrease_is_not_a_reset(
+    readings: tuple[str, ...], expected: str
+) -> None:
+    """Test recorded source corrections and their recovery (#614)."""
+    assert _accumulate(readings) == Decimal(expected)
+
+
+@pytest.mark.parametrize(
+    ("readings", "expected"),
+    [
+        (("32.10", "32.167493", "32.160000", "32.167493", "32.175019"), "0.075019"),
+        (("10.00", "10.50", "10.20", "10.40"), "0.40"),
+        (("10.00", "11.00", "10.50"), "0.50"),
+        # A saved total cannot be negative.
+        (("10.00", "9.90"), "0"),
+    ],
+)
+def test_small_cost_decrease_follows_the_source(
+    readings: tuple[str, ...], expected: str
+) -> None:
+    """Test corrections and genuine reductions from negative prices (#614)."""
+    assert _accumulate(readings, may_decrease=True) == Decimal(expected)
+
+
+@pytest.mark.parametrize("may_decrease", [False, True])
+def test_daily_rollover_after_small_decrease(may_decrease: bool) -> None:
+    """Test that the next day still counts in full after a correction."""
+    statistic = CumulativeStatistic(CalendarPeriod.MONTH)
+    for day, value in ((23, "19"), (23, "20"), (23, "19.99"), (23, "20"), (24, "0.3")):
+        statistic.update(Decimal(value), dt(2026, 12, day), may_decrease=may_decrease)
+
+    assert statistic.value == Decimal("1.3")
+
+
+@pytest.mark.parametrize("may_decrease", [False, True])
+def test_small_decrease_at_month_start_adds_nothing(may_decrease: bool) -> None:
+    """Test a correction of yesterday's reading just after a month boundary."""
+    statistic = CumulativeStatistic(CalendarPeriod.MONTH)
+    statistic.update(Decimal(20), dt(2026, 12, 31), may_decrease=may_decrease)
+
+    now = dt(2027, 1, 1)
+    corrected = statistic.update(Decimal("19.99"), now, may_decrease=may_decrease)
+    assert corrected == Decimal(0)
+    assert statistic.snapshot is not None
+    assert StatisticsSnapshot.from_dict(statistic.snapshot.as_dict())
+    rolled_over = statistic.update(Decimal("0.2"), now, may_decrease=may_decrease)
+    assert rolled_over == Decimal("0.2")
+
+
+def test_small_decrease_is_not_a_reset_after_restart() -> None:
+    """Test that the highest reading survives a restart during a correction."""
+    statistic = CumulativeStatistic(CalendarPeriod.MONTH)
+    for value in ("19", "20", "19.99"):
+        statistic.update(Decimal(value), dt(2026, 12, 23))
+    assert statistic.snapshot is not None
+
+    restored = CumulativeStatistic(
+        CalendarPeriod.MONTH,
+        StatisticsSnapshot.from_dict(statistic.snapshot.as_dict()),
+    )
+    assert restored.update(Decimal("20.1"), dt(2026, 12, 23)) == Decimal("1.1")
+
+
+@pytest.mark.parametrize(
+    ("reading", "expected"),
+    [("90", "0"), ("89.999", "89.999")],
+)
+def test_reset_threshold_is_ten_percent(reading: str, expected: str) -> None:
+    """Test the boundary between a correction and a new counting period."""
+    assert _accumulate(("100", reading)) == Decimal(expected)
+
+
 def test_cumulative_statistic_restores_snapshot() -> None:
     """Test continuing accumulation after a restart."""
     snapshot = StatisticsSnapshot(
