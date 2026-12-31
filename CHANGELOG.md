@@ -14,6 +14,13 @@ installations use the [Enhanced Clean guide](examples/dashboards/README.md).
   period in `periods`, and gives `continuous_average_price` for comparison. One
   continuous period remains the default. [Guide](docs/guides/flexible-loads.md#allow-one-pause)
 
+### Fixed
+
+- **Energy this month** and **Cost this month** no longer count the whole day again
+  when a daily source, such as Tibber Pulse, corrects its reading slightly downwards.
+  Monthly totals that are already too high are not repaired; a new month starts
+  correctly. [Details](docs/guides/meter-reading-protection.md#daily-readings)
+
 ## [1.10.1] - 2026-12-24
 
 Bug-fix release. See the [release and upgrade notes](docs/releases/1.10.1.md).
