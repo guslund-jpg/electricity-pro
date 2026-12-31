@@ -20,6 +20,7 @@ from .const import (
     CONF_GRID_FEE_HIGH_START,
     CONF_GRID_FEE_PER_KWH,
     CONF_GRID_FEE_WORKDAY_ENTITY,
+    PRICE_STEP,
 )
 from .grid_tariff import HighLowGridTariff
 
@@ -70,7 +71,7 @@ def grid_schema(mode: str) -> vol.Schema:
         return vol.Schema(fields)
     amount_selector = selector.NumberSelector(
         selector.NumberSelectorConfig(
-            min=0, step=0.001, mode=selector.NumberSelectorMode.BOX
+            min=0, step=PRICE_STEP, mode=selector.NumberSelectorMode.BOX
         )
     )
     fields[vol.Optional(CONF_GRID_FEE_PER_KWH)] = amount_selector

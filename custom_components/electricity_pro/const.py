@@ -1,5 +1,7 @@
 """Constants for Electricity Pro."""
 
+from typing import Final
+
 from homeassistant.const import Platform
 
 from .good_time import (
@@ -8,6 +10,9 @@ from .good_time import (
 )
 
 DOMAIN = "electricity_pro"
+# Published tariffs can need four decimals. Home Assistant accepts no numeric step
+# below 0.001, so price fields use its unrestricted step.
+PRICE_STEP: Final = "any"
 SERVICE_GET_MARKET_PRICE_FORECAST = "get_market_price_forecast"
 SERVICE_PLAN_FLEXIBLE_LOAD = "plan_flexible_load"
 ATTR_CONFIG_ENTRY_ID = "config_entry_id"

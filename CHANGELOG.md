@@ -20,6 +20,8 @@ installations use the [Enhanced Clean guide](examples/dashboards/README.md).
   when a daily source, such as Tibber Pulse, corrects its reading slightly downwards.
   Monthly totals that are already too high are not repaired; a new month starts
   correctly. [Details](docs/guides/meter-reading-protection.md#daily-readings)
+- Grid fees, energy tax, supplier markup and price limits accept more than three
+  decimals, such as an energy tax of 0.4525 SEK/kWh.
 
 ## [1.10.1] - 2026-12-24
 

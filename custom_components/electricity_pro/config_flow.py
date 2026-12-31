@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from copy import deepcopy
-from typing import Any
+from typing import Any, Literal
 
 import probatio as vol
 from homeassistant import config_entries
@@ -47,6 +47,7 @@ from .const import (
     CONF_VOLTAGE_L2_ENTITY,
     CONF_VOLTAGE_L3_ENTITY,
     DOMAIN,
+    PRICE_STEP,
 )
 from .pricing import (
     PriceComponent,
@@ -192,7 +193,7 @@ def _supplier_optional_key(name: str, default: Any) -> vol.Marker:
 
 
 def _supplier_amount_field(
-    name: str, default: float | None, *, step: float
+    name: str, default: float | None, *, step: float | Literal["any"]
 ) -> dict[vol.Marker, Any]:
     """Build a nonnegative supplier amount with its original precision."""
     return {
@@ -210,7 +211,7 @@ def _supplier_adjustment_fields(
     """Keep markup before VAT and its opt-in assistance control."""
     return {
         **_supplier_amount_field(
-            CONF_SUPPLIER_MARKUP_PER_KWH, supplier_markup_default, step=0.001
+            CONF_SUPPLIER_MARKUP_PER_KWH, supplier_markup_default, step=PRICE_STEP
         ),
         **_vat_rate_field(vat_rate_default),
     }
@@ -485,7 +486,7 @@ class _MarkupEstimateFlow(NavigationFlow):
                     ): selector.NumberSelector(
                         selector.NumberSelectorConfig(
                             min=0,
-                            step=0.001,
+                            step=PRICE_STEP,
                             mode=selector.NumberSelectorMode.BOX,
                         )
                     ),
