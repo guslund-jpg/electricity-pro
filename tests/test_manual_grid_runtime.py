@@ -132,3 +132,30 @@ async def test_manual_fees_keep_closed_cost_month_through_year_rollover_and_relo
         runtime._statistics_data()["monthly_variable_cost_archive"]["2026-12"]
         == closed["2026-12"]
     )
+
+
+async def test_four_decimal_prices_are_kept_through_save_reload_and_calculation(
+    hass, setup_electricity_pro, freezer
+):
+    """Use the January 2027 tariff from #616 without rounding any amount."""
+    entry = await setup(hass, setup_electricity_pro, freezer)
+    amounts = {
+        "grid_fee_per_kwh": 0.272,
+        "energy_tax_per_kwh": 0.4525,
+        "fixed_grid_fee_monthly": 776,
+    }
+    manager = hass.config_entries.options
+    result = await start_grid(manager, entry.entry_id)
+    result = await confirm_grid(manager, result, amounts)
+    assert result["type"] == "create_entry"
+    await hass.async_block_till_done()
+    assert await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+
+    data = entry.runtime_data.data
+    assert data.context.grid_fee_per_kwh + data.context.energy_tax_per_kwh == D(
+        "0.7245"
+    )
+    assert data.results.current_effective_price == D("1.9745")
+    reopened = form_values(await start_grid(manager, entry.entry_id))
+    assert {key: reopened[key] for key in amounts} == amounts
