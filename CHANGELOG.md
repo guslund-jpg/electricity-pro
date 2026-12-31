@@ -7,6 +7,11 @@ installations use the [Enhanced Clean guide](examples/dashboards/README.md).
 
 ## [Unreleased]
 
+## [1.10.2] - 2026-12-31
+
+Four bug fixes and one small addition. See the
+[release and upgrade notes](docs/releases/1.10.2.md).
+
 ### Added
 
 - The `plan_flexible_load` action can divide a run over two cheap periods. Set
