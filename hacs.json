@@ -1,5 +1,8 @@
 {
+  "filename": "electricity_pro.zip",
+  "hide_default_branch": true,
   "homeassistant": "2026.9.0",
   "name": "Electricity Pro",
-  "render_readme": true
+  "render_readme": true,
+  "zip_release": true
 }

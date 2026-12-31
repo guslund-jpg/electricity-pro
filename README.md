@@ -107,6 +107,9 @@ Copy `custom_components/electricity_pro` from the chosen release into your Home
 Assistant configuration, restart, then add Electricity Pro under **Devices &
 services**. Use the same configuration guide afterward.
 
+Releases after v1.10.2 also have `electricity_pro.zip`. Extract it into
+`custom_components/electricity_pro`, not directly into `custom_components`.
+
 <!-- markdownlint-disable-next-line MD033 -->
 <a id="after-installation-find-your-data"></a>
 

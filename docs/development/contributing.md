@@ -131,12 +131,43 @@ Release checklist:
 - [ ] Announce a raised floor in the changelog and new release notes, including
   the instruction to upgrade Home Assistant first. Users unable to upgrade can
   remain on the last compatible Electricity Pro release.
+- [ ] Attach `electricity_pro.zip` when creating the GitHub release. See
+  [the release ZIP](#the-release-zip).
 - [ ] Retain historical evidence unchanged and obtain release approval before
   publishing. A minimum-version change alone does not validate a release.
 
 Core 2026.9 provides Probatio, so validation imports it directly rather than
 using the older Voluptuous name or an action-schema compatibility adapter.
 See the [Home Assistant validation-engine announcement](https://contributors.home-assistant.io/blog/2026/09/30/probatio-validation-engine/).
+
+### The release ZIP
+
+HACS and Marketplace install the ZIP named in `hacs.json`, and GitHub counts its
+downloads. **A release or pre-release without it cannot be installed.** Always create
+the release with the ZIP attached, never afterwards. After approval to publish, with
+`X.Y.Z` as the version:
+
+```bash
+git tag -a vX.Y.Z <approved commit> -m "Electricity Pro vX.Y.Z"
+git push origin refs/tags/vX.Y.Z
+python scripts/build_release_zip.py vX.Y.Z
+gh release create vX.Y.Z --verify-tag --title vX.Y.Z --notes-file <notes> \
+  test-results/release-vX.Y.Z/electricity_pro.zip
+```
+
+The script uses the committed files of the tag and refuses a tag that does not match the
+manifest version. Before the release, run it with the approved commit instead of the tag
+and test that ZIP. Afterwards, download the published ZIP and compare its SHA-256.
+
+Count the downloads with:
+
+```bash
+gh api --paginate repos/guslund-jpg/electricity-pro/releases \
+  --jq '.[] | [.tag_name, (.assets[] | .download_count)] | @tsv'
+```
+
+The number includes updates and repeated installations, so it is not the number of
+users. Releases up to v1.10.2 have no ZIP and no count.
 
 ### v1.10.2 release review — 31 December 2026
 
