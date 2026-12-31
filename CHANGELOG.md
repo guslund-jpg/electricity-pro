@@ -22,6 +22,8 @@ installations use the [Enhanced Clean guide](examples/dashboards/README.md).
   correctly. [Details](docs/guides/meter-reading-protection.md#daily-readings)
 - Grid fees, energy tax, supplier markup and price limits accept more than three
   decimals, such as an energy tax of 0.4525 SEK/kWh.
+- Adaptive Good Time no longer makes Home Assistant unresponsive for several seconds
+  once it has about two weeks of price history. The advice itself is unchanged.
 
 ## [1.10.1] - 2026-12-24
 

@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta, tzinfo
 from decimal import Decimal, InvalidOperation
 from enum import StrEnum
+from functools import lru_cache
 from typing import Any
 
 from .pricing import (
@@ -642,16 +643,8 @@ def evaluate_adaptive_good_price(
             required_sample_count=required_samples,
         )
 
-    weighted_prices = tuple(
-        (
-            observation.effective_price,
-            _seconds(observation.covered_duration)
-            * recency_weight(
-                (evaluation_time.date() - observation.local_date).days,
-                half_life_days=half_life_days,
-            ),
-        )
-        for observation in cohort
+    weighted_prices = _recency_weighted_prices(
+        cohort, evaluation_time.date(), half_life_days
     )
     threshold = weighted_quantile(weighted_prices, target_percentile)
     current_percentile = weighted_midrank(weighted_prices, current_price)
@@ -706,16 +699,8 @@ def evaluate_adaptive_forecast(
         evaluation_time=evaluation_time,
         history_days=history_days,
     )
-    weighted_prices = tuple(
-        (
-            observation.effective_price,
-            _seconds(observation.covered_duration)
-            * recency_weight(
-                (evaluation_time.date() - observation.local_date).days,
-                half_life_days=half_life_days,
-            ),
-        )
-        for observation in eligible
+    weighted_prices = _recency_weighted_prices(
+        eligible, evaluation_time.date(), half_life_days
     )
     reference_range = weighted_quantile(
         weighted_prices, Decimal("0.90")
@@ -729,6 +714,10 @@ def evaluate_adaptive_forecast(
     evaluation_utc = evaluation_time.astimezone(UTC)
     look_ahead_end = evaluation_utc + timedelta(hours=look_ahead_hours)
     material_difference = reference_range * Decimal("0.10")
+    # Quarter-hours in the same local hour share one historical cohort, and hours on
+    # the same date share one selection. Neither depends on the forecast price.
+    eligible_by_date = {evaluation_time.date(): eligible}
+    thresholds: dict[tuple[date, int], Decimal | None] = {}
     for forecast in sorted(forecast_prices, key=lambda item: item.start):
         local_start = forecast.start.astimezone(evaluation_time.tzinfo)
         forecast_start_utc = forecast.start.astimezone(UTC)
@@ -738,18 +727,34 @@ def evaluate_adaptive_forecast(
             or forecast_start_utc >= look_ahead_end
         ):
             continue
-        future_result = evaluate_adaptive_good_price(
-            current_price=forecast.effective_price,
-            current_scope=forecast.scope,
-            observations=observations,
-            evaluation_time=local_start,
-            target_percentile=target_percentile,
-            absolute_ceiling=absolute_ceiling,
-            history_days=history_days,
-            half_life_days=half_life_days,
-        )
         difference = current_price - forecast.effective_price
-        if future_result.is_good is True and difference >= material_difference:
+        if difference < material_difference or (
+            absolute_ceiling is not None and forecast.effective_price > absolute_ceiling
+        ):
+            continue
+        local_date = local_start.date()
+        if local_date not in eligible_by_date:
+            eligible_by_date[local_date] = _eligible_observations(
+                observations,
+                current_scope=current_scope,
+                evaluation_time=local_start,
+                history_days=history_days,
+            )
+        local_hour = (local_date, local_start.hour)
+        if local_hour not in thresholds:
+            cohort, _, _ = _select_cohort(
+                eligible_by_date[local_date], evaluation_time=local_start
+            )
+            thresholds[local_hour] = (
+                None
+                if cohort is None
+                else weighted_quantile(
+                    _recency_weighted_prices(cohort, local_date, half_life_days),
+                    target_percentile,
+                )
+            )
+        threshold = thresholds[local_hour]
+        if threshold is not None and forecast.effective_price <= threshold:
             return AdaptiveForecastResult(
                 ForecastComparisonStatus.SUPPRESSED,
                 suppress=True,
@@ -764,6 +769,26 @@ def evaluate_adaptive_forecast(
     )
 
 
+def _recency_weighted_prices(
+    observations: tuple[HistoricalPriceObservation, ...],
+    evaluation_date: date,
+    half_life_days: int,
+) -> tuple[tuple[Decimal, Decimal], ...]:
+    """Pair each price with its covered time, weighted by age in local days."""
+    return tuple(
+        (
+            observation.effective_price,
+            _seconds(observation.covered_duration)
+            * recency_weight(
+                (evaluation_date - observation.local_date).days,
+                half_life_days=half_life_days,
+            ),
+        )
+        for observation in observations
+    )
+
+
+@lru_cache(maxsize=128)
 def recency_weight(age_days: int, *, half_life_days: int = 7) -> Decimal:
     """Return exponential recency weight for a whole-number local-day age."""
     if age_days < 0 or half_life_days <= 0:
@@ -815,12 +840,13 @@ def _eligible_observations(
     """Return complete prior-date observations inside the retention window."""
     evaluation_date = evaluation_time.date()
     earliest_date = evaluation_date - timedelta(days=history_days)
+    if not current_scope.is_comparable:
+        return ()
     return tuple(
         observation
         for observation in observations
-        if observation.scope == current_scope
-        and observation.scope.is_comparable
-        and earliest_date <= observation.local_date < evaluation_date
+        if earliest_date <= observation.local_date < evaluation_date
+        and observation.scope == current_scope
         and observation.coverage >= _MIN_COVERAGE
     )
 
