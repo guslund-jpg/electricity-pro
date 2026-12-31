@@ -17,6 +17,7 @@ from .const import (
     DEFAULT_ADAPTIVE_TARGET_PERCENTILE,
     GOOD_PRICE_MODE_ADAPTIVE,
     GOOD_PRICE_MODE_FIXED,
+    PRICE_STEP,
 )
 
 INSIGHT_KEYS = (
@@ -40,7 +41,7 @@ def insight_schema(values: dict[str, Any]) -> vol.Schema:
         ),
         vol.Optional(CONF_GOOD_PRICE_THRESHOLD): selector.NumberSelector(
             selector.NumberSelectorConfig(
-                min=0, step=0.001, mode=selector.NumberSelectorMode.BOX
+                min=0, step=PRICE_STEP, mode=selector.NumberSelectorMode.BOX
             )
         ),
     }
@@ -61,7 +62,7 @@ def insight_schema(values: dict[str, Any]) -> vol.Schema:
         )
         fields[vol.Optional(CONF_ADAPTIVE_PRICE_CEILING)] = selector.NumberSelector(
             selector.NumberSelectorConfig(
-                step=0.001, mode=selector.NumberSelectorMode.BOX
+                step=PRICE_STEP, mode=selector.NumberSelectorMode.BOX
             )
         )
     return vol.Schema(fields)

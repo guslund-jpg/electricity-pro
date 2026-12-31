@@ -20,6 +20,10 @@ installations use the [Enhanced Clean guide](examples/dashboards/README.md).
   when a daily source, such as Tibber Pulse, corrects its reading slightly downwards.
   Monthly totals that are already too high are not repaired; a new month starts
   correctly. [Details](docs/guides/meter-reading-protection.md#daily-readings)
+- Grid fees, energy tax, supplier markup and price limits accept more than three
+  decimals, such as an energy tax of 0.4525 SEK/kWh.
+- Adaptive Good Time no longer makes Home Assistant unresponsive for several seconds
+  once it has about two weeks of price history. The advice itself is unchanged.
 - Adaptive Good Time no longer fails when the target is set to 100%. The highest
   comparable historical price is then the limit.
 
