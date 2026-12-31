@@ -20,6 +20,8 @@ installations use the [Enhanced Clean guide](examples/dashboards/README.md).
   when a daily source, such as Tibber Pulse, corrects its reading slightly downwards.
   Monthly totals that are already too high are not repaired; a new month starts
   correctly. [Details](docs/guides/meter-reading-protection.md#daily-readings)
+- Adaptive Good Time no longer fails when the target is set to 100%. The highest
+  comparable historical price is then the limit.
 
 ## [1.10.1] - 2026-12-24
 
