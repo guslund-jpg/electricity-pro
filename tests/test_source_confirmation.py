@@ -224,8 +224,10 @@ async def test_production_unchanged_sources_need_no_second_confirmation(hass):
 
 @pytest.mark.parametrize("enabled", [False, True])
 async def test_demand_activation_requires_consent_but_price_only_changes_do_not(
-    hass, enabled
+    hass, enabled, freezer
 ):
+    # The saved price starts in December 2026; later months would close its period.
+    freezer.move_to("2026-12-15T12:00:00+00:00")
     saved = configured(demand_tariff_enabled=enabled)
     entry, _, form = await open_form(hass, options=saved)
     assert ("confirm_demand_source" in form["data_schema"].schema) is not enabled
