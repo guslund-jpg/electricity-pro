@@ -24,6 +24,8 @@ export compensation remain experimental; see each guide's coverage limits.
 
 - [Dashboards](../examples/dashboards/README.md): Enhanced Clean in English and Swedish;
   requires Mushroom and ApexCharts Card.
+- [Energy flow card](../examples/cards/README.md): optional example in English and Swedish;
+  requires Power Flow Card Plus.
 - [Automations](../examples/automations/README.md): start with a notification or
   a separately installed dry run.
 

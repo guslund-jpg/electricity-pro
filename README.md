@@ -141,6 +141,9 @@ demand charges are not included. The pictures show one home, with no guaranteed
 cost or saving. See the [dashboard guide](examples/dashboards/README.md) for all
 four views.
 
+An optional [energy flow card](examples/cards/README.md) shows live power from the grid
+to your home and devices.
+
 <!-- markdownlint-disable MD033 -->
 <a id="why-electricity-pro"></a>
 <a id="project-vision"></a>

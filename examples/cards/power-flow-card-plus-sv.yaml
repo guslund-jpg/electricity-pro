@@ -1,0 +1,66 @@
+---
+# Valfritt energiflödeskort. Kräver Power Flow Card Plus; testat med v0.6.2.
+# Byt de två exempelapparaterna mot dina egna, eller ta bort avsnittet individual.
+# Guide: examples/cards/README.md
+type: vertical-stack
+cards:
+  - type: markdown
+    content: "**Mätaren saknar värde.** Energiflödet kan inte visas just nu."
+    visibility:
+      - condition: state
+        entity: sensor.electricity_pro_current_power
+        state:
+          - unavailable
+          - unknown
+
+  - type: custom:power-flow-card-plus
+    visibility:
+      - condition: state
+        entity: sensor.electricity_pro_current_power
+        state_not:
+          - unavailable
+          - unknown
+    kilo_threshold: 1000
+    base_decimals: 0
+    kilo_decimals: 1
+    allow_layout_break: true
+    sort_individual_devices: false
+    entities:
+      grid:
+        entity: sensor.electricity_pro_current_power
+        name: Elnät
+        display_state: one_way_no_zero
+        secondary_info:
+          entity: sensor.electricity_pro_effective_price
+          unit_of_measurement: "/kWh"
+          decimals: 2
+      home:
+        entity: sensor.electricity_pro_current_power
+        name: Hem
+        secondary_info:
+          entity: sensor.electricity_pro_current_cost_rate
+          unit_of_measurement: "/h"
+          decimals: 2
+      individual:
+        - entity: sensor.heat_pump_power
+          name: Värmepump
+          icon: mdi:heat-pump
+          color: "#ff9800"
+          display_zero: true
+          visibility:
+            - condition: state
+              entity: sensor.heat_pump_power
+              state_not:
+                - unavailable
+                - unknown
+        - entity: sensor.dishwasher_power
+          name: Diskmaskin
+          icon: mdi:dishwasher
+          color: "#42a5f5"
+          display_zero: true
+          visibility:
+            - condition: state
+              entity: sensor.dishwasher_power
+              state_not:
+                - unavailable
+                - unknown
