@@ -7,6 +7,12 @@ installations use the [Enhanced Clean guide](examples/dashboards/README.md).
 
 ## [Unreleased]
 
+### Added
+
+- An optional [energy flow card example](examples/cards/README.md) for Power Flow Card
+  Plus, in English and Swedish. It shows live power, price and cost rate, and a message
+  instead of `0 W` when the meter reading is missing.
+
 ### Changed
 
 - Releases include `electricity_pro.zip`, which HACS and Marketplace install. This makes

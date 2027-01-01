@@ -33,13 +33,14 @@ echo "Running YAML validation."
   examples/dashboards \
   examples/testing \
   examples/automations \
+  examples/cards \
   custom_components
 
 echo "Checking repository policies."
 "${PYTHON}" scripts/check_repository.py
 
 echo "Checking for duplicate unique IDs."
-"${PYTHON}" scripts/check_unique_ids.py config examples/dashboards examples/testing examples/automations
+"${PYTHON}" scripts/check_unique_ids.py config examples/dashboards examples/testing examples/automations examples/cards
 
 echo "Checking JSON files."
 while IFS= read -r -d '' json_file; do
